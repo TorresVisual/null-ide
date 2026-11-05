@@ -165,22 +165,16 @@ function activate(context) {
         if (!node?.filePath || !node?.tableName) {
             return;
         }
-        const panel = webviewPanel_1.DatabasePanel.createOrFocus(node.filePath, context, { openTable: node.tableName });
-        // Give the panel a moment to open before sending the export message
-        setTimeout(() => {
-            panel.openTable(node.tableName);
-        }, 300);
+        webviewPanel_1.DatabasePanel.createOrFocus(node.filePath, context, { openTable: node.tableName })
+            .exportTable(node.tableName, 'csv');
     }));
     // ── Custom editor provider for double-clicking .db files ──────────────────
     context.subscriptions.push(vscode.window.registerCustomEditorProvider('null.database.viewer', {
         async openCustomDocument(uri) {
             return { uri, dispose: () => { } };
         },
-        async resolveCustomEditor(document, _panel) {
-            // Delegate to our panel manager — dispose the VS Code-created panel immediately
-            // so our own panel manager takes over.
-            _panel.dispose();
-            webviewPanel_1.DatabasePanel.createOrFocus(document.uri.fsPath, context);
+        async resolveCustomEditor(document, panel) {
+            webviewPanel_1.DatabasePanel.createOrFocus(document.uri.fsPath, context, undefined, panel);
         },
     }, {
         webviewOptions: { retainContextWhenHidden: false },

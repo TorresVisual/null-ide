@@ -142,6 +142,9 @@ html, body {
 #view-table { display: flex; flex-direction: column; overflow: hidden; height: 100%; }
 #view-query { display: flex; flex-direction: column; overflow: hidden; height: 100%; }
 .hidden { display: none !important; }
+#active-table-label { font-weight: 600; font-size: 12px; }
+#page-size-select { padding: 3px 4px; }
+.result-wrap { overflow: auto; flex: 1; }
 
 #table-controls {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px;
@@ -218,8 +221,8 @@ table tr:hover td { background: var(--table-row-hover); }
   <div id="toolbar">
     <span id="db-name" title="${escapeHtml(filePath)}">🗄 ${escapeHtml(dbName)}</span>
     <div id="tab-bar">
-      <button class="tab-btn active" id="tab-data" onclick="switchTab('data')">Tables</button>
-      <button class="tab-btn" id="tab-query" onclick="switchTab('query')">SQL Query</button>
+      <button class="tab-btn active" id="tab-data" data-act="tab" data-arg="data">Tables</button>
+      <button class="tab-btn" id="tab-query" data-act="tab" data-arg="query">SQL Query</button>
     </div>
   </div>
 
@@ -228,7 +231,7 @@ table tr:hover td { background: var(--table-row-hover); }
     <!-- Sidebar: table list -->
     <div id="sidebar">
       <div id="sidebar-search">
-        <input id="table-search" type="text" placeholder="Filter tables…" oninput="filterTables(this.value)">
+        <input id="table-search" type="text" placeholder="Filter tables…">
       </div>
       <div id="table-list"></div>
     </div>
@@ -238,21 +241,21 @@ table tr:hover td { background: var(--table-row-hover); }
       <!-- Table data view -->
       <div id="view-table">
         <div id="table-controls">
-          <span id="active-table-label" style="font-weight:600;font-size:12px;"></span>
-          <input type="text" id="search-input" placeholder="Search…" oninput="debounceSearch(this.value)">
-          <select id="page-size-select" class="ctrl-btn" onchange="onPageSizeChange(this.value)" style="padding:3px 4px;">
+          <span id="active-table-label"></span>
+          <input type="text" id="search-input" placeholder="Search…">
+          <select id="page-size-select" class="ctrl-btn">
             <option value="25">25</option>
             <option value="50" selected>50</option>
             <option value="100">100</option>
             <option value="250">250</option>
             <option value="500">500</option>
           </select>
-          <button class="ctrl-btn" onclick="prevPage()" id="btn-prev">‹ Prev</button>
+          <button class="ctrl-btn" data-act="prev" id="btn-prev">‹ Prev</button>
           <span id="page-info">—</span>
-          <button class="ctrl-btn" onclick="nextPage()" id="btn-next">Next ›</button>
-          <button class="ctrl-btn" onclick="exportCsv()" title="Export to CSV">↓ CSV</button>
-          <button class="ctrl-btn" onclick="exportJson()" title="Export to JSON">↓ JSON</button>
-          <button class="ctrl-btn" onclick="openQueryForTable()" title="Open SQL Query for this table">SQL ›</button>
+          <button class="ctrl-btn" data-act="next" id="btn-next">Next ›</button>
+          <button class="ctrl-btn" data-act="csv" title="Export to CSV">↓ CSV</button>
+          <button class="ctrl-btn" data-act="json" title="Export to JSON">↓ JSON</button>
+          <button class="ctrl-btn" data-act="tableSql" title="Open SQL Query for this table">SQL ›</button>
         </div>
         <div id="grid-wrap">
           <div class="status-row" id="table-status">Select a table from the sidebar.</div>
@@ -265,8 +268,8 @@ table tr:hover td { background: var(--table-row-hover); }
         <div id="sql-editor-wrap">
           <textarea id="sql-editor" spellcheck="false" placeholder="SELECT * FROM my_table LIMIT 100;&#10;&#10;-- Press Ctrl+Enter or click Run to execute"></textarea>
           <div id="sql-actions">
-            <button class="ctrl-btn primary" onclick="runSql()">▶ Run (Ctrl+Enter)</button>
-            <button class="ctrl-btn" onclick="clearQuery()">Clear</button>
+            <button class="ctrl-btn primary" data-act="run">▶ Run (Ctrl+Enter)</button>
+            <button class="ctrl-btn" data-act="clear">Clear</button>
             <span id="sql-status"></span>
           </div>
         </div>
@@ -319,7 +322,7 @@ function renderTableList(tables, filter) {
   list.innerHTML = filtered.map(t => {
     const icon = t.type === 'view' ? '◈' : '▤';
     const active = state.currentTable === t.name ? ' active' : '';
-    return \`<div class="table-entry\${active}" onclick="selectTable('\${esc(t.name)}')" title="\${esc(t.name)}">
+    return \`<div class="table-entry\${active}" data-act="table" data-arg="\${esc(t.name)}" title="\${esc(t.name)}">
       <span class="table-entry-name">\${icon} \${esc(t.name)}</span>
       <span class="row-badge">\${t.rowCount}</span>
     </div>\`;
@@ -345,7 +348,9 @@ function selectTable(name) {
 
 function fetchPage() {
   if (!state.currentTable) return;
-  document.getElementById('table-status').textContent = 'Loading…';
+  const st = document.getElementById('table-status');
+  st.classList.remove('hidden');
+  st.textContent = 'Loading…';
   document.getElementById('grid-container').innerHTML = '';
   vscode.postMessage({
     type: 'fetchPage',
@@ -364,7 +369,7 @@ function renderTableData(data) {
   state.currentPage = data.page;
   state.columns = data.columns;
 
-  document.getElementById('table-status').style.display = 'none';
+  document.getElementById('table-status').classList.add('hidden');
   document.getElementById('active-table-label').textContent = data.table;
 
   const pageInfo = document.getElementById('page-info');
@@ -385,7 +390,7 @@ function renderTableData(data) {
     const isSorted = col === state.sortColumn;
     const arrow = isSorted ? (state.sortAsc ? '▲' : '▼') : '⇅';
     const activeClass = isSorted ? ' sort-active' : '';
-    return \`<th class="\${activeClass}" onclick="sortBy('\${esc(col)}')"> \${esc(col)} <span class="sort-arrow">\${arrow}</span></th>\`;
+    return \`<th class="\${activeClass}" data-act="sort" data-arg="\${esc(col)}"> \${esc(col)} <span class="sort-arrow">\${arrow}</span></th>\`;
   }).join('') + '</tr></thead>';
 
   let tbody = '<tbody>';
@@ -504,8 +509,7 @@ function renderQueryResult(result) {
   }
 
   const wrap = document.createElement('div');
-  wrap.style.overflow = 'auto';
-  wrap.style.flex = '1';
+  wrap.className = 'result-wrap';
 
   let thead = '<thead><tr>' + result.columns.map(c => \`<th>\${esc(c)}</th>\`).join('') + '</tr></thead>';
   let tbody = '<tbody>';
@@ -521,6 +525,12 @@ function renderQueryResult(result) {
 window.addEventListener('message', e => {
   const msg = e.data;
   switch (msg.type) {
+    case 'tableError': {
+      const st = document.getElementById('table-status');
+      st.classList.remove('hidden');
+      st.textContent = 'Error: ' + msg.error;
+      break;
+    }
     case 'tableList': renderTableList(msg.tables, ''); break;
     case 'tableData': renderTableData(msg.data); break;
     case 'queryResult': renderQueryResult(msg.result); break;
@@ -543,6 +553,19 @@ function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
+// ─── Events (inline handlers are blocked by the CSP) ───────────────────────────
+const actions = {
+  tab: switchTab, prev: prevPage, next: nextPage, csv: exportCsv, json: exportJson,
+  tableSql: openQueryForTable, run: runSql, clear: clearQuery, table: selectTable, sort: sortBy,
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (el && actions[el.dataset.act]) actions[el.dataset.act](el.dataset.arg);
+});
+document.getElementById('table-search').addEventListener('input', e => filterTables(e.target.value));
+document.getElementById('search-input').addEventListener('input', e => debounceSearch(e.target.value));
+document.getElementById('page-size-select').addEventListener('change', e => onPageSizeChange(e.target.value));
+
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 vscode.postMessage({ type: 'ready' });
 </script>
@@ -559,7 +582,7 @@ class DatabasePanel {
     filePath;
     session;
     disposables = [];
-    static createOrFocus(filePath, context, options) {
+    static createOrFocus(filePath, context, options, hosted) {
         const existing = DatabasePanel.panels.get(filePath);
         if (existing) {
             existing.panel.reveal();
@@ -571,7 +594,7 @@ class DatabasePanel {
             }
             return existing;
         }
-        return new DatabasePanel(filePath, context, options);
+        return new DatabasePanel(filePath, context, options, hosted);
     }
     static closeAll() {
         for (const p of DatabasePanel.panels.values()) {
@@ -582,14 +605,16 @@ class DatabasePanel {
         }
         DatabasePanel.panels.clear();
     }
-    constructor(filePath, _context, options) {
+    constructor(filePath, _context, options, hosted) {
         this.filePath = filePath;
         this.session = new sqliteDriver_1.SqliteSession(filePath, true);
         const dbName = path.basename(filePath);
-        this.panel = vscode.window.createWebviewPanel('null.database.viewer', `DB: ${dbName}`, vscode.ViewColumn.One, {
+        // A custom editor hands us its own panel; otherwise create a standalone one.
+        this.panel = hosted ?? vscode.window.createWebviewPanel('null.database.viewer', `DB: ${dbName}`, vscode.ViewColumn.One, {
             enableScripts: true,
             retainContextWhenHidden: true,
         });
+        this.panel.webview.options = { enableScripts: true };
         DatabasePanel.panels.set(filePath, this);
         const nonce = getNonce();
         this.panel.webview.html = buildWebviewHtml(nonce, dbName, filePath);
@@ -640,7 +665,7 @@ class DatabasePanel {
                     this.panel.webview.postMessage({ type: 'tableData', data: result });
                 }
                 catch (err) {
-                    vscode.window.showErrorMessage(`Query failed: ${err instanceof Error ? err.message : String(err)}`);
+                    this.panel.webview.postMessage({ type: 'tableError', error: err instanceof Error ? err.message : String(err) });
                 }
                 break;
             }
@@ -693,6 +718,9 @@ class DatabasePanel {
         catch (err) {
             vscode.window.showErrorMessage(`Export failed: ${err instanceof Error ? err.message : String(err)}`);
         }
+    }
+    exportTable(table, format) {
+        void this.handleExport(table, format);
     }
     openTable(tableName) {
         this.panel.reveal();

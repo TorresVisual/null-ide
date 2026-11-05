@@ -154,11 +154,8 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand('null.database.exportTable', async (node?: DbNode) => {
       if (!node?.filePath || !node?.tableName) { return; }
-      const panel = DatabasePanel.createOrFocus(node.filePath, context, { openTable: node.tableName });
-      // Give the panel a moment to open before sending the export message
-      setTimeout(() => {
-        panel.openTable(node.tableName!);
-      }, 300);
+      DatabasePanel.createOrFocus(node.filePath, context, { openTable: node.tableName })
+        .exportTable(node.tableName, 'csv');
     })
   );
 
@@ -170,11 +167,8 @@ export function activate(context: vscode.ExtensionContext): void {
         async openCustomDocument(uri: vscode.Uri): Promise<vscode.CustomDocument> {
           return { uri, dispose: () => {} };
         },
-        async resolveCustomEditor(document: vscode.CustomDocument, _panel: vscode.WebviewPanel): Promise<void> {
-          // Delegate to our panel manager — dispose the VS Code-created panel immediately
-          // so our own panel manager takes over.
-          _panel.dispose();
-          DatabasePanel.createOrFocus(document.uri.fsPath, context);
+        async resolveCustomEditor(document: vscode.CustomDocument, panel: vscode.WebviewPanel): Promise<void> {
+          DatabasePanel.createOrFocus(document.uri.fsPath, context, undefined, panel);
         },
       },
       {
