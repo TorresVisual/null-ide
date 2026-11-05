@@ -212,9 +212,7 @@ function autoDiscoverWorkspaceDbs(registry: ConnectionRegistry, provider: Databa
     } catch { /* non-fatal */ }
   }
 
-  if (registry.getAll().length > 0) {
-    provider.refreshAll();
-  }
+  provider.refreshAll();
 }
 
 export function deactivate(): void {

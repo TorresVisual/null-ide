@@ -216,9 +216,7 @@ function autoDiscoverWorkspaceDbs(registry, provider) {
         }
         catch { /* non-fatal */ }
     }
-    if (registry.getAll().length > 0) {
-        provider.refreshAll();
-    }
+    provider.refreshAll();
 }
 function deactivate() {
     webviewPanel_1.DatabasePanel.closeAll();

@@ -45,7 +45,8 @@
       "explorer": [
         {
           "id": "null.databaseExplorer",
-          "name": "Databases"
+          "name": "Databases",
+          "when": "null.database.hasDatabases"
         }
       ]
     },

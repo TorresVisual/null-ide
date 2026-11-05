@@ -81,6 +81,7 @@ export class DatabaseExplorerProvider implements vscode.TreeDataProvider<DbNode>
       try { sess.close(); } catch { /* ignore */ }
     }
     this.sessions.clear();
+    void vscode.commands.executeCommand('setContext', 'null.database.hasDatabases', this.registry.getAll().length > 0);
     this._onDidChangeTreeData.fire();
   }
 
