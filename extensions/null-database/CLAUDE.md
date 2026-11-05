@@ -10,12 +10,12 @@ extensions/null-database/
   src/
     extension.ts          — activate/deactivate, command registrations, custom-editor provider
     sqliteDriver.ts       — SqliteSession wrapping node:sqlite; schema introspection + data paging
-    databaseExplorer.ts   — TreeDataProvider (sidebar), ConnectionRegistry (globalState)
+    databaseExplorer.ts   — TreeDataProvider (Explorer sidebar view, no activity-bar entry), ConnectionRegistry (globalState)
     webviewPanel.ts       — DatabasePanel (singleton per file); HTML+CSS+JS webview
     exportHelper.ts       — CSV/JSON export helpers (pure, no vscode dependency)
     *.test.ts             — node:test unit tests (exportHelper + sqliteDriver)
   media/
-    database.svg          — Activity-bar icon (currentColor stroke)
+    database.svg          — Icon (currentColor stroke)
   package.json
   tsconfig.json
 ```

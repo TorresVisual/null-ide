@@ -41,17 +41,8 @@
         "priority": "default"
       }
     ],
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "null-databases",
-          "title": "Databases",
-          "icon": "media/database.svg"
-        }
-      ]
-    },
     "views": {
-      "null-databases": [
+      "explorer": [
         {
           "id": "null.databaseExplorer",
           "name": "Databases"
