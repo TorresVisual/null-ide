@@ -46,7 +46,7 @@ function isDbFile(uri) {
 }
 function activate(context) {
     // ── Connection registry & tree view ──────────────────────────────────────
-    const registry = new databaseExplorer_1.ConnectionRegistry(context.globalState);
+    const registry = new databaseExplorer_1.ConnectionRegistry();
     const provider = new databaseExplorer_1.DatabaseExplorerProvider(registry);
     const treeView = vscode.window.createTreeView('null.databaseExplorer', {
         treeDataProvider: provider,
@@ -80,41 +80,7 @@ function activate(context) {
             vscode.window.showErrorMessage(`Database file not found: ${filePath}`);
             return;
         }
-        registry.add(filePath);
-        provider.refreshAll();
         webviewPanel_1.DatabasePanel.createOrFocus(filePath, context);
-    }));
-    // Add database connection (sidebar + button)
-    context.subscriptions.push(vscode.commands.registerCommand('null.database.addConnection', async () => {
-        const uris = await vscode.window.showOpenDialog({
-            canSelectMany: true,
-            openLabel: 'Add Database',
-            filters: { 'SQLite databases': ['db', 'sqlite', 'sqlite3', 'db3', 'sdb'], 'All files': ['*'] },
-        });
-        if (!uris || !uris.length) {
-            return;
-        }
-        let opened = 0;
-        for (const uri of uris) {
-            if (!fs.existsSync(uri.fsPath)) {
-                vscode.window.showWarningMessage(`File not found: ${uri.fsPath}`);
-                continue;
-            }
-            registry.add(uri.fsPath);
-            opened++;
-        }
-        if (opened > 0) {
-            provider.refreshAll();
-        }
-    }));
-    // Remove connection
-    context.subscriptions.push(vscode.commands.registerCommand('null.database.removeConnection', (node) => {
-        const fp = node?.filePath;
-        if (!fp) {
-            return;
-        }
-        registry.remove(fp);
-        provider.refreshAll();
     }));
     // Refresh explorer
     context.subscriptions.push(vscode.commands.registerCommand('null.database.refresh', (node) => {
@@ -180,43 +146,22 @@ function activate(context) {
         webviewOptions: { retainContextWhenHidden: false },
         supportsMultipleEditorsPerDocument: false,
     }));
-    // ── Auto-add databases found in workspace ─────────────────────────────────
-    autoDiscoverWorkspaceDbs(registry, provider);
-    // Watch for new .db files dropped into the workspace
-    const dbWatcher = vscode.workspace.createFileSystemWatcher('**/*.{db,sqlite,sqlite3,db3,sdb}');
-    dbWatcher.onDidCreate(uri => {
-        if (!registry.getAll().includes(uri.fsPath)) {
-            registry.add(uri.fsPath);
-            provider.refreshAll();
-        }
-    });
-    context.subscriptions.push(dbWatcher);
-}
-function autoDiscoverWorkspaceDbs(registry, provider) {
-    const existing = new Set(registry.getAll());
-    const folders = vscode.workspace.workspaceFolders ?? [];
-    for (const folder of folders) {
-        // Shallow scan: only look in the workspace root to avoid huge scans
-        try {
-            const entries = fs.readdirSync(folder.uri.fsPath, { withFileTypes: true });
-            for (const e of entries) {
-                if (!e.isFile()) {
-                    continue;
-                }
-                const ext = path.extname(e.name).toLowerCase();
-                if (!DB_EXTENSIONS.includes(ext)) {
-                    continue;
-                }
-                const fp = path.join(folder.uri.fsPath, e.name);
-                if (!existing.has(fp)) {
-                    registry.add(fp);
-                    existing.add(fp);
-                }
-            }
-        }
-        catch { /* non-fatal */ }
-    }
-    provider.refreshAll();
+    // ── Detect databases in the workspace ─────────────────────────────────────
+    const glob = `**/*{${DB_EXTENSIONS.join(',')}}`;
+    const scan = async () => {
+        const uris = await vscode.workspace.findFiles(glob, '**/{node_modules,.git}/**', 200);
+        registry.replaceAll(uris.map(u => u.fsPath));
+        provider.refreshAll();
+    };
+    void scan();
+    const dbWatcher = vscode.workspace.createFileSystemWatcher(glob);
+    dbWatcher.onDidCreate(uri => { if (registry.add(uri.fsPath)) {
+        provider.refreshAll();
+    } });
+    dbWatcher.onDidDelete(uri => { if (registry.remove(uri.fsPath)) {
+        provider.refreshAll();
+    } });
+    context.subscriptions.push(dbWatcher, vscode.workspace.onDidChangeWorkspaceFolders(() => void scan()));
 }
 function deactivate() {
     webviewPanel_1.DatabasePanel.closeAll();

@@ -27,29 +27,26 @@ export interface DbNode {
 
 // ─── Database Connection Registry ────────────────────────────────────────────
 
+// Databases found in the workspace; never persisted, never user-managed.
 export class ConnectionRegistry {
-  private static STORAGE_KEY = 'null.database.connections';
-
-  constructor(private readonly state: vscode.Memento) {}
+  private paths = new Set<string>();
 
   public getAll(): string[] {
-    return (this.state.get<string[]>(ConnectionRegistry.STORAGE_KEY) ?? []).filter(p => p !== '');
+    return [...this.paths].sort();
   }
 
-  public add(filePath: string): void {
-    const existing = this.getAll();
-    if (!existing.includes(filePath)) {
-      this.state.update(ConnectionRegistry.STORAGE_KEY, [...existing, filePath]);
-    }
+  public add(filePath: string): boolean {
+    const had = this.paths.has(filePath);
+    this.paths.add(filePath);
+    return !had;
   }
 
-  public remove(filePath: string): void {
-    const existing = this.getAll();
-    this.state.update(ConnectionRegistry.STORAGE_KEY, existing.filter(p => p !== filePath));
+  public remove(filePath: string): boolean {
+    return this.paths.delete(filePath);
   }
 
-  public clear(): void {
-    this.state.update(ConnectionRegistry.STORAGE_KEY, []);
+  public replaceAll(filePaths: string[]): void {
+    this.paths = new Set(filePaths);
   }
 }
 

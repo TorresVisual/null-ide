@@ -77,16 +77,6 @@
         "icon": "$(refresh)"
       },
       {
-        "command": "null.database.addConnection",
-        "title": "Null Database: Add Database...",
-        "icon": "$(plus)"
-      },
-      {
-        "command": "null.database.removeConnection",
-        "title": "Null Database: Remove Database",
-        "icon": "$(close)"
-      },
-      {
         "command": "null.database.copyTableName",
         "title": "Null Database: Copy Table Name",
         "icon": "$(copy)"
@@ -99,11 +89,6 @@
     ],
     "menus": {
       "view/title": [
-        {
-          "command": "null.database.addConnection",
-          "when": "view == null.databaseExplorer",
-          "group": "navigation@1"
-        },
         {
           "command": "null.database.refresh",
           "when": "view == null.databaseExplorer",
@@ -140,11 +125,6 @@
           "command": "null.database.newQuery",
           "when": "view == null.databaseExplorer && viewItem == database",
           "group": "inline@2"
-        },
-        {
-          "command": "null.database.removeConnection",
-          "when": "view == null.databaseExplorer && viewItem == databaseConnection",
-          "group": "2_manage"
         }
       ],
       "explorer/context": [

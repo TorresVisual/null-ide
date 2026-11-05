@@ -39,27 +39,22 @@ const path = __importStar(require("node:path"));
 const fs = __importStar(require("node:fs"));
 const sqliteDriver_1 = require("./sqliteDriver");
 // ─── Database Connection Registry ────────────────────────────────────────────
+// Databases found in the workspace; never persisted, never user-managed.
 class ConnectionRegistry {
-    state;
-    static STORAGE_KEY = 'null.database.connections';
-    constructor(state) {
-        this.state = state;
-    }
+    paths = new Set();
     getAll() {
-        return (this.state.get(ConnectionRegistry.STORAGE_KEY) ?? []).filter(p => p !== '');
+        return [...this.paths].sort();
     }
     add(filePath) {
-        const existing = this.getAll();
-        if (!existing.includes(filePath)) {
-            this.state.update(ConnectionRegistry.STORAGE_KEY, [...existing, filePath]);
-        }
+        const had = this.paths.has(filePath);
+        this.paths.add(filePath);
+        return !had;
     }
     remove(filePath) {
-        const existing = this.getAll();
-        this.state.update(ConnectionRegistry.STORAGE_KEY, existing.filter(p => p !== filePath));
+        return this.paths.delete(filePath);
     }
-    clear() {
-        this.state.update(ConnectionRegistry.STORAGE_KEY, []);
+    replaceAll(filePaths) {
+        this.paths = new Set(filePaths);
     }
 }
 exports.ConnectionRegistry = ConnectionRegistry;

@@ -10,7 +10,7 @@ extensions/null-database/
   src/
     extension.ts          — activate/deactivate, command registrations, custom-editor provider
     sqliteDriver.ts       — SqliteSession wrapping node:sqlite; schema introspection + data paging
-    databaseExplorer.ts   — TreeDataProvider (Explorer sidebar view, no activity-bar entry), ConnectionRegistry (globalState)
+    databaseExplorer.ts   — TreeDataProvider (Explorer sidebar view, no activity-bar entry), ConnectionRegistry (in-memory, workspace-detected)
     webviewPanel.ts       — DatabasePanel (singleton per file); HTML+CSS+JS webview
     exportHelper.ts       — CSV/JSON export helpers (pure, no vscode dependency)
     *.test.ts             — node:test unit tests (exportHelper + sqliteDriver)
@@ -23,17 +23,14 @@ extensions/null-database/
 ## Key design decisions
 - Uses **node:sqlite** (`DatabaseSync`, available since Node 22.5) — no native addon, no bundled driver.
 - Sessions opened **read-only** for the tree view and table viewer; write mode only when the user runs arbitrary SQL.
-- The **ConnectionRegistry** persists absolute paths in `globalState` — survives extension restarts.
+- The **ConnectionRegistry** is in-memory: databases are only detected (workspace `findFiles` + watcher), never registered by the user.
 - The webview is built as a **single inline HTML string** (no separate webview compile step needed).
-- Database files dropped into the workspace root are **auto-discovered** on activation.
 - Export creates a **Save dialog** and writes via `vscode.workspace.fs`.
 
 ## Commands
 | Command | Title |
 |---|---|
 | `null.database.open` | Open Database (file picker or URI) |
-| `null.database.addConnection` | Add Database… (sidebar +) |
-| `null.database.removeConnection` | Remove Database |
 | `null.database.refresh` | Refresh Explorer |
 | `null.database.openTable` | View Table Data |
 | `null.database.queryTable` | Open SQL Query for table |
