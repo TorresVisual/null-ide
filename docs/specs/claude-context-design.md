@@ -91,3 +91,19 @@ Settings `null.claude.context.tree`, `.panel`, `.editorAction`, all default `tru
 - Verify first, before any UI: that the label rule above holds on a real window for untitled, long-titled and renamed sessions, and that a rename is stored as a `custom-title` record (`{"type":"custom-title","customTitle":…}`, seen in real transcripts) which overrides `ai-title`.
 - Compact detection and the exact record shape after `/compact`.
 - Icon art for C, wording of welcome content, bar glyphs.
+
+## Verified on a live window
+
+Spike on Null IDE with Claude Code 2.1.314, 15 November 2026 (`debugTabs` command, since removed).
+
+| Tab label | Transcript title (`ai-title`) | Rule |
+|---|---|---|
+| `Null-database` | `Null-database` | ≤ 25 chars, unchanged |
+| `Claude-context plan` | `Claude-context plan` | ≤ 25 chars, unchanged |
+| `Null accounts causing re…` | `Null accounts causing recurring issue` | first 24 chars + `…` |
+| `Context tracking in Clau…` | `Context tracking in Claude Code extension` | first 24 chars + `…` |
+| `Claude Code` | (no title record) | untitled |
+
+- `TabInputWebview.viewType` is `mainThreadWebview-claudeVSCodePanel`, so `endsWith('claudeVSCodePanel')` is right. The existing `claudeTabIntegration.ts` compares it with `===` against `claudeVSCodePanel` and so never matches; that is a separate bug.
+- The label rule matches every observed tab. The untitled tab (the one focused at the time) had no obvious matching session: the newest untitled transcript was hours older than the others, so "newest untitled" is a weak guess, as already accepted.
+- **Not verified:** a tab renamed with `claude-vscode.renameSessionTab` (no `custom-title` record existed in any listed transcript, so the precedence of `customTitle` over `aiTitle` rests on the earlier real-transcript observation), and a title with an emoji at the 24th/25th unit (covered by a unit test that builds the label with `substring(0, 24)` as the extension does). A renamed tab that does not match falls back to the newest transcript.
