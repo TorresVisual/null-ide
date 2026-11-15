@@ -15,10 +15,8 @@ suite('null-tools Claude context meter', () => {
     const all = await vscode.commands.getCommands(false);
     for (const id of [
       'null.claude.context.reveal',
-      'null.claude.context.show.ok',
-      'null.claude.context.show.warn',
-      'null.claude.context.show.high',
       '_null.claude.context.snapshot',
+      ...['ok', 'warn', 'high'].flatMap(b => [0, 1, 2, 3, 4].map(s => `null.claude.context.show.${b}.${s}`)),
     ]) {
       assert.ok(all.includes(id), `${id} is not registered`);
     }

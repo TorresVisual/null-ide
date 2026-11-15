@@ -151,6 +151,7 @@ class ContextTracker {
         this.available = picked !== undefined;
         void vscode.commands.executeCommand('setContext', 'null.claude.context.available', this.available);
         void vscode.commands.executeCommand('setContext', 'null.claude.context.bucket', model?.bucket ?? 'unknown');
+        void vscode.commands.executeCommand('setContext', 'null.claude.context.icon', (0, claudeContext_1.iconKey)(model));
         const key = JSON.stringify([this.available, this.title, model]);
         if (key !== this.lastKey) {
             this.lastKey = key;

@@ -36,14 +36,30 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerContextToolbar = registerContextToolbar;
 const vscode = __importStar(require("vscode"));
 const claudeContext_1 = require("./claudeContext");
-// Menu titles are static, so the exact number lives behind a click. Independent of the other surfaces.
+// One command per icon (bucket x ring fill): menu icons are static, so the level is in the icon
+// and the exact numbers are behind the click. Independent of the other surfaces.
 function registerContextToolbar(context, tracker) {
-    const show = () => {
-        const title = tracker.snapshot().title ?? 'Claude Code';
-        void vscode.window.showInformationMessage(`${title}: ${(0, claudeContext_1.formatContext)(tracker.current())}`);
+    const show = async () => {
+        const m = tracker.current();
+        const items = [
+            { label: m ? `${(0, claudeContext_1.barGlyphs)(m.pct)}  ${(0, claudeContext_1.formatContext)(m)}` : 'No usage recorded yet', description: m?.model, detail: tracker.snapshot().title },
+            { label: '', kind: vscode.QuickPickItemKind.Separator },
+            { label: '$(list-tree) Show in Null Workspace', command: 'null.claude.context.reveal' },
+            { label: '$(window) Show in bottom panel', command: 'workbench.view.extension.null-context' },
+            { label: '$(settings-gear) Thresholds and window size', command: 'workbench.action.openSettings' },
+        ];
+        const pick = await vscode.window.showQuickPick(items, { title: 'Claude context', placeHolder: 'Context window in use' });
+        if (!pick?.command)
+            return;
+        if (pick.command === 'workbench.action.openSettings')
+            await vscode.commands.executeCommand(pick.command, 'null.claude.context');
+        else
+            await vscode.commands.executeCommand(pick.command);
     };
     for (const bucket of ['ok', 'warn', 'high']) {
-        context.subscriptions.push(vscode.commands.registerCommand(`null.claude.context.show.${bucket}`, show));
+        for (let step = 0; step <= 4; step++) {
+            context.subscriptions.push(vscode.commands.registerCommand(`null.claude.context.show.${bucket}.${step}`, show));
+        }
     }
 }
 //# sourceMappingURL=contextToolbar.js.map

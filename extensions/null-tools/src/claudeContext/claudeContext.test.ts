@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import {
   readUsage, latestTitle, windowFor, bucket, formatTokens, formatContext, barGlyphs,
-  buildModel, matchSession, ContextSettings, SessionInfo,
+  buildModel, matchSession, iconKey, ContextSettings, SessionInfo,
 } from './claudeContext';
 
 function assistant(opts: { id?: string; model?: string; side?: boolean; usage?: Record<string, number> } = {}): unknown {
@@ -147,4 +147,15 @@ test('matchSession matches a title whose 24th unit splits an emoji', () => {
   const label = title.substring(0, 24) + '…';
   const s = sess(title);
   assert.equal(matchSession(label, [s]), s);
+});
+
+test('iconKey pairs the bucket with the ring fill in quarters', () => {
+  const m = (pct: number, b: 'ok' | 'warn' | 'high') => ({ title: '', tokens: 0, window: 0, pct, bucket: b, model: '' });
+  assert.equal(iconKey(undefined), 'unknown');
+  assert.equal(iconKey(m(0, 'ok')), 'ok.0');
+  assert.equal(iconKey(m(12, 'ok')), 'ok.0');
+  assert.equal(iconKey(m(13, 'ok')), 'ok.1');
+  assert.equal(iconKey(m(50, 'warn')), 'warn.2');
+  assert.equal(iconKey(m(88, 'high')), 'high.4');
+  assert.equal(iconKey(m(100, 'high')), 'high.4');
 });

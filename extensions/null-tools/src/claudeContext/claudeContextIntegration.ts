@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { findProjectDir } from '../followAlong';
-import { ContextModel, ContextSettings, SessionInfo, buildModel, matchSession } from './claudeContext';
+import { ContextModel, ContextSettings, SessionInfo, buildModel, iconKey, matchSession } from './claudeContext';
 import { registerContextPanel } from './contextPanelView';
 import { registerContextToolbar } from './contextToolbar';
 import { registerContextTree } from './contextTreeView';
@@ -131,6 +131,7 @@ export class ContextTracker implements vscode.Disposable {
 
     void vscode.commands.executeCommand('setContext', 'null.claude.context.available', this.available);
     void vscode.commands.executeCommand('setContext', 'null.claude.context.bucket', model?.bucket ?? 'unknown');
+    void vscode.commands.executeCommand('setContext', 'null.claude.context.icon', iconKey(model));
     const key = JSON.stringify([this.available, this.title, model]);
     if (key !== this.lastKey) {
       this.lastKey = key;

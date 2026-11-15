@@ -83,6 +83,11 @@ export function buildModel(usage: ContextUsage | undefined, title: string, s: Co
   return { title, tokens: usage.tokens, window, pct, bucket: bucket(usage.tokens, s.warnTokens, s.highTokens), model: usage.model };
 }
 
+// Toolbar icon id: colour bucket plus the ring fill in quarters (0..4), e.g. `warn.2`.
+export function iconKey(m: ContextModel | undefined): string {
+  return m ? `${m.bucket}.${Math.max(0, Math.min(4, Math.round(m.pct / 25)))}` : 'unknown';
+}
+
 export function formatContext(m: ContextModel | undefined): string {
   return m ? `${formatTokens(m.tokens)} / ${formatTokens(m.window)} (${m.pct}%)` : '—';
 }

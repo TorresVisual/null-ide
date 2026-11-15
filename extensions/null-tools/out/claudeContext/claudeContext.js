@@ -7,6 +7,7 @@ exports.bucket = bucket;
 exports.formatTokens = formatTokens;
 exports.barGlyphs = barGlyphs;
 exports.buildModel = buildModel;
+exports.iconKey = iconKey;
 exports.formatContext = formatContext;
 exports.matchSession = matchSession;
 const UNTITLED_LABEL = 'Claude Code';
@@ -82,6 +83,10 @@ function buildModel(usage, title, s) {
     const window = windowFor(usage.model, usage.tokens, s.windowSize);
     const pct = Math.min(100, Math.round((usage.tokens / window) * 100));
     return { title, tokens: usage.tokens, window, pct, bucket: bucket(usage.tokens, s.warnTokens, s.highTokens), model: usage.model };
+}
+// Toolbar icon id: colour bucket plus the ring fill in quarters (0..4), e.g. `warn.2`.
+function iconKey(m) {
+    return m ? `${m.bucket}.${Math.max(0, Math.min(4, Math.round(m.pct / 25)))}` : 'unknown';
 }
 function formatContext(m) {
     return m ? `${formatTokens(m.tokens)} / ${formatTokens(m.window)} (${m.pct}%)` : '—';

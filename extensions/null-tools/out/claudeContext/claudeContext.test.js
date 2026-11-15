@@ -159,4 +159,14 @@ function sess(title, mtimeMs = 1) {
     const s = sess(title);
     assert.equal((0, claudeContext_1.matchSession)(label, [s]), s);
 });
+(0, node_test_1.test)('iconKey pairs the bucket with the ring fill in quarters', () => {
+    const m = (pct, b) => ({ title: '', tokens: 0, window: 0, pct, bucket: b, model: '' });
+    assert.equal((0, claudeContext_1.iconKey)(undefined), 'unknown');
+    assert.equal((0, claudeContext_1.iconKey)(m(0, 'ok')), 'ok.0');
+    assert.equal((0, claudeContext_1.iconKey)(m(12, 'ok')), 'ok.0');
+    assert.equal((0, claudeContext_1.iconKey)(m(13, 'ok')), 'ok.1');
+    assert.equal((0, claudeContext_1.iconKey)(m(50, 'warn')), 'warn.2');
+    assert.equal((0, claudeContext_1.iconKey)(m(88, 'high')), 'high.4');
+    assert.equal((0, claudeContext_1.iconKey)(m(100, 'high')), 'high.4');
+});
 //# sourceMappingURL=claudeContext.test.js.map
