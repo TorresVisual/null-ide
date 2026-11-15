@@ -6,6 +6,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { findProjectDir } from '../followAlong';
 import { ContextModel, ContextSettings, SessionInfo, buildModel, matchSession } from './claudeContext';
+import { registerContextPanel } from './contextPanelView';
 import { registerContextTree } from './contextTreeView';
 import { FollowState, SessionCache, advance, listSessions } from './transcriptReader';
 
@@ -149,5 +150,6 @@ export function registerClaudeContextFeature(context: vscode.ExtensionContext): 
     }),
   );
   registerContextTree(context, tracker);
+  registerContextPanel(context, tracker);
   return tracker;
 }
