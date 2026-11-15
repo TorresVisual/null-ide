@@ -60,6 +60,9 @@
       }
     ],
     "commands": [
+      { "command": "null.claude.context.show.ok", "title": "Claude context", "icon": { "light": "media/context-ok.svg", "dark": "media/context-ok.svg" } },
+      { "command": "null.claude.context.show.warn", "title": "Claude context", "icon": { "light": "media/context-warn.svg", "dark": "media/context-warn.svg" } },
+      { "command": "null.claude.context.show.high", "title": "Claude context", "icon": { "light": "media/context-high.svg", "dark": "media/context-high.svg" } },
       { "command": "null.claude.context.reveal", "title": "Claude Context: Show" },
       { "command": "null.widgets.setup", "title": "Null: Set Up Widgets", "icon": "$(layout)" },
       { "command": "null.widgets.refresh", "title": "Null: Refresh Widgets", "icon": "$(refresh)" },
@@ -375,6 +378,9 @@
     ],
     "menus": {
       "editor/title": [
+        { "command": "null.claude.context.show.ok", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.bucket == 'ok'", "group": "navigation@2" },
+        { "command": "null.claude.context.show.warn", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.bucket == 'warn'", "group": "navigation@2" },
+        { "command": "null.claude.context.show.high", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.bucket == 'high'", "group": "navigation@2" },
         {
           "command": "null.runScratchFile",
           "when": "null.canRunScratchFile",
@@ -556,6 +562,9 @@
         { "command": "null.pulls.unresolveThread", "when": "commentController == null.pulls && commentThread == unresolvable", "group": "inline@0" }
       ],
       "commandPalette": [
+        { "command": "null.claude.context.show.ok", "when": "false" },
+        { "command": "null.claude.context.show.warn", "when": "false" },
+        { "command": "null.claude.context.show.high", "when": "false" },
         { "command": "null.checkForUpdates" },
         { "command": "null.installUpdate", "when": "nullUpdateAvailable" },
         { "command": "null.clearWebviewCache" },
