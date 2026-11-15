@@ -88,6 +88,6 @@ Settings `null.claude.context.tree`, `.panel`, `.editorAction`, all default `tru
 
 ## Left to the builder
 
-- Verify first, before any UI: that the label rule above holds on a real window for untitled, long-titled and renamed sessions, and where a rename is stored (`ai-title` or another record).
+- Verify first, before any UI: that the label rule above holds on a real window for untitled, long-titled and renamed sessions, and that a rename is stored as a `custom-title` record (`{"type":"custom-title","customTitle":…}`, seen in real transcripts) which overrides `ai-title`.
 - Compact detection and the exact record shape after `/compact`.
 - Icon art for C, wording of welcome content, bar glyphs.
