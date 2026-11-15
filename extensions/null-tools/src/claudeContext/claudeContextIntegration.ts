@@ -6,6 +6,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { findProjectDir } from '../followAlong';
 import { ContextModel, ContextSettings, SessionInfo, buildModel, matchSession } from './claudeContext';
+import { registerContextTree } from './contextTreeView';
 import { FollowState, SessionCache, advance, listSessions } from './transcriptReader';
 
 // The only file that decides which Claude session is focused. Read-only: it never spawns,
@@ -28,6 +29,7 @@ export class ContextTracker implements vscode.Disposable {
   private follow: FollowState | undefined;
   private model: ContextModel | undefined;
   private available = false;
+  private lastKey = '';
   private title: string | undefined;
 
   constructor() {
@@ -127,7 +129,9 @@ export class ContextTracker implements vscode.Disposable {
 
     void vscode.commands.executeCommand('setContext', 'null.claude.context.available', this.available);
     void vscode.commands.executeCommand('setContext', 'null.claude.context.bucket', model?.bucket ?? 'unknown');
-    if (JSON.stringify(model) !== JSON.stringify(this.model)) {
+    const key = JSON.stringify([this.available, this.title, model]);
+    if (key !== this.lastKey) {
+      this.lastKey = key;
       this.model = model;
       this.emitter.fire(model);
     }
@@ -144,5 +148,6 @@ export function registerClaudeContextFeature(context: vscode.ExtensionContext): 
       await vscode.commands.executeCommand('null.claudeContextView.focus');
     }),
   );
+  registerContextTree(context, tracker);
   return tracker;
 }
