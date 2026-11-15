@@ -61,6 +61,7 @@ const claudeTabIntegration_1 = require("./claudeTabIntegration");
 const followAlongIntegration_1 = require("./followAlongIntegration");
 const whyIsThisHereIntegration_1 = require("./whyIsThisHereIntegration");
 const recoveryIntegration_1 = require("./recovery/recoveryIntegration");
+const claudeContextIntegration_1 = require("./claudeContext/claudeContextIntegration");
 const firstRunIntegration_1 = require("./firstRunIntegration");
 const setupIntegration_1 = require("./setupIntegration");
 const dataDir_1 = require("./dataDir");
@@ -187,6 +188,7 @@ function activate(context) {
     (0, followAlongIntegration_1.registerFollowAlongFeature)(context);
     (0, whyIsThisHereIntegration_1.registerWhyIsThisHereFeature)(context);
     (0, recoveryIntegration_1.registerRecoveryFeature)(context);
+    (0, claudeContextIntegration_1.registerClaudeContextFeature)(context);
 }
 function deactivate() { }
 //# sourceMappingURL=extension.js.map
