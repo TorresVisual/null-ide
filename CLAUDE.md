@@ -141,10 +141,9 @@ Native C++ COM in-process server implementing `IExplorerCommand` for the Win11 E
 
 ## Patches
 
-Workbench chrome customisations (CSS/JS injection, icon swaps) are handled by direct file injection rather than patches — that proved fragile across VS Code version bumps. `patches/` is for changes that must touch VS Code's own source (a workbench.ts startup hook, a type fix upstream doesn't ship):
+Workbench chrome customisations (CSS/JS injection, icon swaps) are handled by direct file injection rather than patches — that proved fragile across VS Code version bumps. `patches/` is for changes that must touch VS Code's own source (such as a workbench.ts startup hook). Number 002 is retired (VSCodium 1.143 no longer rewrites the file it repaired):
 
 - `001-jumplist-recent-projects.patch` — sources the Win taskbar jump list's Recent Projects from null-tools
-- `002-fix-claude-copilotapi-types.patch` — restores Anthropic SDK typing in `copilotApiService.ts`
 - `003-null-dashboard-startup.patch` — opens the Null Dashboard on startup
 - `004-null-dashboard-help-welcome.patch` — wires the dashboard into Help > Welcome
 - `005-claude-code-command-center-button.patch` — restores the icon and chevron on the command-center Claude split button
