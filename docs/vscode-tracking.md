@@ -4,7 +4,7 @@ Null IDE builds on VSCodium, which trails VS Code by several releases. This list
 catches VS Code features early so we can backport or adapt them now instead of
 waiting for the VSCodium bump (#115).
 
-**Last reviewed: 1.144** (backfilled 1.129–1.135, already in the 1.135 build, so those rows are ticked as reconciled)
+**Last reviewed: 1.148** (backfilled 1.129–1.135, already in the 1.135 build, so those rows are ticked as reconciled)
 
 The `upstream-check` workflow opens a *Review VS Code 1.x release notes* issue for
 every stable release after the version above; `/vscode-watch` works through them
@@ -19,14 +19,31 @@ and moves the line forward.
 | Wait | Worth having, but fine to arrive with the VSCodium bump |
 | N/A | Doesn't fit Null IDE |
 
-Backport and Adapt rows get their own Null issue. When a VSCodium bump reaches a
-row's version, reconcile it: drop the backport patch, or check the adaptation
-against the real upstream feature, then tick **Reconciled**.
+Backport and Adapt rows get their own Null issue; an Adapt row marked *on hold*
+has none yet. When a VSCodium bump reaches a row's version, reconcile it: drop the
+backport patch, or check the adaptation against the real upstream feature, then
+tick **Reconciled**.
 
 ## Features
 
 | Feature | VS Code | Status | Null issue | Reconciled |
 |---|---:|---|---|---|
+| New-tab button in the editor tab bar (experimental `workbench.editor.newTabButton`) | 1.148 | Wait | — | |
+| Centered action list in empty untitled files (experimental `workbench.editor.experimental.emptyEditorHintActions`) | 1.148 | Wait | — | |
+| Rust/WebAssembly diff algorithm (`diffEditor.diffAlgorithm: advanced-wasm`), more than 2× faster at the median | 1.148 | Wait | — | |
+| Floating comment control beside the code (experimental `comments.thread.experimental.style`) | 1.148 | Wait | — | |
+| Integrated browser: `workbench.browser.userAgent` and HTTP Basic sign-in | 1.148 | Wait | — | |
+| N/A: Agent Host chat performance and keep-awake, Inbox mode, Remote Environments editor and troubleshooting, worktree cleanup, agent Dev Containers, sandbox profiles, fullscreen MCP Apps, agent shell password prompts, Agent Host Protocol 1.1, smaller VS Code CLI | 1.148 | N/A | — | |
+| Markdown editor: edit tables cell by cell | 1.147 | Adapt | on hold | |
+| Markdown editor: collapsible `<details>` / `<summary>` sections | 1.147 | Adapt | on hold | |
+| Integrated browser: preview remote HTML files, pick it as the opener for external links, `workbench.browser.dimOnOverlay` | 1.147 | Wait | — | |
+| Modern UI: panel corners and spacing (`workbench.sizeCustomizations`), connected panel and side bar tabs | 1.147 | Wait | — | |
+| N/A: Send Later, drafts, GitHub Environments, Dev Container chat state, Inbox mode, model routers and comparison, HTML previews and visuals in agent responses, automations, assisted permissions, Agents window panels and extension info, chat screenshots / markup / attachment pills, Skills over MCP, browser use, sandbox permissions, enterprise harness and shell rules, GitHub Pull Requests 0.180 (not bundled), `editor.aiStats` removal, macOS and 32-bit ARM deprecations | 1.147 | N/A | — | |
+| Markdown preview: Mermaid 12; `null-markdown` ships its own Mermaid 10, so a VSCodium bump will not deliver it | 1.146 | Adapt | on hold | |
+| Integrated browser: copy a local HTML file's `file://` address | 1.146 | Wait | — | |
+| N/A: Local harness deprecation, Inbox mode and session list actions, chat windows, Agents window extensions, model comparison, canvases, computer sharing, virtual repositories in the Agent Host, Copilot CLI handoff, background send, Skills over MCP, permission prompts and sandbox masking, Welcome focus outline (the Null Dashboard replaces Welcome), enterprise proxy / help links / canvas controls | 1.146 | N/A | — | |
+| `!` exception patterns in `files.exclude` / `search.exclude` keep chosen files visible inside excluded folders | 1.145 | Wait | — | |
+| N/A: remote agent previews and canvases, mixed harnesses, automations, Copilot harness and working set, sandbox guidance, chat verbosity / performance / attachments, MCP app tools and allowlists, built-in preview Mermaid subgraph titles, Timeline API finalized, GitHub Pull Requests 0.176 (not bundled), enterprise plugins, Blobby game, removed agent tools | 1.145 | N/A | — | |
 | Issue Reporter wizard (`issueReporter.wizard.enabled`): single-page form, attachments, own window, `issueReporter.additionalRepositories`; revisit if Null points it at its own repo | 1.144 | Wait | — | |
 | Terminal: `terminal.integrated.windowsReparentConsoleWindow` (default on) opens dialogs from CLI tools in front of VS Code on Windows | 1.144 | Wait | — | |
 | N/A: cloud tasks / automations / remote environments, Agent Host Protocol, Copilot Fusion and model comparison, image generation, computer use, canvases, assisted permissions, session composer controls, Copilot Memory, worktree storage, agent customizations / connectors / marketplace, moving chats and nested sessions, session group icons, voice conversations, enterprise permission / session defaults, extensions in the Agents window, GitHub Pull Requests 0.174 stacked PR banner (not bundled), publishing with `vsce --oidc` Trusted Publishing (Null publishes no Marketplace extensions) | 1.144 | N/A | — | |
