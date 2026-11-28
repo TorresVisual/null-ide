@@ -122,9 +122,8 @@ function Test-NodeModulesStale {
     # `npm ci` instead of being skipped outright.
     #
     # Compares by package version rather than a whole-file hash because
-    # a later `npm install --no-save` step (the @anthropic-ai/sdk pin)
-    # legitimately adds extra entries to the snapshot that never appear
-    # in package-lock.json - a raw hash diff would always call that stale.
+    # the snapshot is not a copy of package-lock.json (it omits packages
+    # npm skipped) - a raw hash diff would always call that stale.
     param([Parameter(Mandatory)][string]$Dir)
 
     $snapshot = Join-Path $Dir "node_modules/.package-lock.json"
@@ -299,6 +298,9 @@ if (-not $nodeVersion.StartsWith($nvmrc)) {
 Write-Step "Applying VSCodium patches"
 Push-Location $VscodeSrc
 try {
+    # patches/*.json delete files; the *.patch files assume this ran first.
+    Invoke-Native "apply VSCodium file removals" { node (Join-Path $RepoRoot "scripts/apply-vscodium-actions.mjs") "$VscodiumSrc/patches" $VscodeSrc }
+
     foreach ($dir in @("$VscodiumSrc/patches", "$VscodiumSrc/patches/windows")) {
         Get-ChildItem $dir -Filter *.patch -ErrorAction SilentlyContinue |
             Sort-Object Name |
@@ -504,9 +506,6 @@ try {
     if (-not (Test-Path "node_modules")) {
         throw "node_modules missing after dependency restore/install"
     }
-
-    Write-Step "Installing @anthropic-ai/sdk pin"
-    Invoke-Native "npm install @anthropic-ai/sdk" { npm install "@anthropic-ai/sdk@0.82.0" --no-save --no-audit --fund=false }
 }
 finally {
     Pop-Location
@@ -529,38 +528,6 @@ try {
 }
 finally {
     Pop-Location
-}
-
-# ============================================================
-# REMOVE agentHost FILES THAT IMPORT @github/copilot-sdk
-# ============================================================
-
-Write-Step "Stripping @github/copilot-sdk references from agentHost"
-Remove-Item -Recurse -Force (Join-Path $VscodeSrc "src/vs/platform/agentHost/test") -ErrorAction SilentlyContinue
-$agentHost = Join-Path $VscodeSrc "src/vs/platform/agentHost"
-$deletedBaseNames = @()
-Get-ChildItem $agentHost -Recurse -Filter "*.ts" |
-    Where-Object { (Get-Content $_.FullName -Raw) -match "'@github/copilot-sdk'" } |
-    ForEach-Object {
-        $deletedBaseNames += $_.BaseName
-        Remove-Item $_.FullName -Force
-    }
-foreach ($baseName in $deletedBaseNames) {
-    Get-ChildItem $agentHost -Recurse -Filter "*.ts" |
-        ForEach-Object {
-            $content = Get-Content $_.FullName -Raw
-            $pattern = "(?m)^\s*import\s+'\./$([regex]::Escape($baseName))\.js';\s*\r?\n"
-            if ($content -match $pattern) {
-                $updated = $content -replace $pattern, ''
-                [System.IO.File]::WriteAllText($_.FullName, $updated, [System.Text.UTF8Encoding]::new($false))
-            }
-        }
-}
-$agentHostServerMain = Join-Path $agentHost "node/agentHostServerMain.ts"
-if (Test-Path $agentHostServerMain) {
-    $c = [System.IO.File]::ReadAllText($agentHostServerMain)
-    $c = $c -replace '(?s)\n\tif \(options\.enableMockAgent\) \{.+?\n\t\}', ''
-    [System.IO.File]::WriteAllText($agentHostServerMain, $c, [System.Text.UTF8Encoding]::new($false))
 }
 
 # ============================================================
