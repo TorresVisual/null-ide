@@ -1,0 +1,75 @@
+/* Colours come from the VS Code theme so the viewers follow Null Dark and every other theme. */
+html, body, #app { height: 100%; margin: 0; }
+body {
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+#app { display: flex; flex-direction: column; height: 100%; }
+.bar { display: flex; align-items: center; gap: 8px; min-height: 35px; box-sizing: border-box; padding: 0 10px; border-bottom: 1px solid var(--vscode-panel-border); }
+.bar .name { font-weight: 600; }
+.bar .kind { color: var(--vscode-descriptionForeground); }
+.bar .badge { color: var(--vscode-descriptionForeground); font-size: 11px; line-height: 16px; padding: 0 6px; border: 1px solid var(--vscode-panel-border); border-radius: 8px; }
+.bar button { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.banner {
+  background: var(--vscode-inputValidation-warningBackground);
+  color: var(--vscode-inputValidation-warningForeground);
+  border: 0; padding: 4px 10px; text-align: left; cursor: pointer;
+}
+.stage { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.body { flex: 1; min-width: 0; overflow: auto; padding: 10px; }
+.inspector {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 320px; overflow: auto;
+  background: var(--vscode-sideBar-background);
+  border-left: 1px solid var(--vscode-panel-border);
+  padding: 10px;
+}
+.status { padding: 20px; }
+.status .hint { color: var(--vscode-descriptionForeground); }
+.row { display: flex; gap: 12px; padding: 2px 0; font-family: var(--vscode-editor-font-family); }
+.row .key { color: var(--vscode-foreground); min-width: 160px; }
+details { margin-left: 4px; }
+summary { cursor: pointer; padding: 2px 0; }
+/* Secondary by default so a row of toolbar buttons does not shout; primary is for the status actions and the on state of a toggle. */
+button {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 3px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+.status button, button[aria-pressed="true"] { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.status button:hover, button[aria-pressed="true"]:hover { background: var(--vscode-button-hoverBackground); }
+button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.body { display: flex; flex-direction: column; }
+.toolbar { display: flex; gap: 4px; align-items: center; padding-bottom: 8px; flex-wrap: wrap; }
+.note {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 3px 4px 3px 10px;
+  color: var(--vscode-foreground);
+  background: color-mix(in srgb, var(--vscode-editorWarning-foreground) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vscode-editorWarning-foreground) 40%, transparent);
+  border-radius: 2px;
+}
+.note span { flex: 1; }
+.note button { background: transparent; color: var(--vscode-descriptionForeground); padding: 0 6px; line-height: 18px; }
+.note button:hover { background: var(--vscode-toolbar-hoverBackground); color: var(--vscode-foreground); }
+.canvas-wrap {
+  position: relative; flex: 1; min-height: 300px;
+  background-color: var(--vscode-editor-background);
+  background-image: conic-gradient(#808080 25%, #c0c0c0 0 50%, #808080 0 75%, #c0c0c0 0);
+  background-size: 16px 16px;
+  overflow: hidden;
+}
+.texture-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.graph { flex: 1; min-height: 400px; width: 100%; display: block; cursor: grab; user-select: none; }
+.graph .card { fill: var(--vscode-editorWidget-background); stroke-width: 1.5; }
+.node.selected .card { stroke-width: 3; }
+.graph .label { fill: var(--vscode-foreground); font-size: 12px; font-weight: 600; }
+.graph .pin { fill: var(--vscode-descriptionForeground); font-size: 11px; }
+.graph .pin.end { text-anchor: end; }
+.graph .link { fill: none; stroke: var(--vscode-editorLineNumber-foreground); stroke-width: 1.6; }
+.graph .link.missing { stroke: var(--vscode-errorForeground); stroke-dasharray: 4 3; }

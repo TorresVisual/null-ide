@@ -1,0 +1,110 @@
+'use strict';
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.readUsage = readUsage;
+exports.latestTitle = latestTitle;
+exports.windowFor = windowFor;
+exports.bucket = bucket;
+exports.formatTokens = formatTokens;
+exports.barGlyphs = barGlyphs;
+exports.buildModel = buildModel;
+exports.iconKey = iconKey;
+exports.formatContext = formatContext;
+exports.matchSession = matchSession;
+const UNTITLED_LABEL = 'Claude Code';
+function asRecord(x) {
+    return x && typeof x === 'object' ? x : undefined;
+}
+// Context in use = the last real assistant reply's input + cache + output tokens
+// (the output becomes part of the next request). A streamed message can span several
+// records, so later records simply overwrite earlier ones.
+function readUsage(records, previous) {
+    let current = previous;
+    for (const raw of records) {
+        const r = asRecord(raw);
+        if (!r)
+            continue;
+        if (r.type === 'system' && r.subtype === 'compact_boundary') {
+            current = undefined;
+            continue;
+        }
+        if (r.type !== 'assistant' || r.isSidechain === true)
+            continue;
+        const msg = asRecord(r.message);
+        const usage = asRecord(msg?.usage);
+        if (!msg || !usage || msg.model === '<synthetic>')
+            continue;
+        const n = (k) => (typeof usage[k] === 'number' ? usage[k] : 0);
+        current = {
+            sessionId: typeof r.sessionId === 'string' ? r.sessionId : '',
+            model: typeof msg.model === 'string' ? msg.model : '',
+            tokens: n('input_tokens') + n('cache_creation_input_tokens') + n('cache_read_input_tokens') + n('output_tokens'),
+        };
+    }
+    return current;
+}
+// A rename (custom-title) wins over the generated ai-title; the last record of each kind counts.
+function latestTitle(records, previous) {
+    let custom;
+    let ai;
+    for (const raw of records) {
+        const r = asRecord(raw);
+        if (r?.type === 'custom-title' && typeof r.customTitle === 'string')
+            custom = r.customTitle;
+        else if (r?.type === 'ai-title' && typeof r.aiTitle === 'string')
+            ai = r.aiTitle;
+    }
+    return custom ?? ai ?? previous;
+}
+// The transcript has no window field; the Claude 5 family is 1M, anything else 200k, and
+// observed usage above the window proves a larger one.
+function windowFor(model, observedTokens, setting) {
+    if (typeof setting === 'number')
+        return setting;
+    const base = /^claude-[a-z]+-5(-\d+)?$/.test(model) ? 1_000_000 : 200_000;
+    return observedTokens > base ? 1_000_000 : base;
+}
+function bucket(tokens, warn, high) {
+    return tokens < warn ? 'ok' : tokens < high ? 'warn' : 'high';
+}
+function formatTokens(n) {
+    if (n < 1000)
+        return String(n);
+    if (n < 1_000_000)
+        return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    return (n / 1_000_000).toFixed(1) + 'M';
+}
+function barGlyphs(pct) {
+    const filled = Math.max(0, Math.min(10, Math.round(pct / 10)));
+    return '▰'.repeat(filled) + '▱'.repeat(10 - filled);
+}
+function buildModel(usage, title, s) {
+    if (!usage)
+        return undefined;
+    const window = windowFor(usage.model, usage.tokens, s.windowSize);
+    const pct = Math.min(100, Math.round((usage.tokens / window) * 100));
+    return { title, tokens: usage.tokens, window, pct, bucket: bucket(usage.tokens, s.warnTokens, s.highTokens), model: usage.model };
+}
+// Toolbar icon id: colour bucket plus the ring fill in quarters (0..4), e.g. `warn.2`.
+function iconKey(m) {
+    return m ? `${m.bucket}.${Math.max(0, Math.min(4, Math.round(m.pct / 25)))}` : 'unknown';
+}
+function formatContext(m) {
+    return m ? `${formatTokens(m.tokens)} / ${formatTokens(m.window)} (${m.pct}%)` : '—';
+}
+// The tab label Claude Code builds from a session title (read from extension 2.1.314).
+// Built the same way here, so surrogate pairs split at unit 24 match by construction.
+function tabLabel(title) {
+    const t = title?.trim();
+    if (!t)
+        return UNTITLED_LABEL;
+    return t.length > 25 ? t.substring(0, 24) + '…' : t;
+}
+function matchSession(label, sessions) {
+    let best;
+    for (const s of sessions) {
+        if (tabLabel(s.title) === label && (!best || s.mtimeMs > best.mtimeMs))
+            best = s;
+    }
+    return best;
+}
+//# sourceMappingURL=claudeContext.js.map

@@ -24,6 +24,23 @@ test('a .csproj file of any name is a dotnet project, reported once', () => {
   );
 });
 
+test('Maven, Gradle and loose .java files are java projects, reported once per manifest', () => {
+  assert.deepEqual(detectProjects('/x', list(['pom.xml'])), [{ language: 'java', manifest: 'pom.xml' }]);
+  assert.deepEqual(detectProjects('/x', list(['build.gradle.kts'])), [{ language: 'java', manifest: 'build.gradle.kts' }]);
+  assert.deepEqual(detectProjects('/x', list(['A.java', 'B.java'])), [{ language: 'java', manifest: '.java' }]);
+  assert.deepEqual(detectLanguages('/x', list(['pom.xml', 'build.gradle', 'Main.java'])), ['java']);
+});
+
+test('a .java file in src/ makes a java project, but a missing src/ is fine', () => {
+  const tree = (p: string) => {
+    if (p.endsWith('src')) { return ['Main.java']; }
+    if (p === '/x') { return ['src']; }
+    throw new Error('ENOENT');
+  };
+  assert.deepEqual(detectProjects('/x', tree), [{ language: 'java', manifest: '.java' }]);
+  assert.deepEqual(detectProjects('/x', p => (p === '/x' ? ['README.md'] : (() => { throw new Error('ENOENT'); })())), []);
+});
+
 test('manifest names match case-insensitively', () => {
   assert.deepEqual(detectProjects('/x', list(['cmakelists.txt'])), [{ language: 'cpp', manifest: 'CMakeLists.txt' }]);
 });
