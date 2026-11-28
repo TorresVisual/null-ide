@@ -154,6 +154,7 @@ Workbench chrome customisations (CSS/JS injection, icon swaps) are handled by di
 - `010-startup-snapshot.patch` — stamps extension activations (`activationStartedAt` / `activationEndedAt`) and registers the internal command `_null.startup.snapshot` for null-startup; the pure builder is covered by `node --test patches/test/*.test.mjs`
 - `011-compile-cache-rm-retries.patch` — retries the temp-dir cleanup in `build/lib/nodeCompileCache.ts` (VS Code 1.140+ launches the built app to generate the Node compile cache; on Windows the extension host still holds `exthost.log`, so the first `rm` fails with EBUSY and fails the whole gulp build)
 - `012-color-ring-picker.patch` — core's color picker (editor hover and the standalone picker, the only two users of `ColorPickerWidget`) shows a hue ring + inscribed saturation/lightness triangle (`colorPickerRing.ts`) instead of the saturation box and hue strip; the opacity strip stays. The ring owns its hue because HSL has none at greys. Pure math has `node --test patches/test/*.test.mjs`. Design `docs/specs/core-color-picker-design.md`; not yet visually verified in a CI build
+- `013-extension-packaging-emfile.patch` — `build/lib/extensions.ts` reads each packaged extension file into a buffer instead of opening a `createReadStream` per file; all streams open at once and Windows caps Node at about 8192 open files, so the gulp build failed with `EMFILE` (v1.0.23 packaged ~10k extension files, over half from null-markdown)
 
 To add a patch against the VS Code source:
 ```bash
