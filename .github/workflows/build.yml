@@ -86,6 +86,9 @@ jobs:
           cache: 'npm'
           cache-dependency-path: vscode-src/package-lock.json
 
+      - name: Check built-in extension wiring
+        run: node --test ide-overlay/scripts/gen-builtins.test.mjs
+
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -258,6 +261,13 @@ jobs:
           npm ci --ignore-scripts
           npm run compile
 
+      - name: Compile null-database TypeScript
+        shell: pwsh
+        run: |
+          Set-Location ide-overlay/extensions/null-database
+          npm ci --ignore-scripts
+          npm run compile
+
       - name: Copy built-in extensions
         shell: pwsh
         run: |
@@ -276,6 +286,7 @@ jobs:
           Copy-Item -Recurse -Force ide-overlay/extensions/null-sync       vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-devcontainer vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-unreal     vscode-src/extensions/
+          Copy-Item -Recurse -Force ide-overlay/extensions/null-database   vscode-src/extensions/
           # CLAUDE.md files are agent notes, not extension content
           Get-ChildItem vscode-src/extensions/null-*/CLAUDE.md | Remove-Item -Force
 
@@ -945,14 +956,14 @@ jobs:
           npm ci --prefix ide-overlay/extensions/null-markdown
           npm run build --prefix ide-overlay/extensions/null-markdown
           npm prune --omit=dev --prefix ide-overlay/extensions/null-markdown
-          for ext in null-tools null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal; do
+          for ext in null-tools null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal null-database; do
             (cd "ide-overlay/extensions/$ext" && npm ci --ignore-scripts && npm run compile)
           done
 
       - name: Copy built-in extensions
         shell: bash
         run: |
-          for ext in null-theme null-tools null-icons null-markdown null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal; do
+          for ext in null-theme null-tools null-icons null-markdown null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal null-database; do
             cp -r "ide-overlay/extensions/$ext" vscode-src/extensions/
           done
           # CLAUDE.md files are agent notes, not extension content
