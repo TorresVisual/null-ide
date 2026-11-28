@@ -1195,7 +1195,14 @@ jobs:
           # lookups get 403 on shared runners. Basic auth, so it must be user:token.
           GITHUB_TOKEN: x-access-token:${{ secrets.GITHUB_TOKEN }}
         run: |
-          npx gulp vscode-linux-x64-prepare-deb
+          # prepare-deb curls dpkg-shlibdeps.pl from raw.githubusercontent.com without --fail, so an
+          # intermittent 429 is saved as the script and fails as a Perl syntax error. Retry the task.
+          for attempt in 1 2 3; do
+            npx gulp vscode-linux-x64-prepare-deb && break
+            [[ $attempt == 3 ]] && exit 1
+            echo "::warning::prepare-deb failed (attempt $attempt of 3), retrying"
+            sleep $((attempt * 60))
+          done
           npx gulp vscode-linux-x64-build-deb
 
       - name: Package artifacts
