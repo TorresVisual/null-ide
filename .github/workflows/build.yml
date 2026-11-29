@@ -120,6 +120,10 @@ jobs:
       - name: Enable long paths
         run: git config --system core.longpaths true
 
+      # VSCodium also changes the source through patches/*.json; its *.patch files assume this ran first.
+      - name: Apply VSCodium file removals
+        run: node ide-overlay/scripts/apply-vscodium-actions.mjs vscodium-src/patches vscode-src
+
       - name: Apply VSCodium patches
         shell: pwsh
         working-directory: vscode-src
@@ -450,54 +454,6 @@ jobs:
           if (-not (Test-Path node_modules)) {
             Write-Error "node_modules missing after dependency restore/install"
             exit 1
-          }
-
-      - name: Install @anthropic-ai/sdk (required by VS Code agentHost source)
-        working-directory: vscode-src
-        # Pin to 0.82.0 — the version VS Code 1.121 was designed for. @anthropic-ai/claude-agent-sdk
-        # (still installed) bundles @anthropic-ai/sdk@^0.81.0 nested inside itself; pinning to 0.82.0
-        # satisfies that range so npm deduplicates both to a single copy and avoids type conflicts.
-        run: npm install @anthropic-ai/sdk@0.82.0 --no-save --no-audit --fund=false
-
-      - name: Remove agentHost files that import @github/copilot-sdk
-        # VSCodium's 52-ext-copilot-remove-it patch strips @github/copilot-sdk from package.json
-        # but leaves source files that import it. Scan the whole agentHost tree and delete any .ts
-        # file that references the removed package. Some copilot/ files (pendingEditContentStore,
-        # copilotGitProject) have no SDK import and must be kept because production code still
-        # references them. Deleting only the SDK-importing files avoids cascade "cannot find module"
-        # errors in files that reference the kept ones.
-        shell: pwsh
-        run: |
-          Remove-Item -Recurse -Force "vscode-src/src/vs/platform/agentHost/test" -ErrorAction SilentlyContinue
-          $deletedBaseNames = @()
-          Get-ChildItem "vscode-src/src/vs/platform/agentHost" -Recurse -Filter "*.ts" |
-            Where-Object { (Get-Content $_.FullName -Raw) -match "'@github/copilot-sdk'" } |
-            ForEach-Object {
-              $deletedBaseNames += $_.BaseName
-              Remove-Item $_.FullName -Force
-              Write-Host "Deleted (has @github/copilot-sdk import): $($_.Name)"
-            }
-          # Some surviving files register the deleted modules via side-effect imports
-          # (e.g. allPrompts.ts's `import './anthropicPrompt.js';`). Strip those dangling
-          # references too, or the hub file fails with "cannot find module".
-          foreach ($baseName in $deletedBaseNames) {
-            Get-ChildItem "vscode-src/src/vs/platform/agentHost" -Recurse -Filter "*.ts" |
-              ForEach-Object {
-                $content = Get-Content $_.FullName -Raw
-                $pattern = "(?m)^\s*import\s+'\./$([regex]::Escape($baseName))\.js';\s*\r?\n"
-                if ($content -match $pattern) {
-                  $updated = $content -replace $pattern, ''
-                  [System.IO.File]::WriteAllText($_.FullName, $updated, [System.Text.UTF8Encoding]::new($false))
-                  Write-Host "Removed dangling side-effect import of $baseName.js from $($_.Name)"
-                }
-              }
-          }
-          $f = "vscode-src/src/vs/platform/agentHost/node/agentHostServerMain.ts"
-          if (Test-Path $f) {
-            $c = [System.IO.File]::ReadAllText($f)
-            $c = $c -replace '(?s)\n\tif \(options\.enableMockAgent\) \{.+?\n\t\}', ''
-            [System.IO.File]::WriteAllText($f, $c, [System.Text.UTF8Encoding]::new($false))
-            Write-Host "Removed enableMockAgent block from agentHostServerMain.ts"
           }
 
       - name: Build
@@ -953,6 +909,10 @@ jobs:
             vscode-src/.build/sysroots
           key: ${{ runner.os }}-vscode-node-modules-linux-v1-${{ steps.tag.outputs.tag }}-${{ env.MS_TAG }}-${{ hashFiles('vscode-src/package-lock.json') }}
 
+      # VSCodium also changes the source through patches/*.json; its *.patch files assume this ran first.
+      - name: Apply VSCodium file removals
+        run: node ide-overlay/scripts/apply-vscodium-actions.mjs vscodium-src/patches vscode-src
+
       - name: Apply VSCodium patches
         # Same set VSCodium's prepare_vscode.sh / package_bin.sh apply for a Linux client, with its
         # !!PLACEHOLDER!! values filled in the way utils.sh apply_patch does (Null's values).
@@ -1161,56 +1121,6 @@ jobs:
             vscode-src/.build/sysroots
           key: ${{ steps.vscode-node-modules-cache.outputs.cache-primary-key }}
 
-      - name: Install @anthropic-ai/sdk (required by VS Code agentHost source)
-        working-directory: vscode-src
-        # Pin to 0.82.0 — the version VS Code 1.121 was designed for. @anthropic-ai/claude-agent-sdk
-        # (still installed) bundles @anthropic-ai/sdk@^0.81.0 nested inside itself; pinning to 0.82.0
-        # satisfies that range so npm deduplicates both to a single copy and avoids type conflicts.
-        run: npm install @anthropic-ai/sdk@0.82.0 --no-save --no-audit --fund=false
-
-      - name: Remove agentHost files that import @github/copilot-sdk
-        # VSCodium's 52-ext-copilot-remove-it patch strips @github/copilot-sdk from package.json
-        # but leaves source files that import it. Scan the whole agentHost tree and delete any .ts
-        # file that references the removed package. Some copilot/ files (pendingEditContentStore,
-        # copilotGitProject) have no SDK import and must be kept because production code still
-        # references them. Deleting only the SDK-importing files avoids cascade "cannot find module"
-        # errors in files that reference the kept ones.
-        shell: pwsh
-        run: |
-          Remove-Item -Recurse -Force "vscode-src/src/vs/platform/agentHost/test" -ErrorAction SilentlyContinue
-          $deletedBaseNames = @()
-          Get-ChildItem "vscode-src/src/vs/platform/agentHost" -Recurse -Filter "*.ts" |
-            Where-Object { (Get-Content $_.FullName -Raw) -match "'@github/copilot-sdk'" } |
-            ForEach-Object {
-              $deletedBaseNames += $_.BaseName
-              Remove-Item $_.FullName -Force
-              Write-Host "Deleted (has @github/copilot-sdk import): $($_.Name)"
-            }
-          # Some surviving files register the deleted modules via side-effect imports
-          # (e.g. allPrompts.ts's `import './anthropicPrompt.js';`). Strip those dangling
-          # references too, or the hub file fails with "cannot find module".
-          foreach ($baseName in $deletedBaseNames) {
-            Get-ChildItem "vscode-src/src/vs/platform/agentHost" -Recurse -Filter "*.ts" |
-              ForEach-Object {
-                $content = Get-Content $_.FullName -Raw
-                $pattern = "(?m)^\s*import\s+'\./$([regex]::Escape($baseName))\.js';\s*\r?\n"
-                if ($content -match $pattern) {
-                  $updated = $content -replace $pattern, ''
-                  [System.IO.File]::WriteAllText($_.FullName, $updated, [System.Text.UTF8Encoding]::new($false))
-                  Write-Host "Removed dangling side-effect import of $baseName.js from $($_.Name)"
-                }
-              }
-          }
-          $f = "vscode-src/src/vs/platform/agentHost/node/agentHostServerMain.ts"
-          if (Test-Path $f) {
-            $c = [System.IO.File]::ReadAllText($f)
-            $c = $c -replace '(?s)\n\tif \(options\.enableMockAgent\) \{.+?\n\t\}', ''
-            [System.IO.File]::WriteAllText($f, $c, [System.Text.UTF8Encoding]::new($false))
-            Write-Host "Removed enableMockAgent block from agentHostServerMain.ts"
-          }
-
-
-
       - name: Build
         shell: bash
         working-directory: vscode-src
@@ -1285,7 +1195,7 @@ jobs:
         shell: bash
         run: |
           # The test reads the pristine templates, so it must run before the rewrite.
-          node --test ide-overlay/scripts/linux-deb-metadata.test.mjs
+          node --test ide-overlay/scripts/linux-deb-metadata.test.mjs ide-overlay/scripts/apply-vscodium-actions.test.mjs
           node ide-overlay/scripts/linux-deb-metadata.mjs vscode-src
 
       - name: Build the deb
@@ -1296,7 +1206,14 @@ jobs:
           # lookups get 403 on shared runners. Basic auth, so it must be user:token.
           GITHUB_TOKEN: x-access-token:${{ secrets.GITHUB_TOKEN }}
         run: |
-          npx gulp vscode-linux-x64-prepare-deb
+          # prepare-deb curls dpkg-shlibdeps.pl from raw.githubusercontent.com without --fail, so an
+          # intermittent 429 is saved as the script and fails as a Perl syntax error. Retry the task.
+          for attempt in 1 2 3; do
+            npx gulp vscode-linux-x64-prepare-deb && break
+            [[ $attempt == 3 ]] && exit 1
+            echo "::warning::prepare-deb failed (attempt $attempt of 3), retrying"
+            sleep $((attempt * 60))
+          done
           npx gulp vscode-linux-x64-build-deb
 
       - name: Package artifacts
