@@ -42,6 +42,7 @@ jobs:
           MS_TAG=$(jq -r .tag "$W/vscodium/upstream/stable.json")
           git clone -q --depth=1 --branch "$MS_TAG" https://github.com/microsoft/vscode "$W/vscode"
           FAILED=""
+          node "$GITHUB_WORKSPACE/scripts/apply-vscodium-actions.mjs" "$W/vscodium/patches" "$W/vscode" || FAILED=" VSCodium-JSON-actions"
           for p in "$W"/vscodium/patches/*.patch "$W"/vscodium/patches/windows/*.patch "$GITHUB_WORKSPACE"/patches/*.patch; do
             [ -e "$p" ] || continue
             git -C "$W/vscode" apply --ignore-whitespace "$p" 2>/dev/null || FAILED="$FAILED $(basename "$p")"

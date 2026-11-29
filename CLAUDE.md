@@ -9,8 +9,8 @@ This file provides guidance to Claude Code when working with code in this reposi
 Key characteristics:
 - Binary name: `null.exe` — accessible from the terminal as `null .`
 - Built on VSCodium, which strips Microsoft telemetry from VS Code
-- Fifteen built-in extensions bundled at build time: `null-theme`, `null-icons`, `null-tools`, `null-markdown`, `null-cpp`, `null-actions`, `null-accounts`, `null-format`, `null-music`, `null-activity`, `null-startup`, `null-env`, `null-sync`, `null-devcontainer`, `null-unreal`
-- **Code Spell Checker** (`streetsidesoftware.code-spell-checker`) bundled as a fifteenth built-in extension; version pinned via `CSPELL_TAG` env var in `build.yml`
+- Sixteen built-in extensions bundled at build time: `null-theme`, `null-icons`, `null-tools`, `null-markdown`, `null-cpp`, `null-actions`, `null-accounts`, `null-format`, `null-music`, `null-activity`, `null-startup`, `null-env`, `null-sync`, `null-devcontainer`, `null-unreal`, `null-database`
+- **Code Spell Checker** (`streetsidesoftware.code-spell-checker`) bundled as a further built-in extension; version pinned via `CSPELL_TAG` env var in `build.yml`
 - **Remote development** (#85): `jeanp413.open-remote-wsl` / `open-remote-ssh` bundled as built-ins (Open VSX VSIXes, versions pinned via `OPEN_REMOTE_*_VERSION` in `build.yml`, mirrored in `build-local.ps1`). They connect to a Null-repacked VSCodium REH server: CI appends the workspace-side built-ins (`null-env`, `null-cpp`, `null-format`, `null-actions`, `null-markdown`, Code Spell Checker) to the stock tarball via `tar @archive` (keeps exec bits) and publishes `null-reh-linux-{x64,arm64}.tar.gz` on the Null release; `release` in the stamped `product.json` is that release's tag. `serverApplicationName` stays `codium-server` (the launcher script inside the tarball), `serverDataFolderName` is `.null-server`. The remote caches a server per VSCodium commit, so a built-in change without a VSCodium bump needs `~/.null-server/bin/<commit>` deleted. Machine-local extensions (`null-tools`, `null-accounts`, `null-music`, `null-startup`, `null-activity`, `null-sync`) declare `extensionKind: ["ui"]`. Not yet verified end to end in a CI-built package; non-tag builds publish no server
 - CI builds on `windows-2022` (and `ubuntu-22.04` for Linux); the developer authors source changes locally
 - Releases publish a portable ZIP and the setup stub (`NullIDESetup-<version>.exe`) to GitHub Releases
@@ -49,10 +49,10 @@ Key characteristics:
 The entire build runs in GitHub Actions on a `windows-2022` runner — do **not** try to run it locally.
 
 1. Clone VSCodium at `VSCODIUM_TAG` and VS Code at the matching `MS_TAG`.
-2. Apply VSCodium's own patches, then every `patches/*.patch` in name order (`git apply --ignore-whitespace`).
+2. Delete the files VSCodium's `patches/*.json` list (`scripts/apply-vscodium-actions.mjs`; its test is `node --test scripts/apply-vscodium-actions.test.mjs`), apply VSCodium's own patches, then every `patches/*.patch` in name order (`git apply --ignore-whitespace`).
 3. Deep-merge `product.json` overlay into `vscode-src/product.json`.
-4. `npm ci --prefix extensions/null-markdown` and `npm run build` in it (esbuild bundles the Markdown Editor webview); `npm ci && npm run compile` in each other TS extension (`null-tools`, `null-cpp`, `null-actions`, `null-accounts`, `null-format`, `null-music`, `null-activity`, `null-startup`, `null-env`, `null-sync`, `null-devcontainer`, `null-unreal`).
-5. Copy all fifteen built-in extensions into `vscode-src/extensions/` (their `CLAUDE.md` files are deleted after the copy); bundle Code Spell Checker from `CSPELL_TAG`.
+4. `npm ci --prefix extensions/null-markdown` and `npm run build` in it (esbuild bundles the Markdown Editor webview); `npm ci && npm run compile` in each other TS extension (`null-tools`, `null-cpp`, `null-actions`, `null-accounts`, `null-format`, `null-music`, `null-activity`, `null-startup`, `null-env`, `null-sync`, `null-devcontainer`, `null-unreal`, `null-database`).
+5. Copy all sixteen built-in extensions into `vscode-src/extensions/` (their `CLAUDE.md` files are deleted after the copy); bundle Code Spell Checker from `CSPELL_TAG`.
 6. Replace upstream icons with files from `icons/`.
 7. Copy `workbench/custom.css` → `null-custom.css` and `workbench/splash.js` → `null-splash.js` into the source tree; inject `<link>` / `<script>` tags into `workbench.html`.
 8. `npm ci && npx gulp vscode-win32-x64` produces `VSCode-win32-x64/`.
@@ -108,6 +108,9 @@ Quick-and-dirty dev containers (no Microsoft extension). `extensionKind: ["ui"]`
 ### null-unreal (`extensions/null-unreal/`)
 Unreal Engine project tooling, M1 and M2 (#149: summarizers, `compdb`, Open Last Log), plus the asset core (#150): `null-unreal export` has an engine commandlet (`engine/export_asset.py`) turn `.uasset` files into cached JSON/PNG/GLB under `Saved/NullUnreal/assets`. Workspace-side, activated by `workspaceContains:**/*.uproject`; Windows only, experimental; not in the REH list. Pure core (`uproject`, `engine`, `commandLine`, `logs`, `runner`, `result`, `summary`, `cli`, `shim`) tested with `node --test`; `out/cli.js` is the one place a command line is built and runs on `null.exe` with `ELECTRON_RUN_AS_NODE=1`. The Run button and Build/Test/Smoke/Generate clangd Database/Show CLI Path commands spawn it. Details: [`extensions/null-unreal/CLAUDE.md`](extensions/null-unreal/CLAUDE.md).
 
+### null-database (`extensions/null-database/`)
+SQLite viewer and SQL query runner on `node:sqlite` (no native addon). A new extension must be added to the compile and copy lists of both `build.yml` jobs; `node --test scripts/gen-builtins.test.mjs` fails otherwise. Details: [`extensions/null-database/CLAUDE.md`](extensions/null-database/CLAUDE.md).
+
 ### null-tools (`extensions/null-tools/`)
 TypeScript, activated on `onStartupFinished`. Project dashboard, GitHub Issues panel, GitHub pull requests review, GitHub Actions, commit message generation/validation, in-app updater, Discord Rich Presence, Null: Setup, crash recovery, first-run choices, the Null Workspace Features hub and the commit graph. Depends on null-accounts (`extensionDependencies`); webview code in `src/webview/` compiles through separate `tsconfig.webview-*.json` projects into `lib/`. Details: [`extensions/null-tools/CLAUDE.md`](extensions/null-tools/CLAUDE.md).
 
@@ -141,10 +144,9 @@ Native C++ COM in-process server implementing `IExplorerCommand` for the Win11 E
 
 ## Patches
 
-Workbench chrome customisations (CSS/JS injection, icon swaps) are handled by direct file injection rather than patches — that proved fragile across VS Code version bumps. `patches/` is for changes that must touch VS Code's own source (a workbench.ts startup hook, a type fix upstream doesn't ship):
+Workbench chrome customisations (CSS/JS injection, icon swaps) are handled by direct file injection rather than patches — that proved fragile across VS Code version bumps. `patches/` is for changes that must touch VS Code's own source (such as a workbench.ts startup hook). Number 002 is retired (VSCodium 1.143 no longer rewrites the file it repaired):
 
 - `001-jumplist-recent-projects.patch` — sources the Win taskbar jump list's Recent Projects from null-tools
-- `002-fix-claude-copilotapi-types.patch` — restores Anthropic SDK typing in `copilotApiService.ts`
 - `003-null-dashboard-startup.patch` — opens the Null Dashboard on startup
 - `004-null-dashboard-help-welcome.patch` — wires the dashboard into Help > Welcome
 - `005-claude-code-command-center-button.patch` — restores the icon and chevron on the command-center Claude split button
@@ -155,6 +157,7 @@ Workbench chrome customisations (CSS/JS injection, icon swaps) are handled by di
 - `010-startup-snapshot.patch` — stamps extension activations (`activationStartedAt` / `activationEndedAt`) and registers the internal command `_null.startup.snapshot` for null-startup; the pure builder is covered by `node --test patches/test/*.test.mjs`
 - `011-compile-cache-rm-retries.patch` — retries the temp-dir cleanup in `build/lib/nodeCompileCache.ts` (VS Code 1.140+ launches the built app to generate the Node compile cache; on Windows the extension host still holds `exthost.log`, so the first `rm` fails with EBUSY and fails the whole gulp build)
 - `012-color-ring-picker.patch` — core's color picker (editor hover and the standalone picker, the only two users of `ColorPickerWidget`) shows a hue ring + inscribed saturation/lightness triangle (`colorPickerRing.ts`) instead of the saturation box and hue strip; the opacity strip stays. The ring owns its hue because HSL has none at greys. Pure math has `node --test patches/test/*.test.mjs`. Design `docs/specs/core-color-picker-design.md`; not yet visually verified in a CI build
+- `013-extension-packaging-emfile.patch` — `build/lib/extensions.ts` reads each packaged extension file into a buffer instead of opening a `createReadStream` per file; all streams open at once and Windows caps Node at about 8192 open files, so the gulp build failed with `EMFILE` (v1.0.23 packaged ~10k extension files, over half from null-markdown)
 
 To add a patch against the VS Code source:
 ```bash

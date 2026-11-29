@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { build, main } from './gen-builtins.mjs';
+
+test('build.yml compiles and copies every extension in both jobs', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const ids = readdirSync(new URL('../extensions/', import.meta.url))
+    .filter((id) => existsSync(new URL(`../extensions/${id}/package.json`, import.meta.url)));
+  const compiled = ids.filter((id) => JSON.parse(read(`extensions/${id}/package.json`)).scripts?.compile);
+  const yml = read('.github/workflows/build.yml');
+  const all = (re) => [...yml.matchAll(re)].map((m) => m[1]);
+  // The Linux job's two `for ext in` loops: compile first, then copy.
+  const [linuxCompile = [], linuxCopy = []] = all(/for ext in ([^;]+); do/g).map((s) => s.split(' '));
+  for (const [name, listed, expected] of [
+    ['Windows compile', all(/Set-Location ide-overlay\/extensions\/(\S+)/g), compiled],
+    ['Windows copy', all(/Copy-Item -Recurse -Force ide-overlay\/extensions\/(\S+)/g), ids],
+    ['Linux compile', linuxCompile, compiled],
+    ['Linux copy', linuxCopy, ids],
+  ]) {
+    assert.deepEqual(expected.filter((id) => !listed.includes(id)), [], `${name} list in build.yml misses these`);
+  }
+});
 
 const pkgs = {
   'null-a': { displayName: 'A', description: 'a desc' },

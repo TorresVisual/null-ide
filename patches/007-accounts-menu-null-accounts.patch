@@ -1,7 +1,16 @@
 diff --git a/src/vs/workbench/browser/parts/globalCompositeBar.ts b/src/vs/workbench/browser/parts/globalCompositeBar.ts
-index df905d0d..83eb5ad6 100644
+index d0f5bd1b..d3953e5c 100644
 --- a/src/vs/workbench/browser/parts/globalCompositeBar.ts
 +++ b/src/vs/workbench/browser/parts/globalCompositeBar.ts
+@@ -6,7 +6,7 @@
+ import './media/globalCompositeBar.css';
+ import { localize } from '../../../nls.js';
+ import { ActionBar, ActionsOrientation } from '../../../base/browser/ui/actionbar/actionbar.js';
+-import { ACCOUNTS_ACTIVITY_ID, ACCOUNTS_SHARED_SIGN_IN_GROUP, GLOBAL_ACTIVITY_ID } from '../../common/activity.js';
++import { ACCOUNTS_ACTIVITY_ID, GLOBAL_ACTIVITY_ID } from '../../common/activity.js';
+ import { IActivityService } from '../../services/activity/common/activity.js';
+ import { IInstantiationService } from '../../../platform/instantiation/common/instantiation.js';
+ import { DisposableStore, Disposable } from '../../../base/common/lifecycle.js';
 @@ -17,7 +17,7 @@ import { CompositeBarActionViewItem, CompositeBarAction, IActivityHoverOptions,
  import { Codicon } from '../../../base/common/codicons.js';
  import { ThemeIcon } from '../../../base/common/themables.js';
@@ -97,7 +106,7 @@ index df905d0d..83eb5ad6 100644
  		@IDefaultAccountService private readonly defaultAccountService: IDefaultAccountService,
  	) {
  		const action = instantiationService.createInstance(CompositeBarAction, {
-@@ -383,7 +417,6 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
+@@ -388,7 +422,6 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
  			}
  		}
  
@@ -105,7 +114,7 @@ index df905d0d..83eb5ad6 100644
  		this.updateAvatar();
  	}
  
-@@ -402,6 +435,12 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
+@@ -407,6 +440,12 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
  		};
  		append(this.label, this.avatarImg);
  
@@ -118,7 +127,7 @@ index df905d0d..83eb5ad6 100644
  		this.updateAvatar();
  	}
  
-@@ -410,8 +449,10 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
+@@ -415,8 +454,10 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
  			return;
  		}
  
@@ -130,7 +139,7 @@ index df905d0d..83eb5ad6 100644
  			avatarIcon = this.getDefaultAccountAvatarIcon();
  			if (!avatarIcon) {
  				for (const accounts of this.groupedAccounts.values()) {
-@@ -428,8 +469,8 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
+@@ -433,8 +474,8 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
  			}
  		}
  
@@ -141,7 +150,7 @@ index df905d0d..83eb5ad6 100644
  			this.avatarImg.style.display = '';
  			this.label.classList.add('has-avatar');
  		} else {
-@@ -454,150 +495,54 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
+@@ -459,157 +500,57 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
  	protected override async resolveMainMenuActions(accountsMenu: IMenu, disposables: DisposableStore): Promise<IAction[]> {
  		await super.resolveMainMenuActions(accountsMenu, disposables);
  
@@ -153,9 +162,9 @@ index df905d0d..83eb5ad6 100644
 -		const dynamicProviders = providers.filter(providerId => this.authenticationService.isDynamicAuthenticationProvider(providerId));
 -
 -		if (!this.initialized) {
--			const noAccountsAvailableAction = disposables.add(new Action('noAccountsAvailable', localize('loading', "Loading..."), undefined, false));
--			menus.push(noAccountsAvailableAction);
+-			menus.push(disposables.add(new Action('noAccountsAvailable', localize('loading', "Loading..."), undefined, false)));
 -		} else {
+-
 -			for (const providerId of registeredProviders) {
 -				const provider = this.authenticationService.getProvider(providerId);
 -				const accounts = this.groupedAccounts.get(providerId);
@@ -205,6 +214,10 @@ index df905d0d..83eb5ad6 100644
 -					const providerSubMenu = new SubmenuAction('activitybar.submenu', `${account.label} (${provider.label})`, providerSubMenuActions);
 -					menus.push(providerSubMenu);
 -				}
+-			}
+-
+-			if (dynamicProviders.length && registeredProviders.length) {
+-				menus.push(new Separator());
 +		// Null IDE: the account rows come from null-accounts; VS Code's provider sessions and the
 +		// Settings Sync / Copilot / Edit Sessions / tunnel groups are not shown. The sign-in and
 +		// access request groups stay so extensions calling getSession() can still surface a prompt.
@@ -215,10 +228,6 @@ index df905d0d..83eb5ad6 100644
 +			if (entry === 'separator') {
 +				return new Separator();
  			}
--
--			if (dynamicProviders.length && registeredProviders.length) {
--				menus.push(new Separator());
--			}
 -
 -			for (const providerId of dynamicProviders) {
 -				const provider = this.authenticationService.getProvider(providerId);
@@ -306,31 +315,42 @@ index df905d0d..83eb5ad6 100644
 +			createStyleSheet(undefined, style => { style.textContent = rowRules.join(''); }, disposables);
  		}
  
--		const codexAccountActions = createCodexAccountMenuActions(this.codexAccountService, shouldShowCodexAccount(this.configurationService, false));
+-		const sharedAccountCommandGroups = otherCommands.filter(([group]) => group === ACCOUNTS_SHARED_SIGN_IN_GROUP);
+-		const remainingCommandGroups = otherCommands.filter(([group]) => group !== ACCOUNTS_SHARED_SIGN_IN_GROUP);
+-		const appendCommandGroups = (groups: typeof otherCommands) => {
+-			for (const [, actions] of groups) {
+-				if (menus.length && actions.length) {
+-					menus.push(new Separator());
+-				}
+-				menus = menus.concat(actions);
+-			}
+-		};
+-		appendCommandGroups(sharedAccountCommandGroups);
+-
+-		const codexAccountActions = this.initialized
+-			? createCodexAccountMenuActions(this.codexAccountService, shouldShowCodexAccount(this.configurationService, false))
+-			: [];
 -		if (codexAccountActions.length) {
 -			if (menus.length) {
--				menus.push(new Separator());
--			}
++		const requestGroups = accountsMenu.getActions().filter(([group]) => group === '2_signInRequests' || group === '3_accessRequests');
++		if (menus.length && requestGroups.length) {
++			menus.push(new Separator());
++		}
++		requestGroups.forEach(([, actions], i) => {
++			menus = menus.concat(actions);
++			if (i !== requestGroups.length - 1) {
+ 				menus.push(new Separator());
+ 			}
 -			for (const action of codexAccountActions) {
 -				menus.push(action instanceof Action ? disposables.add(action) : action);
 -			}
 -		}
 -
--		if (menus.length && otherCommands.length) {
-+		const requestGroups = accountsMenu.getActions().filter(([group]) => group === '2_signInRequests' || group === '3_accessRequests');
-+		if (menus.length && requestGroups.length) {
- 			menus.push(new Separator());
- 		}
--
--		otherCommands.forEach((group, i) => {
--			const actions = group[1];
-+		requestGroups.forEach(([, actions], i) => {
- 			menus = menus.concat(actions);
--			if (i !== otherCommands.length - 1) {
-+			if (i !== requestGroups.length - 1) {
- 				menus.push(new Separator());
- 			}
- 		});
+-		appendCommandGroups(remainingCommandGroups);
++		});
+ 
+ 		return menus;
+ 	}
 diff --git a/src/vs/workbench/browser/parts/media/globalCompositeBar.css b/src/vs/workbench/browser/parts/media/globalCompositeBar.css
 index 69a4c169..6e593211 100644
 --- a/src/vs/workbench/browser/parts/media/globalCompositeBar.css
