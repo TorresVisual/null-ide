@@ -62,5 +62,8 @@ launcher/gen/
 # null-unreal viewer bundles (built by npm run build)
 extensions/null-unreal/lib/
 
+# null-notes webview bundle (built by npm run compile)
+extensions/null-notes/lib/
+
 # scripts/progress.py static snapshot
 /progress.html

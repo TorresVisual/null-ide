@@ -6,6 +6,9 @@ extensions/null-tools/lib/purify.min.js
 .github/skills/impeccable/
 .github/agents/
 
+# Pinned null-notes submodule: another repo's source, with its own graph
+extensions/null-notes/app/
+
 # Generic file-type icon art (not worth vision extraction)
 extensions/null-icons/src/icons/
 icons/ipc/

@@ -1,0 +1,3 @@
+[submodule "extensions/null-notes/app"]
+	path = extensions/null-notes/app
+	url = https://github.com/TorresVisual/null-notes.git

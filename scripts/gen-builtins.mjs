@@ -13,8 +13,12 @@ const NULL_PUBLISHER = 'null.';
  */
 export function build(config, readPackage, repoExtensionIds) {
   const listed = new Set(config.builtins.map((b) => b.id));
+  const unshipped = new Set(config.unshipped);
+  for (const id of unshipped) {
+    if (listed.has(id)) throw new Error(`${id} is both in builtins and unshipped in setup/builtins.config.json`);
+  }
   for (const id of repoExtensionIds) {
-    if (!listed.has(id)) throw new Error(`extensions/${id} is not listed in setup/builtins.config.json`);
+    if (!listed.has(id) && !unshipped.has(id)) throw new Error(`extensions/${id} is not listed in setup/builtins.config.json`);
   }
   const builtins = config.builtins.map((c) => {
     const pkg = readPackage(c.id);

@@ -227,6 +227,16 @@ $Extensions = [ordered]@{
         )
     }
 
+    "null-notes" = @{
+        Compile       = $true
+        CompileScript = "compile"
+        Copy          = @(
+            "package.json",
+            "out",
+            "lib"
+        )
+    }
+
     "null-tools" = @{
         Compile       = $true
         CompileScript = "compile"

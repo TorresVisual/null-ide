@@ -5,8 +5,10 @@ import { build, main } from './gen-builtins.mjs';
 
 test('build.yml compiles and copies every extension in both jobs', () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const { unshipped = [] } = JSON.parse(read('setup/builtins.config.json'));
   const ids = readdirSync(new URL('../extensions/', import.meta.url))
-    .filter((id) => existsSync(new URL(`../extensions/${id}/package.json`, import.meta.url)));
+    .filter((id) => existsSync(new URL(`../extensions/${id}/package.json`, import.meta.url)))
+    .filter((id) => !unshipped.includes(id));
   const compiled = ids.filter((id) => JSON.parse(read(`extensions/${id}/package.json`)).scripts?.compile);
   const yml = read('.github/workflows/build.yml');
   const all = (re) => [...yml.matchAll(re)].map((m) => m[1]);
@@ -43,6 +45,19 @@ test('defaults are on and unlocked; config can override them and add requires', 
 
 test('an extension folder missing from the config fails the build', () => {
   assert.throws(() => build({ builtins: [{ id: 'null-a' }] }, read, ['null-a', 'null-b']), /null-b is not listed/);
+});
+
+test('an unshipped extension may be missing from the config and stays out of the manifest', () => {
+  const m = build({ builtins: [{ id: 'null-a' }], unshipped: ['null-b'] }, read, ['null-a', 'null-b']);
+  assert.deepEqual(m.builtins.map((b) => b.id), ['null-a']);
+  assert.equal(m.unshipped, undefined);
+});
+
+test('an extension cannot be both shipped and unshipped', () => {
+  assert.throws(
+    () => build({ builtins: [{ id: 'null-a' }], unshipped: ['null-a'] }, read, ['null-a']),
+    /null-a is both/,
+  );
 });
 
 test('a third-party entry needs its own label and description', () => {

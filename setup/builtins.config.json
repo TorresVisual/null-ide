@@ -1,4 +1,5 @@
 {
+  "unshipped": ["null-notes"],
   "builtins": [
     { "id": "null-tools", "locked": true },
     { "id": "null-accounts", "locked": true },

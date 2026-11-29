@@ -1,0 +1,23 @@
+{
+  "name": "null-notes",
+  "displayName": "Null Notes",
+  "description": "The Null Notes Markdown editor for Null IDE",
+  "version": "0.1.0",
+  "publisher": "null",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "scripts": {
+    "compile": "tsc -p tsconfig.json && npm run build",
+    "build": "esbuild webview/main.ts --bundle --minify --format=iife --target=es2020 --outfile=lib/webview.js",
+    "test": "tsc -p tsconfig.json && node --test out/extension.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.12",
+    "typescript": "^5.8.0"
+  }
+}
