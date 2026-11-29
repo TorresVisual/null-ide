@@ -110,6 +110,21 @@ impl System for WinSystem {
         }
     }
 
+    fn grant_activation_read(&self, dir: &Path) -> Result<()> {
+        // `*SID` is independent of the Windows display language. Our own folder, so no elevation.
+        let o = Command::new("icacls.exe")
+            .arg(dir)
+            .args(["/grant", "*S-1-5-20:(OI)(CI)(RX)"])
+            .creation_flags(NO_WINDOW)
+            .output()
+            .map_err(|e| Error::Other(format!("could not start icacls: {e}")))?;
+        if o.status.success() {
+            Ok(())
+        } else {
+            Err(Error::Other(format!("could not let the context menu read {}: icacls {}", dir.display(), o.status)))
+        }
+    }
+
     fn cert_thumbprint(&self, cer: &Path) -> Result<String> { cert::thumbprint(cer) }
     fn cert_trusted_machine(&self, thumbprint: &str) -> bool { cert::trusted(CERT_SYSTEM_STORE_LOCAL_MACHINE, thumbprint) }
     fn cert_add_current_user(&self, cer: &Path) -> Result<()> { cert::add(CERT_SYSTEM_STORE_CURRENT_USER, cer) }

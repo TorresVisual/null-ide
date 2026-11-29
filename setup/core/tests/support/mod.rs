@@ -179,6 +179,10 @@ impl System for FakeSystem {
         }
         r
     }
+    fn grant_activation_read(&self, dir: &Path) -> null_setup_core::Result<()> {
+        self.calls.borrow_mut().push(format!("grant_read:{}", dir.display()));
+        Ok(())
+    }
     fn cert_thumbprint(&self, _: &Path) -> null_setup_core::Result<String> { Ok("AB12".into()) }
     fn cert_trusted_machine(&self, _: &str) -> bool { self.machine_trusted.get() }
     fn cert_add_current_user(&self, _: &Path) -> null_setup_core::Result<()> {

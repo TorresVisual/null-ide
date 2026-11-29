@@ -26,13 +26,15 @@ fn a_missing_package_is_reported_and_nothing_is_touched() {
 }
 
 #[test]
-fn an_update_with_an_untrusted_certificate_keeps_the_existing_package_untouched() {
+fn an_update_with_an_untrusted_certificate_keeps_the_package_and_makes_the_new_folder_readable_to_it() {
     let h = Hive::new();
     let sys = FakeSystem::default();
     *sys.package.borrow_mut() = Some("NullIDE.ExplorerCommand_1_x64".into());
-    let r = register(&h.loc, &sys, &install(&h, true), false).unwrap();
+    let dir = install(&h, true);
+    let r = register(&h.loc, &sys, &dir, false).unwrap();
     assert_eq!(r, Win11::Kept);
-    assert!(sys.calls.borrow().is_empty(), "{:?}", sys.calls.borrow());
+    // The update swapped the folder, so the permission Add-AppxPackage had set is gone; nothing else may happen.
+    assert_eq!(*sys.calls.borrow(), [format!("grant_read:{}", dir.join("shell-ext").display())]);
     assert_eq!(sys.package.borrow().as_deref(), Some("NullIDE.ExplorerCommand_1_x64"));
 }
 

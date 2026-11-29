@@ -26,7 +26,13 @@ pub fn register(loc: &Locations, sys: &dyn System, install: &Path, allow_elevate
     if !allow_elevate && !trusted {
         // Updates never elevate. Each build has its own certificate, so the new one is usually not trusted yet:
         // keep the registration that exists (it points at this folder, so Explorer loads the new DLL under it).
-        return Ok(if sys.appx_installed()?.is_some() { Win11::Kept } else { Win11::NeedsReapproval });
+        if sys.appx_installed()?.is_none() {
+            return Ok(Win11::NeedsReapproval);
+        }
+        // Add-AppxPackage set a read permission on the folder it registered. The update swapped in a new folder
+        // without it, and the menu then silently disappears (activation fails with access denied).
+        sys.grant_activation_read(&install.join("shell-ext"))?;
+        return Ok(Win11::Kept);
     }
 
     // Best effort: CurrentUser trust is not enough for Add-AppxPackage on its own, but it costs nothing.

@@ -47,6 +47,35 @@ fn trust_der_returns_the_one_buffer_that_was_checked() {
     assert!(trust_der(&install(&t.path().join("c"), true, Some(b"not a cert"))).is_err());
 }
 
+/// What Network Service (S-1-5-20) is explicitly or by inheritance allowed on `path`, as Windows itself reports it.
+fn network_service_rights(path: &Path) -> String {
+    let script = format!(
+        "(Get-Acl -LiteralPath {}).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | \
+         Where-Object {{ $_.IdentityReference.Value -eq 'S-1-5-20' }} | \
+         ForEach-Object {{ \"$($_.AccessControlType): $($_.FileSystemRights)\" }}",
+        quote(path)
+    );
+    let o = std::process::Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", &script]).output().unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    String::from_utf8_lossy(&o.stdout).trim().to_string()
+}
+
+#[test]
+fn granting_activation_read_reaches_files_nested_below_the_folder() {
+    let t = tempfile::tempdir().unwrap();
+    let dir = t.path().join("Null IDE ünï").join("shell-ext");
+    let dll = dir.join("x64").join("handler.dll");
+    fs::create_dir_all(dll.parent().unwrap()).unwrap();
+    fs::write(&dll, "MZ").unwrap();
+    assert_eq!(network_service_rights(&dll), "", "precondition: a new folder does not let Network Service read");
+
+    WinSystem.grant_activation_read(&dir).unwrap();
+    WinSystem.grant_activation_read(&dir).unwrap(); // every update repeats it
+
+    assert_eq!(network_service_rights(&dll), "Allow: ReadAndExecute, Synchronize");
+    assert!(WinSystem.grant_activation_read(&t.path().join("missing")).is_err());
+}
+
 #[test]
 fn powershell_quoting_doubles_every_quote_character_powershell_recognises() {
     assert_eq!(quote(Path::new(r"C:\it's")), r"'C:\it''s'");

@@ -68,6 +68,8 @@ pub trait System {
     fn appx_installed(&self) -> Result<Option<String>>;
     fn appx_remove(&self, full_name: &str) -> Result<()>;
     fn appx_add(&self, appx: &Path, external: &Path) -> AppxAdd;
+    /// Lets the account that starts packaged COM servers (Network Service) read `dir` and everything below it.
+    fn grant_activation_read(&self, dir: &Path) -> Result<()>;
     /// Uppercase hex SHA-1.
     fn cert_thumbprint(&self, cer: &Path) -> Result<String>;
     /// Is the thumbprint in LocalMachine\TrustedPeople?

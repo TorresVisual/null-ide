@@ -22,6 +22,10 @@ A process launched by `Invoke()` inherits the sparse package's AUMID from whiche
 
 `scripts/check-cold-start-aumid.ps1` diagnoses AUMID regressions here — run it in a plain terminal window outside Null IDE, not a terminal panel inside it.
 
+## Folder-permission gotcha ("the menu is gone again")
+
+`Add-AppxPackage -ExternalLocation` writes permission entries onto the folder it registers; one of them lets Network Service, which starts the COM surrogate, read the DLL. An update swaps in a new folder without them, so activation fails with `0x80070005`, no `dllhost.exe` starts, nothing is logged, and `Get-AppxPackage` still says `Ok`. `win11::register` therefore grants `S-1-5-20` read on `<install>\shell-ext` whenever it keeps an existing registration. Windows caches a successful activation, so removing the permission does not reproduce the failure on an already-used package: test with a freshly registered one (or after a reboot).
+
 ## Desktop widgets host (`widgets/`)
 
 `null_widgets.exe` (#141) draws Projects, Issues and Pull Requests as borderless layered windows on the desktop from `%LOCALAPPDATA%Nullwidgetssnapshot.json`; the IDE (`null-tools`, `src/widgets/`) is the only writer and the exe never touches the network. It is an ordinary unpackaged exe (no package identity, no signing), so the cold-start AUMID gotcha above does not apply to it.
