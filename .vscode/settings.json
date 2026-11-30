@@ -87,5 +87,6 @@
       "onBusy": "ask",
       "priority": 0
     }
-  ]
+  ],
+  "python.languageServer": "None"
 }
