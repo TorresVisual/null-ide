@@ -1,0 +1,5 @@
+// Type-checks the webview together with the editor source it imports, under the app's settings.
+{
+  "extends": "./app/tsconfig.json",
+  "include": ["webview", "app/src/**/*.d.ts"]
+}

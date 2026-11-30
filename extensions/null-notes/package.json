@@ -10,14 +10,102 @@
   },
   "main": "./out/extension.js",
   "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "null-notes.editor",
+        "displayName": "Null Notes",
+        "selector": [{ "filenamePattern": "*.md" }],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "null-notes.openSource",
+        "title": "Open Markdown Source",
+        "category": "Null Notes",
+        "icon": "$(code)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "null-notes.openSource",
+          "when": "activeCustomEditorId == null-notes.editor",
+          "group": "navigation@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "null-notes.openSource",
+          "when": "activeCustomEditorId == null-notes.editor"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Null Notes",
+      "properties": {
+        "null-notes.editor.maxWidth": {
+          "type": "number",
+          "default": 800,
+          "minimum": 300,
+          "scope": "resource",
+          "description": "Widest the note text gets, in pixels."
+        },
+        "null-notes.editor.fontSize": {
+          "type": "number",
+          "default": 15,
+          "minimum": 8,
+          "scope": "resource",
+          "description": "Size of the note text, in pixels. Headings, lists and tables scale with it."
+        },
+        "null-notes.editor.lineHeight": {
+          "type": "number",
+          "default": 1.6,
+          "minimum": 1,
+          "scope": "resource",
+          "description": "Line height of the note text."
+        },
+        "null-notes.editor.codeFontSize": {
+          "type": "number",
+          "default": 13,
+          "minimum": 8,
+          "scope": "resource",
+          "description": "Size of text in code blocks, in pixels."
+        },
+        "null-notes.editor.codeTheme": {
+          "type": "string",
+          "enum": ["material-ocean", "one-dark"],
+          "default": "material-ocean",
+          "scope": "resource",
+          "description": "Colours of code blocks."
+        },
+        "null-notes.editor.codeIndentWidth": {
+          "type": "number",
+          "default": 2,
+          "minimum": 1,
+          "scope": "resource",
+          "description": "Width of one indent level in a code block, when indenting with spaces."
+        },
+        "null-notes.editor.codeIndentChar": {
+          "type": "string",
+          "enum": ["space", "tab"],
+          "default": "space",
+          "scope": "resource",
+          "description": "What the Tab key inserts in a code block."
+        }
+      }
+    }
+  },
   "scripts": {
-    "compile": "tsc -p tsconfig.json && npm run build",
-    "build": "esbuild webview/main.ts --bundle --minify --format=iife --target=es2020 --outfile=lib/webview.js",
-    "test": "tsc -p tsconfig.json && node --test out/extension.test.js"
+    "postinstall": "npm ci --prefix app",
+    "compile": "tsc -p tsconfig.json && tsc -p tsconfig.webview.json && npm run build",
+    "build": "node build.mjs",
+    "test": "tsc -p tsconfig.json && node --test out/extension.test.js out/documentSync.test.js out/editBuffer.test.js"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "esbuild": "^0.25.12",
+    "@types/vscode": "^1.93.0",
     "typescript": "^5.8.0"
   }
 }

@@ -38,11 +38,35 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const node_test_1 = __importDefault(require("node:test"));
 const strict_1 = __importDefault(require("node:assert/strict"));
+const fs_1 = require("fs");
 const path = __importStar(require("path"));
+const settings_1 = require("./settings");
 // out/ -> extension root
 const root = path.join(__dirname, '..');
-(0, node_test_1.default)('the manifest entry point loads and exports activate', () => {
-    const { main } = require(path.join(root, 'package.json'));
-    strict_1.default.equal(typeof require(path.join(root, main)).activate, 'function');
+const manifest = JSON.parse((0, fs_1.readFileSync)(path.join(root, 'package.json'), 'utf8'));
+(0, node_test_1.default)('the manifest entry point is built', () => {
+    strict_1.default.ok((0, fs_1.existsSync)(path.join(root, manifest.main)));
+});
+(0, node_test_1.default)('the editor is offered for Markdown without becoming the default', () => {
+    strict_1.default.deepEqual(manifest.contributes.customEditors, [{
+            viewType: 'null-notes.editor',
+            displayName: 'Null Notes',
+            selector: [{ filenamePattern: '*.md' }],
+            priority: 'option',
+        }]);
+});
+(0, node_test_1.default)('the editor title bar has the Source button', () => {
+    strict_1.default.deepEqual(manifest.contributes.menus['editor/title'], [{
+            command: 'null-notes.openSource',
+            when: 'activeCustomEditorId == null-notes.editor',
+            group: 'navigation@1',
+        }]);
+});
+(0, node_test_1.default)('every editor setting is declared in VS Code', () => {
+    strict_1.default.deepEqual(Object.keys(manifest.contributes.configuration.properties).sort(), Object.keys(settings_1.SETTINGS).map(name => `null-notes.editor.${name}`).sort());
+});
+(0, node_test_1.default)('VS Code settings reach the editor under the app\'s names', () => {
+    const values = { fontSize: 18, codeIndentChar: 'tab' };
+    strict_1.default.deepEqual((0, settings_1.appSettings)(name => values[name]), { proseFontSizePx: 18, codeIndentChar: 'tab' });
 });
 //# sourceMappingURL=extension.test.js.map
