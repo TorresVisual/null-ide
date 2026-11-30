@@ -1,6 +1,7 @@
 import test, { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { EditBuffer, KeyPress, ToHost } from './editBuffer';
+import { EditBuffer, KeyPress } from './editBuffer';
+import type { ToHost } from './messages';
 
 function setup(t: TestContext) {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });

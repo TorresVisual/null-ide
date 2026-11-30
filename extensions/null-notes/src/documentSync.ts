@@ -1,8 +1,8 @@
 // Host side of the editor sync (no vscode import). The TextDocument is the source of truth:
 // the webview holds an LF copy of it and sends the whole text after the person types.
+import type { HistoryCommand, ToHost } from './messages';
 
 export interface Position { line: number; character: number }
-export type HistoryCommand = 'undo' | 'redo';
 export type ToWebview = { type: 'doc'; content: string; seq: number };
 
 export interface DocumentPort {
@@ -53,7 +53,7 @@ export class DocumentSync {
     }
 
     /** Messages are handled one at a time, so an undo never overtakes the edit sent before it. */
-    receive(message: unknown): Promise<void> {
+    receive(message: ToHost): Promise<void> {
         const step = this.queue.then(() => this.handle(message));
         this.queue = step.catch(() => undefined);
         return step;
@@ -74,19 +74,17 @@ export class DocumentSync {
         this.port.post({ type: 'doc', content, seq: this.seq });
     }
 
-    private async handle(message: unknown): Promise<void> {
-        if (typeof message !== 'object' || message === null) return;
-        const { type, content, seq, command } = message as Record<string, unknown>;
-        switch (type) {
+    private async handle(message: ToHost): Promise<void> {
+        switch (message.type) {
             case 'ready':
                 this.known = toLf(this.port.text());
                 this.port.post({ type: 'doc', content: this.known, seq: this.seq });
                 break;
             case 'edit':
-                if (typeof content === 'string' && seq === this.seq) await this.apply(toLf(content));
+                if (message.seq === this.seq) await this.apply(toLf(message.content));
                 break;
             case 'history':
-                if ((command === 'undo' || command === 'redo') && this.port.isActive()) await this.port.run(command);
+                if (this.port.isActive()) await this.port.run(message.command);
                 break;
             case 'save':
                 await this.port.save();

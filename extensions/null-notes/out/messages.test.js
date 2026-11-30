@@ -1,0 +1,64 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const node_test_1 = __importDefault(require("node:test"));
+const strict_1 = __importDefault(require("node:assert/strict"));
+const messages_1 = require("./messages");
+(0, node_test_1.default)('every message the editor sends is accepted', () => {
+    for (const message of [
+        { type: 'ready' },
+        { type: 'edit', content: '', seq: 0 },
+        { type: 'edit', content: '# Title\n', seq: 7 },
+        { type: 'history', command: 'undo' },
+        { type: 'history', command: 'redo' },
+        { type: 'save' },
+        { type: 'info', text: 'Saved.' },
+        { type: 'error', text: 'Not available.' },
+    ])
+        strict_1.default.deepEqual((0, messages_1.parseMessage)(message), message);
+});
+(0, node_test_1.default)('a malformed or unknown message is rejected', () => {
+    for (const message of [
+        undefined,
+        null,
+        0,
+        'ready',
+        [],
+        ['ready'],
+        {},
+        { type: 5 },
+        { type: ['ready'] },
+        { type: 'nope' },
+        { type: 'toString' },
+        { type: '__proto__' },
+        { type: 'exec', command: 'calc.exe' },
+        { type: 'edit' },
+        { type: 'edit', content: 'b' },
+        { type: 'edit', seq: 0 },
+        { type: 'edit', content: 5, seq: 0 },
+        { type: 'edit', content: ['b'], seq: 0 },
+        { type: 'edit', content: 'b', seq: '0' },
+        { type: 'edit', content: 'b', seq: -1 },
+        { type: 'edit', content: 'b', seq: 0.5 },
+        { type: 'edit', content: 'b', seq: NaN },
+        { type: 'history' },
+        { type: 'history', command: 'workbench.action.terminal.new' },
+        { type: 'history', command: ['undo'] },
+        { type: 'info' },
+        { type: 'info', text: 5 },
+        { type: 'error', text: { toString: () => 'x' } },
+    ])
+        strict_1.default.equal((0, messages_1.parseMessage)(message), undefined, JSON.stringify(message));
+});
+(0, node_test_1.default)('fields the editor does not send are dropped', () => {
+    strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'save', path: '/etc/passwd' }), { type: 'save' });
+    strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'history', command: 'undo', args: ['x'] }), { type: 'history', command: 'undo' });
+});
+// Notifications render `[label](command:…)` links, and this text can quote the note.
+(0, node_test_1.default)('a notice cannot carry a command link and is cut to 500 characters', () => {
+    strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'error', text: '[a](command:x) [b](command:y)' }), { type: 'error', text: '[a] (command:x) [b] (command:y)' });
+    strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'info', text: 'x'.repeat(600) }), { type: 'info', text: 'x'.repeat(500) });
+});
+//# sourceMappingURL=messages.test.js.map

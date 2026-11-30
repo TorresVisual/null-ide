@@ -1,13 +1,6 @@
 // Webview side of the editor sync (no DOM or vscode import): holds typed text until a pause,
 // and sends it before any shortcut reaches the workbench.
-import type { HistoryCommand } from './documentSync';
-
-export type ToHost =
-    | { type: 'ready' }
-    | { type: 'edit'; content: string; seq: number }
-    | { type: 'history'; command: HistoryCommand }
-    | { type: 'save' }
-    | { type: 'info' | 'error'; text: string };
+import type { ToHost } from './messages';
 
 export interface KeyPress {
     key: string;

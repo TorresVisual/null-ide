@@ -179,22 +179,6 @@ test('a refused edit sends the document again', async () => {
     assert.deepEqual(state.posted.at(-1), { type: 'doc', content: 'a\n', seq: 1 });
 });
 
-test('malformed and unknown messages change nothing', async () => {
-    const { state, sync } = await opened('a\n');
-
-    for (const message of [
-        null,
-        'edit',
-        { type: 'edit', content: 5, seq: 0 },
-        { type: 'edit', content: 'b' },
-        { type: 'history', command: 'workbench.action.terminal.new' },
-        { type: 'nope' },
-    ]) await sync.receive(message);
-
-    assert.equal(state.text, 'a\n');
-    assert.equal(state.posted.length, 1);
-});
-
 test('a failing step reports itself and does not block the ones after it', async () => {
     const { state, sync } = await opened('a');
     state.saveError = new Error('disk full');

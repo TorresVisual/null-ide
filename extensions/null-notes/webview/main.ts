@@ -2,7 +2,8 @@
 // it to the extension host.
 import { mountEditor, type EditorHost, type EmbeddedEditor } from '../app/src/embed';
 import type { ToWebview } from '../src/documentSync';
-import { EditBuffer, type ToHost } from '../src/editBuffer';
+import { EditBuffer } from '../src/editBuffer';
+import type { ToHost } from '../src/messages';
 import type { SetupMessage } from '../src/settings';
 
 declare function acquireVsCodeApi(): { postMessage(message: ToHost): void };

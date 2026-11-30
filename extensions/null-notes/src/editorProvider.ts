@@ -2,6 +2,8 @@ import { randomBytes } from 'crypto';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { DocumentSync } from './documentSync';
+import { parseMessage } from './messages';
+import { pageHtml, webviewOptions } from './page';
 import { appSettings, SetupMessage } from './settings';
 
 export const VIEW_TYPE = 'null-notes.editor';
@@ -51,15 +53,15 @@ export class NotesEditorProvider implements vscode.CustomTextEditorProvider {
                     sendSetup({ type: 'settings', settings: readSettings(document.uri) });
                 }
             }),
-            webview.onDidReceiveMessage((message: { type?: unknown; text?: unknown } | null) => {
-                if ((message?.type === 'info' || message?.type === 'error') && typeof message.text === 'string') {
-                    // Notifications render `[label](command:…)` links, and this text can quote the note.
-                    const text = message.text.slice(0, 500).replace(/\]\(/g, '] (');
-                    if (message.type === 'error') void vscode.window.showErrorMessage(text);
-                    else void vscode.window.showInformationMessage(text);
+            webview.onDidReceiveMessage((raw: unknown) => {
+                const message = parseMessage(raw);
+                if (!message) return;
+                if (message.type === 'info' || message.type === 'error') {
+                    if (message.type === 'error') void vscode.window.showErrorMessage(message.text);
+                    else void vscode.window.showInformationMessage(message.text);
                     return;
                 }
-                if (message?.type === 'ready') {
+                if (message.type === 'ready') {
                     sendSetup({
                         type: 'setup',
                         notePath: document.uri.fsPath,
@@ -74,34 +76,11 @@ export class NotesEditorProvider implements vscode.CustomTextEditorProvider {
         ];
         panel.onDidDispose(() => subscriptions.forEach(s => s.dispose()));
 
-        webview.options = { enableScripts: true, localResourceRoots: [lib] };
-        webview.html = page(webview, lib);
+        webview.options = webviewOptions(lib);
+        webview.html = pageHtml(
+            webview.cspSource,
+            file => webview.asWebviewUri(vscode.Uri.joinPath(lib, file)).toString(),
+            randomBytes(16).toString('base64'),
+        );
     }
-}
-
-function page(webview: vscode.Webview, lib: vscode.Uri): string {
-    const asset = (file: string) => webview.asWebviewUri(vscode.Uri.joinPath(lib, file)).toString();
-    const nonce = randomBytes(16).toString('base64');
-    const csp = [
-        `default-src 'none'`,
-        `script-src ${webview.cspSource} 'nonce-${nonce}'`,
-        `style-src ${webview.cspSource} 'unsafe-inline'`,
-        `img-src ${webview.cspSource} data: blob:`,
-        `font-src ${webview.cspSource} data:`,
-        `worker-src blob:`,
-        `connect-src ${webview.cspSource}`,
-    ].join('; ');
-    return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${csp}">
-<link rel="stylesheet" href="${asset('webview.css')}">
-<style>body { margin: 0; padding: 0; height: 100vh; overflow: hidden; } #editor { height: 100%; display: flex; flex-direction: column; }</style>
-</head>
-<body>
-<div id="editor"></div>
-<script type="module" nonce="${nonce}" src="${asset('webview.js')}"></script>
-</body>
-</html>`;
 }

@@ -147,20 +147,6 @@ async function opened(initial) {
     await sync.receive({ type: 'edit', content: 'ab\n', seq: 0 });
     strict_1.default.deepEqual(state.posted.at(-1), { type: 'doc', content: 'a\n', seq: 1 });
 });
-(0, node_test_1.default)('malformed and unknown messages change nothing', async () => {
-    const { state, sync } = await opened('a\n');
-    for (const message of [
-        null,
-        'edit',
-        { type: 'edit', content: 5, seq: 0 },
-        { type: 'edit', content: 'b' },
-        { type: 'history', command: 'workbench.action.terminal.new' },
-        { type: 'nope' },
-    ])
-        await sync.receive(message);
-    strict_1.default.equal(state.text, 'a\n');
-    strict_1.default.equal(state.posted.length, 1);
-});
 (0, node_test_1.default)('a failing step reports itself and does not block the ones after it', async () => {
     const { state, sync } = await opened('a');
     state.saveError = new Error('disk full');
