@@ -41,6 +41,7 @@ jobs:
         with:
           path: ide-overlay
           fetch-depth: 0   # full history and tags: release notes diff against the previous v* tag
+          submodules: true # extensions/null-notes/app
 
       - name: Disable Windows Defender real-time scanning
         # Scanning every file npm/gulp writes is a large share of install and build time.
@@ -88,6 +89,17 @@ jobs:
 
       - name: Check built-in extension wiring
         run: node --test ide-overlay/scripts/gen-builtins.test.mjs
+
+      # Built and tested but not copied into the product until #184. Runs early so a broken
+      # editor pin fails the job before the long build.
+      - name: Build and test null-notes
+        shell: bash
+        working-directory: ide-overlay/extensions/null-notes
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix app
+          npm run compile
+          npm test
 
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -848,6 +860,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: ide-overlay
+          submodules: true # extensions/null-notes/app
 
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -889,6 +902,16 @@ jobs:
           node-version-file: 'vscode-src/.nvmrc'
           cache: 'npm'
           cache-dependency-path: vscode-src/package-lock.json
+
+      # Same step as the Windows job: built and tested, not copied into the product until #184.
+      - name: Build and test null-notes
+        shell: bash
+        working-directory: ide-overlay/extensions/null-notes
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix app
+          npm run compile
+          npm test
 
       - name: Restore VS Code node_modules cache
         id: vscode-node-modules-cache

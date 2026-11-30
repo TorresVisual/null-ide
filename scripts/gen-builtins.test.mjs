@@ -24,6 +24,35 @@ test('build.yml compiles and copies every extension in both jobs', () => {
   }
 });
 
+const repoFile = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+// Not shipped until #184, so only this keeps a broken pin or bridge from going unnoticed.
+test('both jobs and build-local fetch the notes editor and build and test it', () => {
+  const jobs = repoFile('.github/workflows/build.yml').split(/^  build-linux:/m);
+  assert.equal(jobs.length, 2);
+  for (const [i, job] of jobs.entries()) {
+    const name = ['Windows', 'Linux'][i];
+    assert.match(job, /^ +submodules: true\b/m, `${name} checkout leaves the submodule empty`);
+    const step = job.split('- name: ').find((s) => s.startsWith('Build and test null-notes'));
+    assert.ok(step, `${name} job has no null-notes step`);
+    // pwsh reports only the last command's exit code; bash stops at the first failure.
+    assert.match(step, /shell: bash/, name);
+    assert.match(step, /npm run compile[\s\S]*npm test/, name);
+    assert.ok(job.indexOf(step) < job.indexOf('- name: Apply VSCodium file removals'), `${name} builds it too late`);
+  }
+  const local = repoFile('scripts/build-local.ps1');
+  assert.match(local, /submodule update --init extensions\/null-notes\/app/);
+  assert.match(local, /npm run compile \(null-notes\)[\s\S]*npm test \(null-notes\)/);
+});
+
+test('unshipped extensions stay out of the extension lists that build the product', () => {
+  const { unshipped = [] } = JSON.parse(repoFile('setup/builtins.config.json'));
+  for (const file of ['.github/workflows/build.yml', 'scripts/build-local.ps1']) {
+    const lists = repoFile(file).match(/^.*(Copy-Item|for ext in|foreach \(\$ext).*$/gm);
+    for (const id of unshipped) assert.deepEqual(lists.filter((line) => line.includes(id)), [], `${file} lists ${id}`);
+  }
+});
+
 const pkgs = {
   'null-a': { displayName: 'A', description: 'a desc' },
   'null-b': { displayName: 'B', description: 'b desc', extensionDependencies: ['null.null-a', 'ms-vscode.cpptools'] },

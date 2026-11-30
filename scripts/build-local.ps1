@@ -292,6 +292,30 @@ if (-not $nodeVersion.StartsWith($nvmrc)) {
 }
 
 # ============================================================
+# NULL NOTES (built and tested, not copied into the product: #184)
+# ============================================================
+
+Write-Step "Building and testing null-notes"
+$notesDir = Join-Path $RepoRoot "extensions/null-notes"
+# Fetched only when missing: an update would move a pin you are trying out back to the recorded one.
+if (-not (Test-Path (Join-Path $notesDir "app/package.json"))) {
+    Invoke-Native "git submodule update (null-notes)" { git -C $RepoRoot submodule update --init extensions/null-notes/app }
+}
+elseif ((git -C $RepoRoot submodule status extensions/null-notes/app) -like '+*') {
+    Write-Warning "extensions/null-notes/app is not at the pinned commit; CI builds the pinned one."
+}
+Push-Location $notesDir
+try {
+    Invoke-Native "npm ci (null-notes)" { npm ci --ignore-scripts }
+    Invoke-Native "npm ci (null-notes/app)" { npm ci --ignore-scripts --prefix app }
+    Invoke-Native "npm run compile (null-notes)" { npm run compile }
+    Invoke-Native "npm test (null-notes)" { npm test }
+}
+finally {
+    Pop-Location
+}
+
+# ============================================================
 # PATCHES + PRODUCT.JSON MERGE
 # ============================================================
 
