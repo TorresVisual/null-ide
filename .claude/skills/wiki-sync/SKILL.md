@@ -24,11 +24,11 @@ Modes: `/wiki-sync` (default: update), `check` (report drift, change nothing), `
 | Page | Sources of truth |
 |---|---|
 | Getting-Started | `README.md` (Install, Usage), `setup/CLAUDE.md`, `product.json` |
-| Features | `extensions/*/package.json` (commands, keybindings), root `CLAUDE.md`, each extension's `CLAUDE.md` |
+| Features | `extensions/*/package.json` (commands, keybindings), `docs/agents/extensions.md`, each extension's `CLAUDE.md` |
 | Configuration | `contributes.configuration` in `extensions/*/package.json`, `product.json` `configurationDefaults` |
 | Extensions | root `CLAUDE.md` built-in list, `extensionDependencies` in `package.json`s, `product.json` `extensionRecommendations` |
 | Troubleshooting | `README.md`, `docs/specs/safe-mode-design.md`, closed bug issues (`gh issue list --label bug --state closed`) |
-| Development | root `CLAUDE.md`, `README.md` (Building, Development), `.github/workflows/build.yml` |
+| Development | root `CLAUDE.md`, `docs/agents/build.md`, `patches/CLAUDE.md`, `README.md` (Building, Development), `.github/workflows/build.yml` |
 | Contributing | `.github/ISSUE_TEMPLATE/*`, `git log` commit style |
 | FAQ | `README.md` (Privacy), recurring questions in issues |
 | Linux | `scripts/linux-smoke.sh`, `scripts/linux-deb-metadata.mjs`, `build-linux` job in `build.yml` |

@@ -254,7 +254,7 @@ Day-to-day extension and workbench work doesn't need the full build:
 
 Extensions are compiled with `npm ci && npm run compile` in each extension directory. Edit the TypeScript in `src/`, not the generated `out/` files.
 
-See [CLAUDE.md](CLAUDE.md) for a deeper tour of the architecture.
+For a deeper tour of the architecture, see [the build notes](docs/agents/build.md) and [the extension notes](docs/agents/extensions.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

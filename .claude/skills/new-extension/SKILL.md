@@ -42,6 +42,6 @@ Scaffolds a new built-in extension under `extensions/<name>/` matching the shape
    - Add a `Compile <name> TypeScript` step (copy the `null-actions` block — `npm ci --ignore-scripts` then `npm run compile`), placed after the other extension compile steps and before "Copy built-in extensions".
    - Add one `Copy-Item -Recurse -Force ide-overlay/extensions/<name> vscode-src/extensions/` line inside the existing "Copy built-in extensions" step.
 
-8. **Flag what's still manual:** CLAUDE.md's "Built-in Extensions" section and repo-layout tree need a new entry — offer to run the `sync-agent-docs` skill for this rather than editing CLAUDE.md by hand. `product.json`'s `configurationDefaults` only needs touching if the extension ships user-facing settings that should have seeded defaults.
+8. **Flag what's still manual:** CLAUDE.md's "Built-in Extensions" list and `docs/agents/extensions.md` need a new entry — offer to run the `sync-agent-docs` skill for this rather than editing them by hand. `product.json`'s `configurationDefaults` only needs touching if the extension ships user-facing settings that should have seeded defaults.
 
 9. **Verify.** Run `npm run compile` inside the new extension directory and confirm it produces `out/extension.js` with no errors.

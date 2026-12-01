@@ -1,0 +1,3 @@
+# null-blender
+
+`.blend` files (#197): a read-only editor shows the thumbnail stored in the file (about 128 px) and **Open in Blender**, also in the Explorer menu. `extensionKind: ["ui"]`. `null-blender.path` overrides the OS file association; it is `machine` scope and only a full path is accepted (a bare name would run a program planted next to the file). `launch.ts` hands over only `.blend` paths, because the system would run a script or program it is asked to open. `src/blendFile.ts` reads both header layouts (before and from Blender 5.0) from untrusted input; keep every length bounded. The `.blend` icon in null-icons is the unmodified official logo, a trademark: do not recolour or edit it.

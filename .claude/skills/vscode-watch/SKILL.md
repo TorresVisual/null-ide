@@ -24,7 +24,7 @@ GitHub issues.
    path), Microsoft-service features VSCodium strips, Remote/Codespaces, web-only,
    macOS/Linux-only, engineering/housekeeping sections, minor bug fixes.
 4. **Triage what's left.** Check `.claude/product-audit/FEATURES.md` and the
-   CLAUDE.md extension sections to see what Null already shadows, then give each
+   sections in `docs/agents/extensions.md` to see what Null already shadows, then give each
    feature one status:
    - **Backport**: lives in workbench core and is worth having now. The fix is a
      temporary `patches/` file cherry-picking the upstream commit (find it from the
