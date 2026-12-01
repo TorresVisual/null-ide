@@ -1,0 +1,64 @@
+{
+  "name": "null-blender",
+  "displayName": "Null Blender",
+  "description": "Preview .blend files and open them in Blender",
+  "version": "1.0.0",
+  "publisher": "null",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "extensionKind": ["ui"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "null-blender.preview",
+        "displayName": "Blender Preview",
+        "selector": [{ "filenamePattern": "*.blend" }],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "null-blender.open",
+        "title": "Open in Blender"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "null-blender.open",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.blend$/i",
+          "group": "navigation@50"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "null-blender.open",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Null Blender",
+      "properties": {
+        "null-blender.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Full path to the Blender executable used by **Open in Blender**. Leave empty to use the program your system associates with `.blend` files."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test out/blendFile.test.js out/preview.test.js out/launch.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.93.0",
+    "typescript": "^5.8.0"
+  }
+}

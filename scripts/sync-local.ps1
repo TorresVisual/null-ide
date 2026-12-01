@@ -350,6 +350,15 @@ $Extensions = [ordered]@{
         )
     }
 
+    "null-blender" = @{
+        Compile       = $true
+        CompileScript = "compile"
+        Copy          = @(
+            "package.json",
+            "out"
+        )
+    }
+
     "null-database" = @{
         Compile       = $true
         CompileScript = "compile"
