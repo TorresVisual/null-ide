@@ -31,10 +31,11 @@ export function pageHtml(cspSource: string, asset: (file: string) => string, non
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <link rel="stylesheet" href="${asset('webview.css')}">
-<style>body { margin: 0; padding: 0; height: 100vh; overflow: hidden; } #editor { height: 100%; display: flex; flex-direction: column; }</style>
+<style>body { margin: 0; padding: 0; height: 100vh; overflow: hidden; } #editor { height: 100%; display: flex; flex-direction: column; } #outline { position: fixed; inset: 0; pointer-events: none; }</style>
 </head>
 <body>
 <div id="editor"></div>
+<div id="outline"></div>
 <script nonce="${nonce}">window.EXCALIDRAW_ASSET_PATH = ${JSON.stringify(asset('excalidraw-fonts') + '/').replace(/</g, '\\u003c')};</script>
 <script type="module" nonce="${nonce}" src="${asset('webview.js')}"></script>
 </body>

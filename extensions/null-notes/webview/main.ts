@@ -4,6 +4,7 @@ import { mountEditor, type EditorHost, type EmbeddedEditor } from '../app/src/em
 import type { ToWebview } from '../src/documentSync';
 import { EditBuffer } from '../src/editBuffer';
 import './readonly.css';
+import { Outline } from './outline';
 import { sidecarBackend } from '../src/sidecarBackend';
 import type { ToHost } from '../src/messages';
 import type { SetupMessage } from '../src/settings';
@@ -17,6 +18,8 @@ const buffer = new EditBuffer(post);
 
 let setup: Extract<SetupMessage, { type: 'setup' }> | undefined;
 let editor: EmbeddedEditor | undefined;
+const outline = new Outline(document.getElementById('outline') as HTMLElement, () => document.querySelector('.editor-pane'));
+const showOutline = (settings: Record<string, unknown>) => outline.update({ shown: settings.outline !== false });
 
 // The workspace's notes and bases, pushed by the host.
 let notes: NoteEntry[] = [];
@@ -51,7 +54,10 @@ const host: EditorHost = {
         open_in_editor: async ({ target, line }) => post({ type: 'open', kind: 'code', target: String(target), line: typeof line === 'number' ? line : null }),
         write_note_asset: ({ mime, data }) => ask({ type: 'asset-write', mime: String(mime), data: toBase64(data as number[]) }),
     },
-    onChange: content => buffer.typed(content),
+    onChange: content => {
+        outline.update({ content });
+        buffer.typed(content);
+    },
     openNote: path => post({ type: 'open', kind: 'note', target: path, line: null }),
     openUrl: async url => post({ type: 'open-url', url }),
     // Only features the IDE leaves out ask for confirmation.
@@ -77,11 +83,14 @@ window.addEventListener('message', ({ data }: MessageEvent<ToWebview | SetupMess
         else waiting?.reject(new Error(data.error));
     } else if (data.type === 'setup') {
         setup = data;
+        showOutline(data.settings);
     } else if (data.type === 'settings' && setup) {
         setup = { ...setup, settings: data.settings };
+        showOutline(data.settings);
         editor?.update({ settings: data.settings });
     } else if (data.type === 'doc' && setup) {
         buffer.reset(data.seq);
+        outline.update({ content: data.content });
         if (editor) editor.update({ content: data.content });
         else editor = mountEditor(document.getElementById('editor') as HTMLElement, host, { ...setup, content: data.content, notes, canvases });
     }

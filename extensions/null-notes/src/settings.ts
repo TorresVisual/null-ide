@@ -7,6 +7,8 @@ export const SETTINGS = {
     codeTheme: 'codeTheme',
     codeIndentWidth: 'codeIndentWidth',
     codeIndentChar: 'codeIndentChar',
+    // Not the app's: the page's own outline rail.
+    outline: 'outline',
 } as const;
 
 export function appSettings(get: (name: string) => unknown): Record<string, unknown> {

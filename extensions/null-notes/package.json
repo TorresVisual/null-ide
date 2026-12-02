@@ -93,6 +93,12 @@
           "default": "space",
           "scope": "resource",
           "description": "What the Tab key inserts in a code block."
+        },
+        "null-notes.editor.outline": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show the outline of headings at the right edge of the note."
         }
       }
     }

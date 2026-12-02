@@ -11,6 +11,8 @@ exports.SETTINGS = {
     codeTheme: 'codeTheme',
     codeIndentWidth: 'codeIndentWidth',
     codeIndentChar: 'codeIndentChar',
+    // Not the app's: the page's own outline rail.
+    outline: 'outline',
 };
 function appSettings(get) {
     return Object.fromEntries(Object.entries(exports.SETTINGS)
