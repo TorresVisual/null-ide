@@ -25,6 +25,19 @@
         "title": "Open Markdown Source",
         "category": "Null Notes",
         "icon": "$(code)"
+      },
+      {
+        "command": "null-notes.exportPdf",
+        "title": "Export to PDF",
+        "category": "Null Notes",
+        "icon": "$(file-pdf)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "null-notes.exportPdf",
+        "key": "ctrl+shift+alt+p",
+        "when": "activeCustomEditorId == null-notes.editor && !remoteName"
       }
     ],
     "menus": {
@@ -33,12 +46,21 @@
           "command": "null-notes.openSource",
           "when": "activeCustomEditorId == null-notes.editor",
           "group": "navigation@1"
+        },
+        {
+          "command": "null-notes.exportPdf",
+          "when": "activeCustomEditorId == null-notes.editor && !remoteName",
+          "group": "navigation@2"
         }
       ],
       "commandPalette": [
         {
           "command": "null-notes.openSource",
           "when": "activeCustomEditorId == null-notes.editor"
+        },
+        {
+          "command": "null-notes.exportPdf",
+          "when": "activeCustomEditorId == null-notes.editor && !remoteName"
         }
       ]
     },
@@ -107,7 +129,7 @@
     "postinstall": "npm ci --prefix app",
     "compile": "tsc -p tsconfig.json && tsc -p tsconfig.webview.json && npm run build",
     "build": "node build.mjs",
-    "test": "tsc -p tsconfig.json && node --test out/extension.test.js out/documentSync.test.js out/editBuffer.test.js out/paths.test.js out/messages.test.js out/page.test.js out/assets.test.js out/diagrams.test.js out/sidecarBackend.test.js out/workspaceNotes.test.js"
+    "test": "tsc -p tsconfig.json && node --test out/extension.test.js out/documentSync.test.js out/editBuffer.test.js out/paths.test.js out/messages.test.js out/page.test.js out/assets.test.js out/diagrams.test.js out/sidecarBackend.test.js out/workspaceNotes.test.js out/pdf.test.js"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

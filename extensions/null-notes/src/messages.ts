@@ -17,6 +17,7 @@ export type ToHost =
     | { type: 'code-check'; id: number; targets: Array<{ target: string; line: number | null }> }
     | { type: 'open'; kind: 'note' | 'code'; target: string; line: number | null }
     | { type: 'open-url'; url: string }
+    | { type: 'export-page'; css: string; body: string }
     | { type: 'info' | 'error'; text: string };
 
 const MAX_NOTICE = 500;
@@ -26,13 +27,15 @@ const isId = (id: unknown): id is number => Number.isSafeInteger(id) && (id as n
 const isPath = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_PATH;
 const isLine = (line: unknown): line is number | null => line === null || (Number.isSafeInteger(line) && (line as number) >= 1);
 // Base64 of the largest image the host stores (assets.ts MAX_ASSET_BYTES).
+// The paginated note with its images inlined.
+const MAX_EXPORT_CHARS = 200 * 1024 * 1024;
 const MAX_DIAGRAM_CHARS = 20 * 1024 * 1024;
 const MAX_ASSET_BASE64 = Math.ceil((20 * 1024 * 1024) / 3) * 4;
 
 /** A copy of a well-formed message holding only its own fields, or undefined. */
 export function parseMessage(message: unknown): ToHost | undefined {
     if (typeof message !== 'object' || message === null) return undefined;
-    const { type, content, seq, command, text, id, src, mime, data, path, targets, kind, target, line, url } = message as Record<string, unknown>;
+    const { type, content, seq, command, text, id, src, mime, data, path, targets, kind, target, line, url, css, body } = message as Record<string, unknown>;
     switch (type) {
         case 'ready':
         case 'save':
@@ -68,6 +71,8 @@ export function parseMessage(message: unknown): ToHost | undefined {
             return (kind === 'note' || kind === 'code') && isPath(target) && isLine(line ?? null) ? { type, kind, target, line: (line ?? null) as number | null } : undefined;
         case 'open-url':
             return isPath(url) ? { type, url } : undefined;
+        case 'export-page':
+            return typeof css === 'string' && typeof body === 'string' && css.length + body.length <= MAX_EXPORT_CHARS ? { type, css, body } : undefined;
         case 'history':
             return command === 'undo' || command === 'redo' ? { type, command } : undefined;
         case 'info':

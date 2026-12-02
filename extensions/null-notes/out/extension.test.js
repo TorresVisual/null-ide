@@ -56,11 +56,11 @@ const manifest = JSON.parse((0, fs_1.readFileSync)(path.join(root, 'package.json
         }]);
 });
 (0, node_test_1.default)('the editor title bar has the Source button', () => {
-    strict_1.default.deepEqual(manifest.contributes.menus['editor/title'], [{
-            command: 'null-notes.openSource',
-            when: 'activeCustomEditorId == null-notes.editor',
-            group: 'navigation@1',
-        }]);
+    strict_1.default.deepEqual(manifest.contributes.menus['editor/title'][0], {
+        command: 'null-notes.openSource',
+        when: 'activeCustomEditorId == null-notes.editor',
+        group: 'navigation@1',
+    });
 });
 (0, node_test_1.default)('every editor setting is declared in VS Code', () => {
     strict_1.default.deepEqual(Object.keys(manifest.contributes.configuration.properties).sort(), Object.keys(settings_1.SETTINGS).map(name => `null-notes.editor.${name}`).sort());
@@ -68,5 +68,13 @@ const manifest = JSON.parse((0, fs_1.readFileSync)(path.join(root, 'package.json
 (0, node_test_1.default)('VS Code settings reach the editor under the app\'s names', () => {
     const values = { fontSize: 18, codeIndentChar: 'tab' };
     strict_1.default.deepEqual((0, settings_1.appSettings)(name => values[name]), { proseFontSizePx: 18, codeIndentChar: 'tab' });
+});
+(0, node_test_1.default)('PDF export is a command, a title button and the old shortcut, never on a remote', () => {
+    const when = 'activeCustomEditorId == null-notes.editor && !remoteName';
+    strict_1.default.ok(manifest.contributes.commands.some((c) => c.command === 'null-notes.exportPdf'));
+    strict_1.default.deepEqual(manifest.contributes.keybindings, [{ command: 'null-notes.exportPdf', key: 'ctrl+shift+alt+p', when }]);
+    for (const menu of ['editor/title', 'commandPalette']) {
+        strict_1.default.equal(manifest.contributes.menus[menu].find((m) => m.command === 'null-notes.exportPdf').when, when);
+    }
 });
 //# sourceMappingURL=extension.test.js.map

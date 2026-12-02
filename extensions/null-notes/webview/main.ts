@@ -5,6 +5,7 @@ import type { ToWebview } from '../src/documentSync';
 import { EditBuffer } from '../src/editBuffer';
 import './readonly.css';
 import { Outline } from './outline';
+import { renderPages } from './pdfExport';
 import { sidecarBackend } from '../src/sidecarBackend';
 import type { ToHost } from '../src/messages';
 import type { SetupMessage } from '../src/settings';
@@ -70,10 +71,17 @@ const host: EditorHost = {
 };
 
 type Listing = { type: 'notes'; notes: NoteEntry[]; canvases: string[] };
-window.addEventListener('message', ({ data }: MessageEvent<ToWebview | SetupMessage | AssetReply | Listing | { type: 'files'; paths: string[] }>) => {
+window.addEventListener('message', ({ data }: MessageEvent<ToWebview | SetupMessage | AssetReply | Listing | { type: 'export-pdf'; title: string; locale: string } | { type: 'files'; paths: string[] }>) => {
     if (data.type === 'notes') {
         ({ notes, canvases } = data);
         editor?.update({ notes, canvases });
+    } else if (data.type === 'export-pdf') {
+        const pane = document.querySelector<HTMLElement>('.editor-pane');
+        if (!pane) return;
+        renderPages(pane, data.title, data.locale).then(
+            page => post({ type: 'export-page', ...page }),
+            (error: unknown) => post({ type: 'error', text: `Export failed: ${error instanceof Error ? error.message : String(error)}` }),
+        );
     } else if (data.type === 'files') {
         editor?.filesChanged(data.paths);
     } else if (data.type === 'asset') {

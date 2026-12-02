@@ -86,4 +86,8 @@ const messages_1 = require("./messages");
     ])
         strict_1.default.equal((0, messages_1.parseMessage)(message), undefined);
 });
+(0, node_test_1.default)('an exported page needs styles and markup and nothing else comes through', () => {
+    strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'export-page', css: 'a{}', body: '<p>', extra: 1 }), { type: 'export-page', css: 'a{}', body: '<p>' });
+    strict_1.default.equal((0, messages_1.parseMessage)({ type: 'export-page', css: 'a{}' }), undefined);
+});
 //# sourceMappingURL=messages.test.js.map

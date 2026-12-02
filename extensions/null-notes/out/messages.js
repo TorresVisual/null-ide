@@ -8,13 +8,15 @@ const isId = (id) => Number.isSafeInteger(id) && id >= 0;
 const isPath = (value) => typeof value === 'string' && value.length <= MAX_PATH;
 const isLine = (line) => line === null || (Number.isSafeInteger(line) && line >= 1);
 // Base64 of the largest image the host stores (assets.ts MAX_ASSET_BYTES).
+// The paginated note with its images inlined.
+const MAX_EXPORT_CHARS = 200 * 1024 * 1024;
 const MAX_DIAGRAM_CHARS = 20 * 1024 * 1024;
 const MAX_ASSET_BASE64 = Math.ceil((20 * 1024 * 1024) / 3) * 4;
 /** A copy of a well-formed message holding only its own fields, or undefined. */
 function parseMessage(message) {
     if (typeof message !== 'object' || message === null)
         return undefined;
-    const { type, content, seq, command, text, id, src, mime, data, path, targets, kind, target, line, url } = message;
+    const { type, content, seq, command, text, id, src, mime, data, path, targets, kind, target, line, url, css, body } = message;
     switch (type) {
         case 'ready':
         case 'save':
@@ -55,6 +57,8 @@ function parseMessage(message) {
             return (kind === 'note' || kind === 'code') && isPath(target) && isLine(line ?? null) ? { type, kind, target, line: (line ?? null) } : undefined;
         case 'open-url':
             return isPath(url) ? { type, url } : undefined;
+        case 'export-page':
+            return typeof css === 'string' && typeof body === 'string' && css.length + body.length <= MAX_EXPORT_CHARS ? { type, css, body } : undefined;
         case 'history':
             return command === 'undo' || command === 'redo' ? { type, command } : undefined;
         case 'info':

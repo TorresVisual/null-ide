@@ -22,11 +22,11 @@ test('the editor is offered for Markdown without becoming the default', () => {
 });
 
 test('the editor title bar has the Source button', () => {
-    assert.deepEqual(manifest.contributes.menus['editor/title'], [{
+    assert.deepEqual(manifest.contributes.menus['editor/title'][0], {
         command: 'null-notes.openSource',
         when: 'activeCustomEditorId == null-notes.editor',
         group: 'navigation@1',
-    }]);
+    });
 });
 
 test('every editor setting is declared in VS Code', () => {
@@ -40,4 +40,13 @@ test('VS Code settings reach the editor under the app\'s names', () => {
     const values: Record<string, unknown> = { fontSize: 18, codeIndentChar: 'tab' };
 
     assert.deepEqual(appSettings(name => values[name]), { proseFontSizePx: 18, codeIndentChar: 'tab' });
+});
+
+test('PDF export is a command, a title button and the old shortcut, never on a remote', () => {
+    const when = 'activeCustomEditorId == null-notes.editor && !remoteName';
+    assert.ok(manifest.contributes.commands.some((c: { command: string }) => c.command === 'null-notes.exportPdf'));
+    assert.deepEqual(manifest.contributes.keybindings, [{ command: 'null-notes.exportPdf', key: 'ctrl+shift+alt+p', when }]);
+    for (const menu of ['editor/title', 'commandPalette']) {
+        assert.equal(manifest.contributes.menus[menu].find((m: { command: string }) => m.command === 'null-notes.exportPdf').when, when);
+    }
 });

@@ -35,12 +35,16 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NotesEditorProvider = exports.VIEW_TYPE = void 0;
 const crypto_1 = require("crypto");
+const fs_1 = require("fs");
+const os = __importStar(require("os"));
+const fs_2 = require("fs");
 const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
 const assets_1 = require("./assets");
 const diagrams_1 = require("./diagrams");
 const documentSync_1 = require("./documentSync");
 const messages_1 = require("./messages");
+const pdf_1 = require("./pdf");
 const page_1 = require("./page");
 const settings_1 = require("./settings");
 const workspaceNotes_1 = require("./workspaceNotes");
@@ -54,8 +58,17 @@ function readSettings(uri) {
 }
 class NotesEditorProvider {
     extensionUri;
+    exporters = new Set();
     constructor(extensionUri) {
         this.extensionUri = extensionUri;
+    }
+    /** Exports the note in the focused editor to PDF (#181). */
+    exportPdf() {
+        const open = [...this.exporters].find(e => e.panel.active);
+        if (open)
+            open.start();
+        else
+            void vscode.window.showInformationMessage('Open a note in Null Notes to export it.');
     }
     async resolveCustomTextEditor(document, panel) {
         if (document.getText().length > MAX_EDITOR_CHARS) {
@@ -95,7 +108,47 @@ class NotesEditorProvider {
             clearTimeout(listTimer);
             listTimer = setTimeout(sendNotes, 300);
         };
+        // PDF export: ask the page for its paginated copy, then print it with an installed browser.
+        let exportAsked = false;
+        const exporter = { panel, start: () => {
+                if (!onDisk || vscode.env.remoteName)
+                    return void vscode.window.showInformationMessage('PDF export works only for notes on this computer.');
+                exportAsked = true;
+                void webview.postMessage({ type: 'export-pdf', title: (0, pdf_1.titleFromContent)(document.getText()), locale: vscode.env.language });
+            } };
+        this.exporters.add(exporter);
+        const finishExport = async (css, body) => {
+            const title = (0, pdf_1.titleFromContent)(document.getText());
+            const dir = await fs_1.promises.mkdtemp(path.join(os.tmpdir(), 'null-notes-pdf-'));
+            const html = path.join(dir, 'note.html');
+            await fs_1.promises.writeFile(html, (0, pdf_1.printDocument)(css, body, title));
+            const browser = (0, pdf_1.findBrowser)(process.platform, process.env, file => (0, fs_2.existsSync)(file));
+            let reason = 'No supported browser (Edge, Chrome or Chromium) was found.';
+            if (browser) {
+                const target = await vscode.window.showSaveDialog({
+                    defaultUri: vscode.Uri.file(path.join(path.dirname(document.uri.fsPath), `${path.parse(document.uri.fsPath).name}.pdf`)),
+                    filters: { PDF: ['pdf'] },
+                });
+                if (!target)
+                    return void fs_1.promises.rm(dir, { recursive: true, force: true });
+                try {
+                    const pdf = path.join(dir, 'note.pdf');
+                    await (0, pdf_1.printToPdf)(browser, html, pdf, path.join(dir, 'profile'));
+                    await fs_1.promises.copyFile(pdf, target.fsPath);
+                    void fs_1.promises.rm(dir, { recursive: true, force: true });
+                    void vscode.window.showInformationMessage(`Exported ${path.basename(target.fsPath)}.`);
+                    return;
+                }
+                catch (error) {
+                    reason = `Printing failed (${error instanceof Error ? error.message : String(error)}).`;
+                }
+            }
+            // The page stays in the temp folder: the browser reads it after this returns.
+            void vscode.window.showInformationMessage(`${reason} Opened the page in your browser: print it to PDF there.`);
+            await vscode.env.openExternal(vscode.Uri.file(html));
+        };
         const subscriptions = [
+            { dispose: () => this.exporters.delete(exporter) },
             ...(watcher ? [
                 watcher,
                 watcher.onDidCreate(later),
@@ -169,6 +222,14 @@ class NotesEditorProvider {
                     // Web and mail links only: a note must not start a file or a command.
                     if (/^(https?|mailto):/i.test(message.url))
                         void vscode.env.openExternal(vscode.Uri.parse(message.url));
+                    return;
+                }
+                if (message.type === 'export-page') {
+                    // Only what we asked for, once.
+                    if (!exportAsked)
+                        return;
+                    exportAsked = false;
+                    finishExport(message.css, message.body).catch((error) => void vscode.window.showErrorMessage(`Null Notes: ${error instanceof Error ? error.message : String(error)}`));
                     return;
                 }
                 if (message.type === 'ready') {

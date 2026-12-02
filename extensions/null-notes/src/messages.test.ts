@@ -89,3 +89,8 @@ test('a malformed asset message is rejected', () => {
         { type: 'asset-write', id: 1, mime: 5, data: '' },
     ]) assert.equal(parseMessage(message), undefined);
 });
+
+test('an exported page needs styles and markup and nothing else comes through', () => {
+    assert.deepEqual(parseMessage({ type: 'export-page', css: 'a{}', body: '<p>', extra: 1 }), { type: 'export-page', css: 'a{}', body: '<p>' });
+    assert.equal(parseMessage({ type: 'export-page', css: 'a{}' }), undefined);
+});
