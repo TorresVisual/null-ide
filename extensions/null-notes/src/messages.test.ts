@@ -10,6 +10,8 @@ test('every message the editor sends is accepted', () => {
         { type: 'history', command: 'undo' },
         { type: 'history', command: 'redo' },
         { type: 'save' },
+        { type: 'asset-read', id: 0, src: 'A b.assets/x.png' },
+        { type: 'asset-write', id: 3, mime: 'image/png', data: 'AAAA' },
         { type: 'info', text: 'Saved.' },
         { type: 'error', text: 'Not available.' },
     ]) assert.deepEqual(parseMessage(message), message);
@@ -63,4 +65,13 @@ test('a notice cannot carry a command link and is cut to 500 characters', () => 
         { type: 'error', text: '[a] (command:x) [b] (command:y)' },
     );
     assert.deepEqual(parseMessage({ type: 'info', text: 'x'.repeat(600) }), { type: 'info', text: 'x'.repeat(500) });
+});
+
+test('a malformed asset message is rejected', () => {
+    for (const message of [
+        { type: 'asset-read', id: -1, src: 'x' },
+        { type: 'asset-read', id: 1 },
+        { type: 'asset-write', id: 1, mime: 'image/png', data: [1, 2] },
+        { type: 'asset-write', id: 1, mime: 5, data: '' },
+    ]) assert.equal(parseMessage(message), undefined);
 });

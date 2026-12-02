@@ -14,6 +14,8 @@ const messages_1 = require("./messages");
         { type: 'history', command: 'undo' },
         { type: 'history', command: 'redo' },
         { type: 'save' },
+        { type: 'asset-read', id: 0, src: 'A b.assets/x.png' },
+        { type: 'asset-write', id: 3, mime: 'image/png', data: 'AAAA' },
         { type: 'info', text: 'Saved.' },
         { type: 'error', text: 'Not available.' },
     ])
@@ -60,5 +62,14 @@ const messages_1 = require("./messages");
 (0, node_test_1.default)('a notice cannot carry a command link and is cut to 500 characters', () => {
     strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'error', text: '[a](command:x) [b](command:y)' }), { type: 'error', text: '[a] (command:x) [b] (command:y)' });
     strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'info', text: 'x'.repeat(600) }), { type: 'info', text: 'x'.repeat(500) });
+});
+(0, node_test_1.default)('a malformed asset message is rejected', () => {
+    for (const message of [
+        { type: 'asset-read', id: -1, src: 'x' },
+        { type: 'asset-read', id: 1 },
+        { type: 'asset-write', id: 1, mime: 'image/png', data: [1, 2] },
+        { type: 'asset-write', id: 1, mime: 5, data: '' },
+    ])
+        strict_1.default.equal((0, messages_1.parseMessage)(message), undefined);
 });
 //# sourceMappingURL=messages.test.js.map

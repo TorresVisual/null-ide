@@ -37,6 +37,7 @@ exports.NotesEditorProvider = exports.VIEW_TYPE = void 0;
 const crypto_1 = require("crypto");
 const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
+const assets_1 = require("./assets");
 const documentSync_1 = require("./documentSync");
 const messages_1 = require("./messages");
 const page_1 = require("./page");
@@ -76,6 +77,7 @@ class NotesEditorProvider {
             save: () => document.save(),
             post: message => void webview.postMessage(message),
         });
+        const workspaceRoot = () => vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? path.dirname(document.uri.fsPath);
         const subscriptions = [
             vscode.workspace.onDidChangeTextDocument(e => {
                 if (e.document === document)
@@ -97,11 +99,22 @@ class NotesEditorProvider {
                         void vscode.window.showInformationMessage(message.text);
                     return;
                 }
+                if (message.type === 'asset-read' || message.type === 'asset-write') {
+                    const id = message.id;
+                    // Only files on disk, and the note's own path, never one the webview sent.
+                    const run = document.uri.scheme !== 'file'
+                        ? Promise.reject(new Error('Images need a file on disk.'))
+                        : message.type === 'asset-read'
+                            ? (0, assets_1.readAsset)(document.uri.fsPath, workspaceRoot(), message.src)
+                            : (0, assets_1.writeAsset)(document.uri.fsPath, message.mime, message.data);
+                    run.then(value => void webview.postMessage({ type: 'asset', id, ok: true, value }), (error) => void webview.postMessage({ type: 'asset', id, ok: false, error: error instanceof Error ? error.message : String(error) }));
+                    return;
+                }
                 if (message.type === 'ready') {
                     sendSetup({
                         type: 'setup',
                         notePath: document.uri.fsPath,
-                        workspace: vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? path.dirname(document.uri.fsPath),
+                        workspace: workspaceRoot(),
                         settings: readSettings(document.uri),
                     });
                 }

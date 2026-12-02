@@ -18,8 +18,28 @@ let editor: EmbeddedEditor | undefined;
 // ponytail: no links yet; #175 opens them in IDE tabs.
 const noLinks = () => post({ type: 'info', text: 'Opening links is not available in this editor yet.' });
 
+// Image reads and writes are answered by the host, which checks every path.
+type AssetReply = { type: 'asset'; id: number } & ({ ok: true; value: string } | { ok: false; error: string });
+const pending = new Map<number, { resolve(value: string): void; reject(error: Error): void }>();
+let nextId = 0;
+const ask = (message: { type: 'asset-read'; src: string } | { type: 'asset-write'; mime: string; data: string }) =>
+    new Promise<string>((resolve, reject) => {
+        const id = nextId++;
+        pending.set(id, { resolve, reject });
+        post({ ...message, id });
+    });
+
+const toBase64 = (bytes: number[]) => {
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.slice(i, i + 0x8000));
+    return btoa(binary);
+};
+
 const host: EditorHost = {
-    backend: {},
+    backend: {
+        read_note_asset: ({ relative }) => ask({ type: 'asset-read', src: String(relative) }),
+        write_note_asset: ({ mime, data }) => ask({ type: 'asset-write', mime: String(mime), data: toBase64(data as number[]) }),
+    },
     onChange: content => buffer.typed(content),
     openNote: noLinks,
     openUrl: async () => noLinks(),
@@ -32,8 +52,13 @@ const host: EditorHost = {
     showError: text => post({ type: 'error', text }),
 };
 
-window.addEventListener('message', ({ data }: MessageEvent<ToWebview | SetupMessage>) => {
-    if (data.type === 'setup') {
+window.addEventListener('message', ({ data }: MessageEvent<ToWebview | SetupMessage | AssetReply>) => {
+    if (data.type === 'asset') {
+        const waiting = pending.get(data.id);
+        pending.delete(data.id);
+        if (data.ok) waiting?.resolve(data.value);
+        else waiting?.reject(new Error(data.error));
+    } else if (data.type === 'setup') {
         setup = data;
     } else if (data.type === 'settings' && setup) {
         setup = { ...setup, settings: data.settings };

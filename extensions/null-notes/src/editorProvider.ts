@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { readAsset, writeAsset } from './assets';
 import { DocumentSync } from './documentSync';
 import { parseMessage } from './messages';
 import { pageHtml, webviewOptions } from './page';
@@ -44,6 +45,8 @@ export class NotesEditorProvider implements vscode.CustomTextEditorProvider {
             post: message => void webview.postMessage(message),
         });
 
+        const workspaceRoot = () => vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? path.dirname(document.uri.fsPath);
+
         const subscriptions = [
             vscode.workspace.onDidChangeTextDocument(e => {
                 if (e.document === document) sync.documentChanged();
@@ -61,11 +64,25 @@ export class NotesEditorProvider implements vscode.CustomTextEditorProvider {
                     else void vscode.window.showInformationMessage(message.text);
                     return;
                 }
+                if (message.type === 'asset-read' || message.type === 'asset-write') {
+                    const id = message.id;
+                    // Only files on disk, and the note's own path, never one the webview sent.
+                    const run = document.uri.scheme !== 'file'
+                        ? Promise.reject(new Error('Images need a file on disk.'))
+                        : message.type === 'asset-read'
+                            ? readAsset(document.uri.fsPath, workspaceRoot(), message.src)
+                            : writeAsset(document.uri.fsPath, message.mime, message.data);
+                    run.then(
+                        value => void webview.postMessage({ type: 'asset', id, ok: true, value }),
+                        (error: unknown) => void webview.postMessage({ type: 'asset', id, ok: false, error: error instanceof Error ? error.message : String(error) }),
+                    );
+                    return;
+                }
                 if (message.type === 'ready') {
                     sendSetup({
                         type: 'setup',
                         notePath: document.uri.fsPath,
-                        workspace: vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? path.dirname(document.uri.fsPath),
+                        workspace: workspaceRoot(),
                         settings: readSettings(document.uri),
                     });
                 }
