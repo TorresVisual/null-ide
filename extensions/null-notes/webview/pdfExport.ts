@@ -59,6 +59,9 @@ async function allStyles(): Promise<string> {
 
 // Without this, ticked checkboxes print unticked: the tick animates in from scale(0).
 const PAGE_RULES = `
+/* The editor's hint on blocks it cannot write back. */
+[data-source-only] { border: 0 !important; padding: 0 !important; }
+[data-source-only]::after { display: none !important; }
 *, *::before, *::after { animation: none !important; transition: none !important; }
 @media screen { html, body { background: #808080; } .pagedjs_page { background: #fff; color: #000; margin: 10mm auto; } }`;
 
@@ -101,8 +104,10 @@ async function serializePages(root: HTMLElement): Promise<string> {
 }
 
 /** The note as paginated pages: `css` and `body`, for the host to print. */
-export async function renderPages(content: HTMLElement, title: string, locale: string): Promise<{ css: string; body: string }> {
-    const pageCss = buildPageCss({ showPageNumber: true, showTitle: true, showDate: true, title, date: new Date().toLocaleDateString(locale) });
+export interface PdfHeaders { pageNumber: boolean; title: boolean; date: boolean }
+
+export async function renderPages(content: HTMLElement, title: string, locale: string, show: PdfHeaders): Promise<{ css: string; body: string }> {
+    const pageCss = buildPageCss({ showPageNumber: show.pageNumber, showTitle: show.title, showDate: show.date, title, date: new Date().toLocaleDateString(locale) });
     return withPrintMount(cloneForPagination(content), pageCss, async () => {
         const root = document.getElementById('print-root');
         if (!root) throw new Error('Nothing to print.');

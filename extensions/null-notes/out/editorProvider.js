@@ -56,6 +56,11 @@ function readSettings(uri) {
     const config = vscode.workspace.getConfiguration(CONFIG, uri);
     return (0, settings_1.appSettings)(name => config.get(name));
 }
+// Which of page number, title and date a PDF carries (the app's three print options).
+function pdfHeaders(uri) {
+    const config = vscode.workspace.getConfiguration('null-notes.pdf', uri);
+    return { pageNumber: config.get('pageNumber') === true, title: config.get('title') === true, date: config.get('date') === true };
+}
 class NotesEditorProvider {
     extensionUri;
     exporters = new Set();
@@ -114,7 +119,7 @@ class NotesEditorProvider {
                 if (!onDisk || vscode.env.remoteName)
                     return void vscode.window.showInformationMessage('PDF export works only for notes on this computer.');
                 exportAsked = true;
-                void webview.postMessage({ type: 'export-pdf', title: (0, pdf_1.titleFromContent)(document.getText()), locale: vscode.env.language });
+                void webview.postMessage({ type: 'export-pdf', title: (0, pdf_1.titleFromContent)(document.getText()), locale: vscode.env.language, show: pdfHeaders(document.uri) });
             } };
         this.exporters.add(exporter);
         const finishExport = async (css, body) => {

@@ -116,6 +116,24 @@
           "scope": "resource",
           "description": "What the Tab key inserts in a code block."
         },
+        "null-notes.pdf.pageNumber": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "Print \"Page x of y\" at the bottom of every page of an exported PDF."
+        },
+        "null-notes.pdf.title": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "Print the note's title at the top left of every page of an exported PDF."
+        },
+        "null-notes.pdf.date": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "Print the export date at the top right of every page of an exported PDF."
+        },
         "null-notes.editor.outline": {
           "type": "boolean",
           "default": true,

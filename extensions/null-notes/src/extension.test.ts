@@ -31,7 +31,7 @@ test('the editor title bar has the Source button', () => {
 
 test('every editor setting is declared in VS Code', () => {
     assert.deepEqual(
-        Object.keys(manifest.contributes.configuration.properties).sort(),
+        Object.keys(manifest.contributes.configuration.properties).filter(name => !name.startsWith('null-notes.pdf.')).sort(),
         Object.keys(SETTINGS).map(name => `null-notes.editor.${name}`).sort(),
     );
 });
@@ -48,5 +48,17 @@ test('PDF export is a command, a title button and the old shortcut, never on a r
     assert.deepEqual(manifest.contributes.keybindings, [{ command: 'null-notes.exportPdf', key: 'ctrl+shift+alt+p', when }]);
     for (const menu of ['editor/title', 'commandPalette']) {
         assert.equal(manifest.contributes.menus[menu].find((m: { command: string }) => m.command === 'null-notes.exportPdf').when, when);
+    }
+});
+
+test('the PDF header options are off by default, as in the app', () => {
+    for (const name of ['pageNumber', 'title', 'date']) {
+        assert.equal(manifest.contributes.configuration.properties[`null-notes.pdf.${name}`].default, false);
+    }
+});
+
+test('the PDF header options are off by default, as in the app', () => {
+    for (const name of ['pageNumber', 'title', 'date']) {
+        assert.equal(manifest.contributes.configuration.properties[`null-notes.pdf.${name}`].default, false);
     }
 });

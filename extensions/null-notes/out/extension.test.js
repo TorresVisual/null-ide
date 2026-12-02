@@ -63,7 +63,7 @@ const manifest = JSON.parse((0, fs_1.readFileSync)(path.join(root, 'package.json
     });
 });
 (0, node_test_1.default)('every editor setting is declared in VS Code', () => {
-    strict_1.default.deepEqual(Object.keys(manifest.contributes.configuration.properties).sort(), Object.keys(settings_1.SETTINGS).map(name => `null-notes.editor.${name}`).sort());
+    strict_1.default.deepEqual(Object.keys(manifest.contributes.configuration.properties).filter(name => !name.startsWith('null-notes.pdf.')).sort(), Object.keys(settings_1.SETTINGS).map(name => `null-notes.editor.${name}`).sort());
 });
 (0, node_test_1.default)('VS Code settings reach the editor under the app\'s names', () => {
     const values = { fontSize: 18, codeIndentChar: 'tab' };
@@ -75,6 +75,16 @@ const manifest = JSON.parse((0, fs_1.readFileSync)(path.join(root, 'package.json
     strict_1.default.deepEqual(manifest.contributes.keybindings, [{ command: 'null-notes.exportPdf', key: 'ctrl+shift+alt+p', when }]);
     for (const menu of ['editor/title', 'commandPalette']) {
         strict_1.default.equal(manifest.contributes.menus[menu].find((m) => m.command === 'null-notes.exportPdf').when, when);
+    }
+});
+(0, node_test_1.default)('the PDF header options are off by default, as in the app', () => {
+    for (const name of ['pageNumber', 'title', 'date']) {
+        strict_1.default.equal(manifest.contributes.configuration.properties[`null-notes.pdf.${name}`].default, false);
+    }
+});
+(0, node_test_1.default)('the PDF header options are off by default, as in the app', () => {
+    for (const name of ['pageNumber', 'title', 'date']) {
+        strict_1.default.equal(manifest.contributes.configuration.properties[`null-notes.pdf.${name}`].default, false);
     }
 });
 //# sourceMappingURL=extension.test.js.map
