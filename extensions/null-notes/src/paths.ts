@@ -80,6 +80,9 @@ export async function readablePath(candidate: string, notePath: string, root: st
 
 /** Where writing `candidate` really leads, if that is the note or inside one of its sidecar folders. */
 export async function writablePath(candidate: string, notePath: string): Promise<string | undefined> {
+    // Windows separators are never in a name we write: on Linux they would make a stray file, and
+    // the same note opened on Windows would read them as a way out.
+    if (candidate.includes('\\') && path.sep === '/') return undefined;
     const folder = path.dirname(notePath);
     const stem = path.parse(notePath).name;
     const target = path.resolve(folder, candidate);
