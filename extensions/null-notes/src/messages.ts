@@ -10,16 +10,25 @@ export type ToHost =
     | { type: 'save' }
     | { type: 'asset-read'; id: number; src: string }
     | { type: 'asset-write'; id: number; mime: string; data: string }
+    | { type: 'note-read'; id: number; path: string }
+    | { type: 'code-check'; id: number; targets: Array<{ target: string; line: number | null }> }
+    | { type: 'open'; kind: 'note' | 'code'; target: string; line: number | null }
+    | { type: 'open-url'; url: string }
     | { type: 'info' | 'error'; text: string };
 
 const MAX_NOTICE = 500;
+const MAX_PATH = 4096;
+const MAX_TARGETS = 500;
+const isId = (id: unknown): id is number => Number.isSafeInteger(id) && (id as number) >= 0;
+const isPath = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_PATH;
+const isLine = (line: unknown): line is number | null => line === null || (Number.isSafeInteger(line) && (line as number) >= 1);
 // Base64 of the largest image the host stores (assets.ts MAX_ASSET_BYTES).
 const MAX_ASSET_BASE64 = Math.ceil((20 * 1024 * 1024) / 3) * 4;
 
 /** A copy of a well-formed message holding only its own fields, or undefined. */
 export function parseMessage(message: unknown): ToHost | undefined {
     if (typeof message !== 'object' || message === null) return undefined;
-    const { type, content, seq, command, text, id, src, mime, data } = message as Record<string, unknown>;
+    const { type, content, seq, command, text, id, src, mime, data, path, targets, kind, target, line, url } = message as Record<string, unknown>;
     switch (type) {
         case 'ready':
         case 'save':
@@ -33,6 +42,21 @@ export function parseMessage(message: unknown): ToHost | undefined {
         case 'asset-write':
             if (!Number.isSafeInteger(id) || (id as number) < 0 || typeof mime !== 'string' || typeof data !== 'string' || data.length > MAX_ASSET_BASE64) return undefined;
             return { type, id: id as number, mime, data };
+        case 'note-read':
+            return isId(id) && isPath(path) ? { type, id, path } : undefined;
+        case 'code-check': {
+            if (!isId(id) || !Array.isArray(targets) || targets.length > MAX_TARGETS) return undefined;
+            const clean: Array<{ target: string; line: number | null }> = [];
+            for (const entry of targets as Array<Record<string, unknown> | null>) {
+                if (typeof entry !== 'object' || entry === null || !isPath(entry.target) || !isLine(entry.line ?? null)) return undefined;
+                clean.push({ target: entry.target, line: (entry.line ?? null) as number | null });
+            }
+            return { type, id, targets: clean };
+        }
+        case 'open':
+            return (kind === 'note' || kind === 'code') && isPath(target) && isLine(line ?? null) ? { type, kind, target, line: (line ?? null) as number | null } : undefined;
+        case 'open-url':
+            return isPath(url) ? { type, url } : undefined;
         case 'history':
             return command === 'undo' || command === 'redo' ? { type, command } : undefined;
         case 'info':

@@ -2,13 +2,18 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.parseMessage = parseMessage;
 const MAX_NOTICE = 500;
+const MAX_PATH = 4096;
+const MAX_TARGETS = 500;
+const isId = (id) => Number.isSafeInteger(id) && id >= 0;
+const isPath = (value) => typeof value === 'string' && value.length <= MAX_PATH;
+const isLine = (line) => line === null || (Number.isSafeInteger(line) && line >= 1);
 // Base64 of the largest image the host stores (assets.ts MAX_ASSET_BYTES).
 const MAX_ASSET_BASE64 = Math.ceil((20 * 1024 * 1024) / 3) * 4;
 /** A copy of a well-formed message holding only its own fields, or undefined. */
 function parseMessage(message) {
     if (typeof message !== 'object' || message === null)
         return undefined;
-    const { type, content, seq, command, text, id, src, mime, data } = message;
+    const { type, content, seq, command, text, id, src, mime, data, path, targets, kind, target, line, url } = message;
     switch (type) {
         case 'ready':
         case 'save':
@@ -25,6 +30,23 @@ function parseMessage(message) {
             if (!Number.isSafeInteger(id) || id < 0 || typeof mime !== 'string' || typeof data !== 'string' || data.length > MAX_ASSET_BASE64)
                 return undefined;
             return { type, id: id, mime, data };
+        case 'note-read':
+            return isId(id) && isPath(path) ? { type, id, path } : undefined;
+        case 'code-check': {
+            if (!isId(id) || !Array.isArray(targets) || targets.length > MAX_TARGETS)
+                return undefined;
+            const clean = [];
+            for (const entry of targets) {
+                if (typeof entry !== 'object' || entry === null || !isPath(entry.target) || !isLine(entry.line ?? null))
+                    return undefined;
+                clean.push({ target: entry.target, line: (entry.line ?? null) });
+            }
+            return { type, id, targets: clean };
+        }
+        case 'open':
+            return (kind === 'note' || kind === 'code') && isPath(target) && isLine(line ?? null) ? { type, kind, target, line: (line ?? null) } : undefined;
+        case 'open-url':
+            return isPath(url) ? { type, url } : undefined;
         case 'history':
             return command === 'undo' || command === 'redo' ? { type, command } : undefined;
         case 'info':

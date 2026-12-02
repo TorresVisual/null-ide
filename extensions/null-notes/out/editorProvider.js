@@ -42,6 +42,7 @@ const documentSync_1 = require("./documentSync");
 const messages_1 = require("./messages");
 const page_1 = require("./page");
 const settings_1 = require("./settings");
+const workspaceNotes_1 = require("./workspaceNotes");
 exports.VIEW_TYPE = 'null-notes.editor';
 const CONFIG = 'null-notes.editor';
 // Above this many characters the file opens as source: the editor does not scale to it.
@@ -78,7 +79,29 @@ class NotesEditorProvider {
             post: message => void webview.postMessage(message),
         });
         const workspaceRoot = () => vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? path.dirname(document.uri.fsPath);
+        const onDisk = document.uri.scheme === 'file';
+        const reply = (id, run) => run.then(value => void webview.postMessage({ type: 'asset', id, ok: true, value }), (error) => void webview.postMessage({ type: 'asset', id, ok: false, error: error instanceof Error ? error.message : String(error) }));
+        const sendNotes = () => {
+            if (onDisk)
+                void (0, workspaceNotes_1.listWorkspace)(workspaceRoot()).then(list => webview.postMessage({ type: 'notes', ...list }), () => undefined);
+        };
+        // Notes appearing or going update the link list; an edit elsewhere refreshes embeds.
+        let listTimer;
+        const watcher = onDisk
+            ? vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(workspaceRoot(), '**/*.{md,base,canvas}'))
+            : undefined;
+        const later = () => {
+            clearTimeout(listTimer);
+            listTimer = setTimeout(sendNotes, 300);
+        };
         const subscriptions = [
+            ...(watcher ? [
+                watcher,
+                watcher.onDidCreate(later),
+                watcher.onDidDelete(later),
+                watcher.onDidChange(uri => void webview.postMessage({ type: 'files', paths: [uri.fsPath] })),
+            ] : []),
+            { dispose: () => clearTimeout(listTimer) },
             vscode.workspace.onDidChangeTextDocument(e => {
                 if (e.document === document)
                     sync.documentChanged();
@@ -110,7 +133,36 @@ class NotesEditorProvider {
                     run.then(value => void webview.postMessage({ type: 'asset', id, ok: true, value }), (error) => void webview.postMessage({ type: 'asset', id, ok: false, error: error instanceof Error ? error.message : String(error) }));
                     return;
                 }
+                if (message.type === 'note-read') {
+                    void reply(message.id, onDisk ? (0, workspaceNotes_1.readNote)(document.uri.fsPath, workspaceRoot(), message.path) : Promise.reject(new Error('Needs a file on disk.')));
+                    return;
+                }
+                if (message.type === 'code-check') {
+                    void reply(message.id, onDisk
+                        ? (0, workspaceNotes_1.codeStatuses)(workspaceRoot(), document.uri.fsPath, message.targets).then(JSON.stringify)
+                        : Promise.reject(new Error('Needs a file on disk.')));
+                    return;
+                }
+                if (message.type === 'open') {
+                    const { kind, line } = message;
+                    if (!onDisk)
+                        return;
+                    void (0, workspaceNotes_1.openablePath)(kind, message.target, document.uri.fsPath, workspaceRoot()).then(real => {
+                        if (!real)
+                            return void vscode.window.showInformationMessage(`Not available: ${message.target}`);
+                        const at = new vscode.Position(Math.max((line ?? 1) - 1, 0), 0);
+                        return vscode.window.showTextDocument(vscode.Uri.file(real), kind === 'code' ? { selection: new vscode.Range(at, at) } : {});
+                    }).then(undefined, (error) => void vscode.window.showErrorMessage(`Null Notes: ${error instanceof Error ? error.message : String(error)}`));
+                    return;
+                }
+                if (message.type === 'open-url') {
+                    // Web and mail links only: a note must not start a file or a command.
+                    if (/^(https?|mailto):/i.test(message.url))
+                        void vscode.env.openExternal(vscode.Uri.parse(message.url));
+                    return;
+                }
                 if (message.type === 'ready') {
+                    sendNotes();
                     sendSetup({
                         type: 'setup',
                         notePath: document.uri.fsPath,

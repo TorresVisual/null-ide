@@ -5,6 +5,7 @@ import type { ToWebview } from '../src/documentSync';
 import { EditBuffer } from '../src/editBuffer';
 import type { ToHost } from '../src/messages';
 import type { SetupMessage } from '../src/settings';
+import type { NoteEntry } from '../src/workspaceNotes';
 
 declare function acquireVsCodeApi(): { postMessage(message: ToHost): void };
 
@@ -15,14 +16,15 @@ const buffer = new EditBuffer(post);
 let setup: Extract<SetupMessage, { type: 'setup' }> | undefined;
 let editor: EmbeddedEditor | undefined;
 
-// ponytail: no links yet; #175 opens them in IDE tabs.
-const noLinks = () => post({ type: 'info', text: 'Opening links is not available in this editor yet.' });
+// The workspace's notes and bases, pushed by the host.
+let notes: NoteEntry[] = [];
+let canvases: string[] = [];
 
 // Image reads and writes are answered by the host, which checks every path.
 type AssetReply = { type: 'asset'; id: number } & ({ ok: true; value: string } | { ok: false; error: string });
 const pending = new Map<number, { resolve(value: string): void; reject(error: Error): void }>();
 let nextId = 0;
-const ask = (message: { type: 'asset-read'; src: string } | { type: 'asset-write'; mime: string; data: string }) =>
+const ask = (message: { type: 'asset-read'; src: string } | { type: 'asset-write'; mime: string; data: string } | { type: 'note-read'; path: string } | { type: 'code-check'; targets: Array<{ target: string; line: number | null }> }) =>
     new Promise<string>((resolve, reject) => {
         const id = nextId++;
         pending.set(id, { resolve, reject });
@@ -38,11 +40,14 @@ const toBase64 = (bytes: number[]) => {
 const host: EditorHost = {
     backend: {
         read_note_asset: ({ relative }) => ask({ type: 'asset-read', src: String(relative) }),
+        open_note: ({ path }) => ask({ type: 'note-read', path: String(path) }),
+        resolve_code_links: async ({ targets }) => JSON.parse(await ask({ type: 'code-check', targets: targets as Array<{ target: string; line: number | null }> })),
+        open_in_editor: async ({ target, line }) => post({ type: 'open', kind: 'code', target: String(target), line: typeof line === 'number' ? line : null }),
         write_note_asset: ({ mime, data }) => ask({ type: 'asset-write', mime: String(mime), data: toBase64(data as number[]) }),
     },
     onChange: content => buffer.typed(content),
-    openNote: noLinks,
-    openUrl: async () => noLinks(),
+    openNote: path => post({ type: 'open', kind: 'note', target: path, line: null }),
+    openUrl: async url => post({ type: 'open-url', url }),
     // Only features the IDE leaves out ask for confirmation.
     confirm: async () => {
         post({ type: 'error', text: 'Not available in this editor.' });
@@ -52,8 +57,14 @@ const host: EditorHost = {
     showError: text => post({ type: 'error', text }),
 };
 
-window.addEventListener('message', ({ data }: MessageEvent<ToWebview | SetupMessage | AssetReply>) => {
-    if (data.type === 'asset') {
+type Listing = { type: 'notes'; notes: NoteEntry[]; canvases: string[] };
+window.addEventListener('message', ({ data }: MessageEvent<ToWebview | SetupMessage | AssetReply | Listing | { type: 'files'; paths: string[] }>) => {
+    if (data.type === 'notes') {
+        ({ notes, canvases } = data);
+        editor?.update({ notes, canvases });
+    } else if (data.type === 'files') {
+        editor?.filesChanged(data.paths);
+    } else if (data.type === 'asset') {
         const waiting = pending.get(data.id);
         pending.delete(data.id);
         if (data.ok) waiting?.resolve(data.value);
@@ -66,7 +77,7 @@ window.addEventListener('message', ({ data }: MessageEvent<ToWebview | SetupMess
     } else if (data.type === 'doc' && setup) {
         buffer.reset(data.seq);
         if (editor) editor.update({ content: data.content });
-        else editor = mountEditor(document.getElementById('editor') as HTMLElement, host, { ...setup, content: data.content });
+        else editor = mountEditor(document.getElementById('editor') as HTMLElement, host, { ...setup, content: data.content, notes, canvases });
     }
 });
 
