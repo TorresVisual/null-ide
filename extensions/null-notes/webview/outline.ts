@@ -25,11 +25,12 @@ export class Outline {
     update(changes: { content?: string; shown?: boolean }) {
         this.content = changes.content ?? this.content;
         this.shown = changes.shown ?? this.shown;
+        // Not on every render: detaching the panel under the pointer would end the hover.
+        if (this.shown !== this.root.contains(this.panel)) this.root.replaceChildren(...(this.shown ? [this.panel] : []));
         this.render(false);
     }
 
     private render(expanded: boolean) {
-        this.root.replaceChildren(...(this.shown ? [this.panel] : []));
         // Frontmatter is not part of the note, and a YAML comment looks like a heading.
         const headings = parseHeadings(splitFrontmatter(this.content).body);
 
