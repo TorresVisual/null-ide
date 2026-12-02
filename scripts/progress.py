@@ -1,8 +1,10 @@
 """Progress dashboard from GitHub Issues (the roadmap). Stdlib + `gh`, no build step.
   python scripts/progress.py [out.html]   write a static snapshot (default progress.html)
+  python scripts/progress.py --close-done  close the epics and milestone of every phase whose work issues are all closed
   python scripts/progress.py --serve       serve http://localhost:8765; the open page updates itself when issues change
 Repo = the current git repo (or $GH_REPO). Milestones are titled "<code> <name>", e.g. "M1 Walking Skeleton".
 Labels read: area:*, priority:p0|p1|p2, type:*, blocked. `Depends on: #1, #2` in a body drives "ready" vs "waiting".
+Closed milestones show as done phases (collapsed, never "current"); milestones sort by the number in their code.
 Issues without a milestone and type:epic issues are not counted (an epic is just its milestone)."""
 import argparse, hashlib, html, json, re, subprocess
 from datetime import datetime, timezone
@@ -15,16 +17,42 @@ def gh(*a):
 DEP = re.compile(r"depends on[:*\s]*([^\n]*)", re.I)
 
 
+def ms_closed(api):
+    return {m["title"] for m in api if m["state"] == "closed"}
+
+
+def done_phases(issues):
+    """{milestone: [open epic numbers]} for open milestones whose work issues are all closed."""
+    g = {}
+    for i in issues:
+        if i["ms"] and not i["msc"]:
+            g.setdefault(i["ms"], []).append(i)
+    return {m: [i["n"] for i in v if "type:epic" in i["labels"] and i["open"]] for m, v in g.items()
+            if any("type:epic" not in i["labels"] for i in v)
+            and all(not i["open"] for i in v if "type:epic" not in i["labels"])}
+
+
+def close_done():
+    d = fetch()
+    nums = {m["title"]: m["number"] for m in gh("api", "repos/{owner}/{repo}/milestones?per_page=100")}
+    for m, epics in done_phases(d["issues"]).items():
+        for n in epics:
+            subprocess.check_call(["gh", "issue", "close", str(n), "-r", "completed", "-c", f"All issues in milestone {m} are closed."])
+        subprocess.check_call(["gh", "api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/milestones/{nums[m]}", "-f", "state=closed"])
+        print(f"closed {m} (epics: {epics})")
+
+
 def fetch():
     repo = gh("repo", "view", "--json", "name,url")
     raw = gh("issue", "list", "--state", "all", "-L", "1000", "--json",
              "number,title,state,milestone,labels,url,body,closedAt")
+    closed_ms = ms_closed(gh("api", "repos/{owner}/{repo}/milestones?state=all&per_page=100"))
     issues = []
     for i in raw:
         ms, dep = i["milestone"] or {}, DEP.search(i["body"] or "")
         issues.append({
             "n": i["number"], "t": i["title"], "open": i["state"] == "OPEN", "url": i["url"],
-            "ms": ms.get("title"), "msd": ms.get("description") or "",
+            "ms": ms.get("title"), "msc": ms.get("title") in closed_ms, "msd": ms.get("description") or "",
             "labels": [l["name"] for l in i["labels"]],
             "closed": i["closedAt"] if i["state"] == "CLOSED" else None,
             "deps": sorted({int(n) for n in re.findall(r"#(\d+)", dep.group(1)) if int(n) != i["number"]}) if dep else [],
@@ -128,6 +156,7 @@ const I={closed:'<circle cx="8" cy="8" r="6.5" fill="currentColor"/><path d="M5 
  blocked:'<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 11.5l7-7" stroke="currentColor" stroke-width="1.5"/>'};
 const ico=s=>{const e=h("span",{class:"ico"});e.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true">'+I[s]+"</svg>";return e};  // static trusted markup only
 const lab=(i,p)=>(i.labels.find(l=>l.startsWith(p))||"").slice(p.length);
+const code=t=>+(t.match(/\d+/)||[1e9])[0];
 const rank=p=>({p0:0,p1:1,p2:2})[p]??3,num=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 const ago=t=>{const m=(Date.now()-new Date(t))/6e4;return m<1?"just now":m<60?(m|0)+"m ago":m<1440?(m/60|0)+"h ago":(m/1440|0)+"d ago"};
 const track=(d,n,tip)=>h("div",{class:"track",role:"progressbar","aria-valuemin":0,"aria-valuemax":n,"aria-valuenow":d,"data-tip":tip,tabindex:0},h("i",{style:`width:${n?100*d/n:0}%`}));
@@ -137,9 +166,9 @@ function model(){
   for(const i of iss){i.pri=lab(i,"priority:");i.area=lab(i,"area:");i.waits=i.deps.filter(d=>by.get(d)?.open);
     i.state=!i.open?"closed":i.labels.includes("blocked")?"blocked":i.waits.length?"waiting":"ready"}
   const g=new Map;for(const i of iss){if(!g.has(i.ms))g.set(i.ms,{t:i.ms,desc:i.msd,items:[]});g.get(i.ms).items.push(i)}
-  const ms=[...g.values()].sort((a,b)=>num(a.t,b.t));
-  for(const m of ms){m.done=m.items.filter(i=>!i.open).length;m.total=m.items.length}
-  const cur=ms.find(m=>m.done<m.total);if(cur)cur.cur=true;
+  const ms=[...g.values()].sort((a,b)=>code(a.t)-code(b.t)||num(a.t,b.t));  // P0..P3 then M6..M9: order by the number, not the letter
+  for(const m of ms){m.closed=m.items.some(i=>i.msc);m.done=m.items.filter(i=>!i.open).length;m.total=m.items.length}
+  const cur=ms.find(m=>!m.closed&&m.done<m.total);if(cur)cur.cur=true;
   return{iss,ms,cur};
 }
 const cmp=(a,b)=>(!a.open-!b.open)||rank(a.pri)-rank(b.pri)||a.n-b.n;
@@ -189,7 +218,7 @@ function list(){
   const L=$("#list");L.replaceChildren();tg.textContent=M.ms.some(m=>!isOpen(m))?"Expand all":"Collapse all";
   for(const m of M.ms){
     const items=m.items.filter(match).sort(cmp);if(act()&&!items.length)continue;
-    const open=!!act()||isOpen(m),[code,...nm]=m.t.split(" "),done=m.done===m.total;
+    const open=!!act()||isOpen(m),[code,...nm]=m.t.split(" "),done=m.closed||m.done===m.total;
     L.append(h("div",{class:"card ms"},
       h("button",{class:"mh","aria-expanded":open,onclick:()=>{if(act())return;U[m.t]=!open;S.ms=JSON.stringify(U);list()}},
         h("span",{class:"caret"},"▸"),h("span",{class:"code"},code),
@@ -286,7 +315,22 @@ def serve(port):
     srv.serve_forever()
 
 
+def selftest():
+    api = [{"title": "P0 Prove", "state": "closed"}, {"title": "M6 Next", "state": "open"}]
+    assert ms_closed(api) == {"P0 Prove"}, ms_closed(api)
+    assert ms_closed([]) == set()
+    I = lambda n, ms, open_, epic=False: {"n": n, "ms": ms, "open": open_, "msc": False, "labels": ["type:epic"] if epic else []}
+    iss = [I(1, "A", False), I(2, "A", True, True), I(3, "B", False), I(4, "B", True), I(5, "C", True, True), I(6, None, True)]
+    assert done_phases(iss) == {"A": [2]}, done_phases(iss)  # B has open work, C has no work issues
+    assert done_phases([I(1, "A", False), I(2, "A", False, True)]) == {"A": []}  # epic already closed: still close the milestone
+    print("selftest ok")
+
+
 if __name__ == "__main__":
+    if "--selftest" in __import__("sys").argv:
+        raise SystemExit(selftest())
+    if "--close-done" in __import__("sys").argv:
+        raise SystemExit(close_done())
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?", default="progress.html")
     ap.add_argument("--serve", action="store_true")
