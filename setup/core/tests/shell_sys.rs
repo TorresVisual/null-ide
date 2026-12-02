@@ -55,7 +55,12 @@ fn network_service_rights(path: &Path) -> String {
          ForEach-Object {{ \"$($_.AccessControlType): $($_.FileSystemRights)\" }}",
         quote(path)
     );
-    let o = std::process::Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", &script]).output().unwrap();
+    // The CI step's pwsh 7 leaves a PSModulePath that Windows PowerShell 5.1 cannot load Get-Acl from.
+    let o = std::process::Command::new("powershell.exe")
+        .env_remove("PSModulePath")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .output()
+        .unwrap();
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     String::from_utf8_lossy(&o.stdout).trim().to_string()
 }
