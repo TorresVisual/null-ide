@@ -56,7 +56,8 @@ function parseMessage(message) {
         case 'open':
             return (kind === 'note' || kind === 'code') && isPath(target) && isLine(line ?? null) ? { type, kind, target, line: (line ?? null) } : undefined;
         case 'open-url':
-            return isPath(url) ? { type, url } : undefined;
+            // Web and mail links only: a note must not start a file, a script or a command.
+            return isPath(url) && /^(https?|mailto):/i.test(url) ? { type, url } : undefined;
         case 'export-page':
             return typeof css === 'string' && typeof body === 'string' && css.length + body.length <= MAX_EXPORT_CHARS ? { type, css, body } : undefined;
         case 'history':

@@ -86,4 +86,13 @@ const pdf_1 = require("./pdf");
         await fs_1.promises.rm(dir, { recursive: true, force: true });
     }
 });
+// #183: the webview's markup comes from a note, so the host does not trust it to be clean.
+(0, node_test_1.default)('markup from the note cannot redirect, rebase or submit the printed page', () => {
+    const html = (0, pdf_1.printDocument)('', '<META http-equiv="refresh" content="0;url=file:///C:/secret.txt"><base href="file:///C:/"><p>hi</p>', 'T');
+    strict_1.default.ok(!/<(meta|base)\b/i.test(html.slice(html.indexOf('</head>'))), html);
+    strict_1.default.match(html, /<p>hi<\/p>/);
+    const policy = /Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1] ?? '';
+    strict_1.default.match(policy, /base-uri 'none'/);
+    strict_1.default.match(policy, /form-action 'none'/);
+});
 //# sourceMappingURL=pdf.test.js.map

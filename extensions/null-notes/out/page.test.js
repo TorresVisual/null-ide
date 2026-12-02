@@ -38,4 +38,10 @@ const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.e
     // sandbox refuses forms. `enableCommandUris` stays unset, which is off.
     strict_1.default.deepEqual((0, page_1.webviewOptions)('lib'), { enableScripts: true, enableForms: false, localResourceRoots: ['lib'] });
 });
+// #183: the one place a string is put into a script is the diagram font path.
+(0, node_test_1.default)('a font path cannot close the script it is written into', () => {
+    const hostile = (0, page_1.pageHtml)('https://webview.test', file => (file === 'excalidraw-fonts' ? 'x</script><script>alert(1)</script>' : file), 'N0NCE');
+    strict_1.default.equal(hostile.match(/<script/g)?.length, 2);
+    strict_1.default.ok(!hostile.includes('</script><script>alert'));
+});
 //# sourceMappingURL=page.test.js.map

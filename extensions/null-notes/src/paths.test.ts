@@ -181,3 +181,19 @@ test('a note on a drive that is gone reaches nothing', { ...onWindows, timeout: 
     assert.equal(await writablePath('Note.assets/a.png', note), undefined);
     assert.equal(await readablePath('a.png', note, `${letter}:\\gone`), undefined);
 });
+
+// #183: hostile names a note could hand to the bridge, none of which may reach a file.
+test('traversal tricks reach neither a read nor a write outside what is allowed', async t => {
+    const { at, root, note } = fixture(t);
+    const outside = at('outside/secret.txt');
+    for (const candidate of [
+        '../../outside/secret.txt', '..\\..\\outside\\secret.txt', 'Note.assets/../../../outside/secret.txt',
+        'Note.assets/..\\..\\..\\outside\\secret.txt', '%2e%2e/%2e%2e/outside/secret.txt', `file:///${outside.replace(/\\/g, '/')}`,
+        outside, 'Note.assets/a.png\0../../../outside/secret.txt', '\\\\localhost\\c$\\Windows\\win.ini', '//localhost/c$/x', '',
+    ]) {
+        const read = await readablePath(candidate, note, root);
+        assert.ok(read === undefined || read.startsWith(root), `read ${JSON.stringify(candidate)} -> ${read}`);
+        assert.notEqual(read, outside);
+        assert.equal(await writablePath(candidate, note), undefined, `write ${JSON.stringify(candidate)}`);
+    }
+});

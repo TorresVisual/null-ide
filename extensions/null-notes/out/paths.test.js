@@ -195,4 +195,19 @@ const onWindows = { skip: process.platform !== 'win32' };
     strict_1.default.equal(await (0, paths_1.writablePath)('Note.assets/a.png', note), undefined);
     strict_1.default.equal(await (0, paths_1.readablePath)('a.png', note, `${letter}:\\gone`), undefined);
 });
+// #183: hostile names a note could hand to the bridge, none of which may reach a file.
+(0, node_test_1.default)('traversal tricks reach neither a read nor a write outside what is allowed', async (t) => {
+    const { at, root, note } = fixture(t);
+    const outside = at('outside/secret.txt');
+    for (const candidate of [
+        '../../outside/secret.txt', '..\\..\\outside\\secret.txt', 'Note.assets/../../../outside/secret.txt',
+        'Note.assets/..\\..\\..\\outside\\secret.txt', '%2e%2e/%2e%2e/outside/secret.txt', `file:///${outside.replace(/\\/g, '/')}`,
+        outside, 'Note.assets/a.png\0../../../outside/secret.txt', '\\\\localhost\\c$\\Windows\\win.ini', '//localhost/c$/x', '',
+    ]) {
+        const read = await (0, paths_1.readablePath)(candidate, note, root);
+        strict_1.default.ok(read === undefined || read.startsWith(root), `read ${JSON.stringify(candidate)} -> ${read}`);
+        strict_1.default.notEqual(read, outside);
+        strict_1.default.equal(await (0, paths_1.writablePath)(candidate, note), undefined, `write ${JSON.stringify(candidate)}`);
+    }
+});
 //# sourceMappingURL=paths.test.js.map

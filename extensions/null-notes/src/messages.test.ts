@@ -94,3 +94,15 @@ test('an exported page needs styles and markup and nothing else comes through', 
     assert.deepEqual(parseMessage({ type: 'export-page', css: 'a{}', body: '<p>', extra: 1 }), { type: 'export-page', css: 'a{}', body: '<p>' });
     assert.equal(parseMessage({ type: 'export-page', css: 'a{}' }), undefined);
 });
+
+// #183: a note must not start a file, a script or a command through a link.
+test('only web and mail links come through, whatever the case or padding', () => {
+    for (const url of ['https://example.com/a?b=1', 'HTTP://example.com', 'mailto:a@b.c']) {
+        assert.deepEqual(parseMessage({ type: 'open-url', url }), { type: 'open-url', url });
+    }
+    for (const url of [
+        'javascript:alert(1)', 'file:///C:/Windows/System32/calc.exe', 'command:workbench.action.terminal.new',
+        'vscode://file/C:/x', 'data:text/html,<script>', '\\\\server\\share\\a.exe', 'C:\\Windows\\calc.exe',
+        ' https://example.com', '\nhttps://example.com', '\u0001javascript:x', '/etc/passwd', 'ftp://x',
+    ]) assert.equal(parseMessage({ type: 'open-url', url }), undefined, JSON.stringify(url));
+});

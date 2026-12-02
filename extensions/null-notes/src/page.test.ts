@@ -38,3 +38,10 @@ test('the webview may load only lib/, and may not submit forms or run command li
     // sandbox refuses forms. `enableCommandUris` stays unset, which is off.
     assert.deepEqual(webviewOptions('lib'), { enableScripts: true, enableForms: false, localResourceRoots: ['lib'] });
 });
+
+// #183: the one place a string is put into a script is the diagram font path.
+test('a font path cannot close the script it is written into', () => {
+    const hostile = pageHtml('https://webview.test', file => (file === 'excalidraw-fonts' ? 'x</script><script>alert(1)</script>' : file), 'N0NCE');
+    assert.equal(hostile.match(/<script/g)?.length, 2);
+    assert.ok(!hostile.includes('</script><script>alert'));
+});

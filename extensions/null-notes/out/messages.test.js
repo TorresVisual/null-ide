@@ -90,4 +90,16 @@ const messages_1 = require("./messages");
     strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'export-page', css: 'a{}', body: '<p>', extra: 1 }), { type: 'export-page', css: 'a{}', body: '<p>' });
     strict_1.default.equal((0, messages_1.parseMessage)({ type: 'export-page', css: 'a{}' }), undefined);
 });
+// #183: a note must not start a file, a script or a command through a link.
+(0, node_test_1.default)('only web and mail links come through, whatever the case or padding', () => {
+    for (const url of ['https://example.com/a?b=1', 'HTTP://example.com', 'mailto:a@b.c']) {
+        strict_1.default.deepEqual((0, messages_1.parseMessage)({ type: 'open-url', url }), { type: 'open-url', url });
+    }
+    for (const url of [
+        'javascript:alert(1)', 'file:///C:/Windows/System32/calc.exe', 'command:workbench.action.terminal.new',
+        'vscode://file/C:/x', 'data:text/html,<script>', '\\\\server\\share\\a.exe', 'C:\\Windows\\calc.exe',
+        ' https://example.com', '\nhttps://example.com', '\u0001javascript:x', '/etc/passwd', 'ftp://x',
+    ])
+        strict_1.default.equal((0, messages_1.parseMessage)({ type: 'open-url', url }), undefined, JSON.stringify(url));
+});
 //# sourceMappingURL=messages.test.js.map

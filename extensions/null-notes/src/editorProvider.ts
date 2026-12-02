@@ -193,8 +193,8 @@ export class NotesEditorProvider implements vscode.CustomTextEditorProvider {
                     return;
                 }
                 if (message.type === 'open-url') {
-                    // Web and mail links only: a note must not start a file or a command.
-                    if (/^(https?|mailto):/i.test(message.url)) void vscode.env.openExternal(vscode.Uri.parse(message.url));
+                    // `parseMessage` let through web and mail links only.
+                    void vscode.env.openExternal(vscode.Uri.parse(message.url));
                     return;
                 }
                 if (message.type === 'export-page') {

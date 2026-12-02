@@ -39,8 +39,10 @@ export function findBrowser(
 
 /** The page the browser prints. The CSP is ours: the webview sends only styles and markup. */
 export function printDocument(css: string, body: string, title: string): string {
-    const csp = `default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:`;
+    const csp = `default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:`;
     const safeTitle = title.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    // A policy cannot stop a meta refresh or a base from moving the page, so those tags become text.
+    body = body.replace(/<(meta|base)\b/gi, '&lt;$1');
     return `<!doctype html>
 <html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><title>${safeTitle}</title>
 <style>${css.replace(/<\/style/gi, '<\\/style')}</style></head><body>${body}</body></html>`;

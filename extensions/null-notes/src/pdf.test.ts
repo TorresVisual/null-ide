@@ -52,3 +52,13 @@ test('printing succeeds only when a non-empty PDF appears, whatever the exit cod
         await fs.rm(dir, { recursive: true, force: true });
     }
 });
+
+// #183: the webview's markup comes from a note, so the host does not trust it to be clean.
+test('markup from the note cannot redirect, rebase or submit the printed page', () => {
+    const html = printDocument('', '<META http-equiv="refresh" content="0;url=file:///C:/secret.txt"><base href="file:///C:/"><p>hi</p>', 'T');
+    assert.ok(!/<(meta|base)\b/i.test(html.slice(html.indexOf('</head>'))), html);
+    assert.match(html, /<p>hi<\/p>/);
+    const policy = /Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1] ?? '';
+    assert.match(policy, /base-uri 'none'/);
+    assert.match(policy, /form-action 'none'/);
+});
