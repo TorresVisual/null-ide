@@ -189,3 +189,42 @@ test('a failing step reports itself and does not block the ones after it', async
 
     assert.deepEqual(state.saved, ['a']);
 });
+
+const NOTE = '---\r\ntags: [a]\r\n---\r\n\r\n# Title\r\n\r\nBody\r\n';
+
+test('opening a note writes nothing, even when the editor reports its text back', async () => {
+    const { state, sync } = await opened(NOTE);
+
+    await sync.receive({ type: 'edit', content: NOTE.replace(/\r\n/g, '\n'), seq: 0 });
+
+    assert.deepEqual(state.replaced, []);
+    assert.equal(state.text, NOTE);
+});
+
+test('an edit keeps the frontmatter, CRLF and the final newline', async () => {
+    const { state, sync } = await opened(NOTE);
+
+    await sync.receive({ type: 'edit', content: '---\ntags: [a]\n---\n\n# Title\n\nBody text\n', seq: 0 });
+
+    assert.equal(state.text, '---\r\ntags: [a]\r\n---\r\n\r\n# Title\r\n\r\nBody text\r\n');
+    assert.deepEqual(state.replaced, [' text']);
+});
+
+test('an edit keeps a missing final newline missing', async () => {
+    const { state, sync } = await opened('# Title\n\nBody');
+
+    await sync.receive({ type: 'edit', content: '# Title\n\nBody!', seq: 0 });
+
+    assert.equal(state.text, '# Title\n\nBody!');
+});
+
+test('an outside change shows up, and the next edit builds on it', async () => {
+    const { state, sync } = await opened('a\n\nb\n');
+    await sync.receive({ type: 'edit', content: 'a1\n\nb\n', seq: 0 });
+    state.external('a1\n\nb outside\n');
+
+    assert.deepEqual(state.posted.at(-1), { type: 'doc', content: 'a1\n\nb outside\n', seq: 1 });
+    await sync.receive({ type: 'edit', content: 'a12\n\nb outside\n', seq: 1 });
+
+    assert.equal(state.text, 'a12\n\nb outside\n');
+});

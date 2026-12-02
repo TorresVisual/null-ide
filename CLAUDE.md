@@ -51,7 +51,7 @@ Conventions for every extension with a `src/`:
 - `npm test` runs an explicit list of `out/**/*.test.js` files in `package.json`'s `test` script; a new test file is silently skipped until added there.
 - A new extension must be added to the compile and copy lists of both `build.yml` jobs, unless listed under `unshipped` in `setup/builtins.config.json` (`node --test scripts/gen-builtins.test.mjs` fails otherwise).
 - A machine-local extension (one that must run on the UI side during remote development) declares `extensionKind: ["ui"]`.
-- `extensions/null-notes/app/` is a git submodule: never edit it here; run `git submodule update --init` after cloning. Saving in that editor re-serialises the whole file (#170): use only disposable files.
+- `extensions/null-notes/app/` is a git submodule: never edit it here; run `git submodule update --init` after cloning. Saving rewrites only edited blocks (#170, #173).
 - The `.blend` icon in null-icons is the unmodified official logo, a trademark: do not recolour or edit it.
 
 ## Scope Constraints

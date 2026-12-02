@@ -155,4 +155,30 @@ async function opened(initial) {
     await sync.receive({ type: 'save' });
     strict_1.default.deepEqual(state.saved, ['a']);
 });
+const NOTE = '---\r\ntags: [a]\r\n---\r\n\r\n# Title\r\n\r\nBody\r\n';
+(0, node_test_1.default)('opening a note writes nothing, even when the editor reports its text back', async () => {
+    const { state, sync } = await opened(NOTE);
+    await sync.receive({ type: 'edit', content: NOTE.replace(/\r\n/g, '\n'), seq: 0 });
+    strict_1.default.deepEqual(state.replaced, []);
+    strict_1.default.equal(state.text, NOTE);
+});
+(0, node_test_1.default)('an edit keeps the frontmatter, CRLF and the final newline', async () => {
+    const { state, sync } = await opened(NOTE);
+    await sync.receive({ type: 'edit', content: '---\ntags: [a]\n---\n\n# Title\n\nBody text\n', seq: 0 });
+    strict_1.default.equal(state.text, '---\r\ntags: [a]\r\n---\r\n\r\n# Title\r\n\r\nBody text\r\n');
+    strict_1.default.deepEqual(state.replaced, [' text']);
+});
+(0, node_test_1.default)('an edit keeps a missing final newline missing', async () => {
+    const { state, sync } = await opened('# Title\n\nBody');
+    await sync.receive({ type: 'edit', content: '# Title\n\nBody!', seq: 0 });
+    strict_1.default.equal(state.text, '# Title\n\nBody!');
+});
+(0, node_test_1.default)('an outside change shows up, and the next edit builds on it', async () => {
+    const { state, sync } = await opened('a\n\nb\n');
+    await sync.receive({ type: 'edit', content: 'a1\n\nb\n', seq: 0 });
+    state.external('a1\n\nb outside\n');
+    strict_1.default.deepEqual(state.posted.at(-1), { type: 'doc', content: 'a1\n\nb outside\n', seq: 1 });
+    await sync.receive({ type: 'edit', content: 'a12\n\nb outside\n', seq: 1 });
+    strict_1.default.equal(state.text, 'a12\n\nb outside\n');
+});
 //# sourceMappingURL=documentSync.test.js.map
