@@ -3,6 +3,8 @@
 import { mountEditor, type EditorHost, type EmbeddedEditor } from '../app/src/embed';
 import type { ToWebview } from '../src/documentSync';
 import { EditBuffer } from '../src/editBuffer';
+import './readonly.css';
+import { sidecarBackend } from '../src/sidecarBackend';
 import type { ToHost } from '../src/messages';
 import type { SetupMessage } from '../src/settings';
 import type { NoteEntry } from '../src/workspaceNotes';
@@ -39,6 +41,7 @@ const toBase64 = (bytes: number[]) => {
 
 const host: EditorHost = {
     backend: {
+        ...sidecarBackend(ask),
         read_note_asset: ({ relative }) => ask({ type: 'asset-read', src: String(relative) }),
         ensure_diagrams_dir: () => ask({ type: 'diagram-dir' }),
         read_diagram: ({ path }) => ask({ type: 'diagram-read', path: String(path) }),

@@ -1,0 +1,4 @@
+/* Ink drawings and PDF pages are display only here: no click opens the drawing editor. */
+.ink-preview,
+.pdf-page-block { pointer-events: none; }
+.ink-preview-edit { display: none; }
