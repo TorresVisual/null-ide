@@ -57,11 +57,15 @@ jobs:
           if (-not $tag) { $tag = (Get-Content ide-overlay/VSCODIUM_TAG -Raw).Trim() }
           "tag=$tag" | Out-File -Append $env:GITHUB_OUTPUT
 
+      # Advisory only: the runner's shared IP can hit GitHub's anonymous rate limit, which must not fail the build.
       - name: Warn if a newer VSCodium release is available
         shell: pwsh
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $current = '${{ steps.tag.outputs.tag }}'
-          $latest  = (Invoke-RestMethod 'https://api.github.com/repos/VSCodium/vscodium/releases/latest').tag_name
+          $latest  = (Invoke-RestMethod 'https://api.github.com/repos/VSCodium/vscodium/releases/latest' -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }).tag_name
           Write-Host "Building against: $current   Latest upstream: $latest"
           if ($current -ne $latest) {
             Write-Host "::warning::Building against VSCodium $current but $latest is available. Update VSCODIUM_TAG to get the latest."
