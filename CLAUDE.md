@@ -44,7 +44,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 
 ## Built-in Extensions
 
-Seventeen ship: `null-theme`, `null-icons`, `null-tools`, `null-markdown`, `null-cpp`, `null-actions`, `null-accounts`, `null-format`, `null-music`, `null-activity`, `null-startup`, `null-env`, `null-sync`, `null-devcontainer`, `null-unreal`, `null-database`, `null-blender`. `null-notes` is not shipped yet.
+Eighteen ship: `null-theme`, `null-icons`, `null-tools`, `null-markdown`, `null-notes` (an optional editor, not the default), `null-cpp`, `null-actions`, `null-accounts`, `null-format`, `null-music`, `null-activity`, `null-startup`, `null-env`, `null-sync`, `null-devcontainer`, `null-unreal`, `null-database`, `null-blender`.
 
 Conventions for every extension with a `src/`:
 - `out/` is tracked in git. After editing `src/`, run `npm run compile` in that extension and commit the refreshed `out/` (repo uses `chore: refresh <ext> compiled output` commits). Never hand-edit `out/`.

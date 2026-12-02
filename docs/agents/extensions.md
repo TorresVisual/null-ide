@@ -42,7 +42,7 @@ SQLite viewer and SQL query runner on `node:sqlite` (no native addon). A new ext
 `.blend` files (#197): a read-only editor shows the stored thumbnail and **Open in Blender**. `extensionKind: ["ui"]`. Details: [`extensions/null-blender/CLAUDE.md`](../../extensions/null-blender/CLAUDE.md).
 
 ### null-notes (`extensions/null-notes/`)
-The editor that will replace `null-markdown` (#158); not shipped yet and not one of the seventeen. Details: [`extensions/null-notes/CLAUDE.md`](../../extensions/null-notes/CLAUDE.md).
+The optional Markdown editor (#158, shipped by #184: Reopen With, `priority: option`); only its built `out/` and `lib/` ship, about 25 MB. Details: [`extensions/null-notes/CLAUDE.md`](../../extensions/null-notes/CLAUDE.md).
 
 ### null-tools (`extensions/null-tools/`)
 TypeScript, activated on `onStartupFinished`. Project dashboard, GitHub Issues panel, GitHub pull requests review, GitHub Actions, commit message generation/validation, in-app updater, Discord Rich Presence, Null: Setup, crash recovery, first-run choices, the Null Workspace Features hub and the commit graph. Depends on null-accounts (`extensionDependencies`); webview code in `src/webview/` compiles through separate `tsconfig.webview-*.json` projects into `lib/`. Details: [`extensions/null-tools/CLAUDE.md`](../../extensions/null-tools/CLAUDE.md).

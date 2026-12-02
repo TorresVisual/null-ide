@@ -38,6 +38,9 @@ for name in code-spell-checker open-remote-wsl open-remote-ssh; do
   [ -f "$app/resources/app/extensions/$name/package.json" ] || missing+=("$name")
 done
 [ "${#missing[@]}" -eq 0 ] || fail "missing built-in extensions: ${missing[*]}"
+notes="$app/resources/app/extensions/null-notes"
+[ -f "$notes/out/extension.js" ] && [ -f "$notes/lib/webview.js" ] || fail "null-notes lacks its built output"
+[ ! -e "$notes/app" ] && [ ! -e "$notes/node_modules" ] || fail "null-notes ships app/ or node_modules"
 
 step "CLI"
 "$app/bin/null" --version || fail "null --version failed"

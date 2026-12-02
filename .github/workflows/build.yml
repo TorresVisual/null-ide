@@ -90,8 +90,9 @@ jobs:
       - name: Check built-in extension wiring
         run: node --test ide-overlay/scripts/gen-builtins.test.mjs
 
-      # Built and tested but not copied into the product until #184. Runs early so a broken
-      # editor pin fails the job before the long build.
+      # Runs early so a broken editor pin fails the job before the long build. Then keeps only
+      # the built output (it has no runtime dependencies), so the copy below ships neither
+      # app/ (~700 MB with its dev dependencies) nor the sources.
       - name: Build and test null-notes
         shell: bash
         working-directory: ide-overlay/extensions/null-notes
@@ -100,6 +101,9 @@ jobs:
           npm ci --ignore-scripts --prefix app
           npm run compile
           npm test
+          for f in * .[!.]*; do
+            case "$f" in package.json|out|lib) ;; *) rm -rf "$f" ;; esac
+          done
 
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -294,6 +298,7 @@ jobs:
           Copy-Item -Recurse -Force ide-overlay/extensions/null-tools      vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-icons      vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-markdown   vscode-src/extensions/
+          Copy-Item -Recurse -Force ide-overlay/extensions/null-notes      vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-cpp        vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-actions    vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-accounts   vscode-src/extensions/
@@ -532,7 +537,7 @@ jobs:
           $tag = '${{ steps.tag.outputs.tag }}'
           $stage = 'reh-stage/extensions'
           New-Item -ItemType Directory $stage -Force | Out-Null
-          foreach ($e in 'null-env', 'null-cpp', 'null-format', 'null-actions', 'null-markdown', 'code-spell-checker') {
+          foreach ($e in 'null-env', 'null-cpp', 'null-format', 'null-actions', 'null-markdown', 'null-notes', 'code-spell-checker') {
             Copy-Item -Recurse -Force "vscode-src/extensions/$e" $stage
           }
           foreach ($arch in 'x64', 'arm64') {
@@ -911,7 +916,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: vscode-src/package-lock.json
 
-      # Same step as the Windows job: built and tested, not copied into the product until #184.
+      # Same step as the Windows job: built, tested, then reduced to its built output.
       - name: Build and test null-notes
         shell: bash
         working-directory: ide-overlay/extensions/null-notes
@@ -920,6 +925,9 @@ jobs:
           npm ci --ignore-scripts --prefix app
           npm run compile
           npm test
+          for f in * .[!.]*; do
+            case "$f" in package.json|out|lib) ;; *) rm -rf "$f" ;; esac
+          done
 
       - name: Restore VS Code node_modules cache
         id: vscode-node-modules-cache
@@ -994,7 +1002,7 @@ jobs:
       - name: Copy built-in extensions
         shell: bash
         run: |
-          for ext in null-theme null-tools null-icons null-markdown null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal null-database null-blender; do
+          for ext in null-theme null-tools null-icons null-markdown null-notes null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal null-database null-blender; do
             cp -r "ide-overlay/extensions/$ext" vscode-src/extensions/
           done
           # CLAUDE.md files are agent notes, not extension content

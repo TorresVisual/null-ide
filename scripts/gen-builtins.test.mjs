@@ -9,7 +9,8 @@ test('build.yml compiles and copies every extension in both jobs', () => {
   const ids = readdirSync(new URL('../extensions/', import.meta.url))
     .filter((id) => existsSync(new URL(`../extensions/${id}/package.json`, import.meta.url)))
     .filter((id) => !unshipped.includes(id));
-  const compiled = ids.filter((id) => JSON.parse(read(`extensions/${id}/package.json`)).scripts?.compile);
+  // null-notes has its own build, test and prune step (checked below), not the generic compile list.
+  const compiled = ids.filter((id) => id !== 'null-notes' && JSON.parse(read(`extensions/${id}/package.json`)).scripts?.compile);
   const yml = read('.github/workflows/build.yml');
   const all = (re) => [...yml.matchAll(re)].map((m) => m[1]);
   // The Linux job's two `for ext in` loops: compile first, then copy.
@@ -26,8 +27,7 @@ test('build.yml compiles and copies every extension in both jobs', () => {
 
 const repoFile = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-// Not shipped until #184, so only this keeps a broken pin or bridge from going unnoticed.
-test('both jobs and build-local fetch the notes editor and build and test it', () => {
+test('both jobs and build-local fetch the notes editor, build and test it, and ship only its output', () => {
   const jobs = repoFile('.github/workflows/build.yml').split(/^  build-linux:/m);
   assert.equal(jobs.length, 2);
   for (const [i, job] of jobs.entries()) {
@@ -37,7 +37,7 @@ test('both jobs and build-local fetch the notes editor and build and test it', (
     assert.ok(step, `${name} job has no null-notes step`);
     // pwsh reports only the last command's exit code; bash stops at the first failure.
     assert.match(step, /shell: bash/, name);
-    assert.match(step, /npm run compile[\s\S]*npm test/, name);
+    assert.match(step, /npm run compile[\s\S]*npm test[\s\S]*package\.json\|out\|lib\) ;; \*\) rm -rf/, name);
     assert.ok(job.indexOf(step) < job.indexOf('- name: Apply VSCodium file removals'), `${name} builds it too late`);
   }
   const local = repoFile('scripts/build-local.ps1');

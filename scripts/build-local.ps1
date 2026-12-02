@@ -292,7 +292,7 @@ if (-not $nodeVersion.StartsWith($nvmrc)) {
 }
 
 # ============================================================
-# NULL NOTES (built and tested, not copied into the product: #184)
+# NULL NOTES (built and tested here; only its built output is copied below)
 # ============================================================
 
 Write-Step "Building and testing null-notes"
@@ -381,6 +381,12 @@ foreach ($ext in @("null-tools", "null-cpp", "null-actions", "null-accounts", "n
 Write-Step "Copying built-in extensions"
 foreach ($ext in @("null-theme", "null-tools", "null-icons", "null-markdown", "null-cpp", "null-actions", "null-accounts", "null-format", "null-music", "null-activity", "null-startup", "null-env", "null-sync", "null-devcontainer", "null-unreal", "null-database", "null-blender")) {
     Copy-Item -Recurse -Force (Join-Path $RepoRoot "extensions/$ext") (Join-Path $VscodeSrc "extensions/")
+}
+# null-notes ships only its built output (CI deletes the rest in place; this is your working tree)
+$notesOut = Join-Path $VscodeSrc "extensions/null-notes"
+New-Item -ItemType Directory -Force $notesOut | Out-Null
+foreach ($part in "package.json", "out", "lib") {
+    Copy-Item -Recurse -Force (Join-Path $RepoRoot "extensions/null-notes/$part") $notesOut
 }
 # CLAUDE.md files are agent notes, not extension content
 Get-ChildItem (Join-Path $VscodeSrc "extensions/null-*/CLAUDE.md") | Remove-Item -Force
