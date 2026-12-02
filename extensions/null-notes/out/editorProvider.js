@@ -38,6 +38,7 @@ const crypto_1 = require("crypto");
 const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
 const assets_1 = require("./assets");
+const diagrams_1 = require("./diagrams");
 const documentSync_1 = require("./documentSync");
 const messages_1 = require("./messages");
 const page_1 = require("./page");
@@ -131,6 +132,15 @@ class NotesEditorProvider {
                             ? (0, assets_1.readAsset)(document.uri.fsPath, workspaceRoot(), message.src)
                             : (0, assets_1.writeAsset)(document.uri.fsPath, message.mime, message.data);
                     run.then(value => void webview.postMessage({ type: 'asset', id, ok: true, value }), (error) => void webview.postMessage({ type: 'asset', id, ok: false, error: error instanceof Error ? error.message : String(error) }));
+                    return;
+                }
+                if (message.type === 'diagram-dir' || message.type === 'diagram-read' || message.type === 'diagram-write') {
+                    // The note's own path, never one the webview sent.
+                    const file = document.uri.fsPath;
+                    void reply(message.id, !onDisk ? Promise.reject(new Error('Diagrams need a file on disk.'))
+                        : message.type === 'diagram-dir' ? (0, diagrams_1.diagramsDir)(file)
+                            : message.type === 'diagram-read' ? (0, diagrams_1.readDiagram)(file, workspaceRoot(), message.path)
+                                : (0, diagrams_1.writeDiagram)(file, message.path, message.content).then(() => ''));
                     return;
                 }
                 if (message.type === 'note-read') {

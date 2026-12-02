@@ -26,10 +26,12 @@ const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.e
 (0, node_test_1.default)('the policy comes before anything it has to govern', () => {
     strict_1.default.ok(html.indexOf('Content-Security-Policy') < html.search(/<(link|style|script|body)\b/));
 });
-(0, node_test_1.default)('the page runs one script, the editor bundle', () => {
+(0, node_test_1.default)('the page runs the editor bundle, after pointing diagram fonts at lib/', () => {
     strict_1.default.deepEqual(html.match(/<script\b[^>]*>/g), [
+        '<script nonce="N0NCE">',
         '<script type="module" nonce="N0NCE" src="https://webview.test/lib/webview.js">',
     ]);
+    strict_1.default.ok(html.includes('window.EXCALIDRAW_ASSET_PATH = "https://webview.test/lib/excalidraw-fonts/";'));
 });
 (0, node_test_1.default)('the webview may load only lib/, and may not submit forms or run command links', () => {
     // `form-action` alone still lets a submit replace the editor with an error page, so the

@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { readAsset, writeAsset } from './assets';
+import { diagramsDir, readDiagram, writeDiagram } from './diagrams';
 import { DocumentSync } from './documentSync';
 import { parseMessage } from './messages';
 import { pageHtml, webviewOptions } from './page';
@@ -103,6 +104,15 @@ export class NotesEditorProvider implements vscode.CustomTextEditorProvider {
                         value => void webview.postMessage({ type: 'asset', id, ok: true, value }),
                         (error: unknown) => void webview.postMessage({ type: 'asset', id, ok: false, error: error instanceof Error ? error.message : String(error) }),
                     );
+                    return;
+                }
+                if (message.type === 'diagram-dir' || message.type === 'diagram-read' || message.type === 'diagram-write') {
+                    // The note's own path, never one the webview sent.
+                    const file = document.uri.fsPath;
+                    void reply(message.id, !onDisk ? Promise.reject(new Error('Diagrams need a file on disk.'))
+                        : message.type === 'diagram-dir' ? diagramsDir(file)
+                        : message.type === 'diagram-read' ? readDiagram(file, workspaceRoot(), message.path)
+                        : writeDiagram(file, message.path, message.content).then(() => ''));
                     return;
                 }
                 if (message.type === 'note-read') {

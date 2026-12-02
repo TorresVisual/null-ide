@@ -25,10 +25,12 @@ test('the policy comes before anything it has to govern', () => {
     assert.ok(html.indexOf('Content-Security-Policy') < html.search(/<(link|style|script|body)\b/));
 });
 
-test('the page runs one script, the editor bundle', () => {
+test('the page runs the editor bundle, after pointing diagram fonts at lib/', () => {
     assert.deepEqual(html.match(/<script\b[^>]*>/g), [
+        '<script nonce="N0NCE">',
         '<script type="module" nonce="N0NCE" src="https://webview.test/lib/webview.js">',
     ]);
+    assert.ok(html.includes('window.EXCALIDRAW_ASSET_PATH = "https://webview.test/lib/excalidraw-fonts/";'));
 });
 
 test('the webview may load only lib/, and may not submit forms or run command links', () => {

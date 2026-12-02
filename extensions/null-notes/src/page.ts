@@ -35,6 +35,7 @@ export function pageHtml(cspSource: string, asset: (file: string) => string, non
 </head>
 <body>
 <div id="editor"></div>
+<script nonce="${nonce}">window.EXCALIDRAW_ASSET_PATH = ${JSON.stringify(asset('excalidraw-fonts') + '/').replace(/</g, '\\u003c')};</script>
 <script type="module" nonce="${nonce}" src="${asset('webview.js')}"></script>
 </body>
 </html>`;

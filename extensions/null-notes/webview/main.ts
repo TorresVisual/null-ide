@@ -24,7 +24,7 @@ let canvases: string[] = [];
 type AssetReply = { type: 'asset'; id: number } & ({ ok: true; value: string } | { ok: false; error: string });
 const pending = new Map<number, { resolve(value: string): void; reject(error: Error): void }>();
 let nextId = 0;
-const ask = (message: { type: 'asset-read'; src: string } | { type: 'asset-write'; mime: string; data: string } | { type: 'note-read'; path: string } | { type: 'code-check'; targets: Array<{ target: string; line: number | null }> }) =>
+const ask = (message: { type: 'asset-read'; src: string } | { type: 'asset-write'; mime: string; data: string } | { type: 'note-read'; path: string } | { type: 'diagram-dir' } | { type: 'diagram-read'; path: string } | { type: 'diagram-write'; path: string; content: string } | { type: 'code-check'; targets: Array<{ target: string; line: number | null }> }) =>
     new Promise<string>((resolve, reject) => {
         const id = nextId++;
         pending.set(id, { resolve, reject });
@@ -40,6 +40,9 @@ const toBase64 = (bytes: number[]) => {
 const host: EditorHost = {
     backend: {
         read_note_asset: ({ relative }) => ask({ type: 'asset-read', src: String(relative) }),
+        ensure_diagrams_dir: () => ask({ type: 'diagram-dir' }),
+        read_diagram: ({ path }) => ask({ type: 'diagram-read', path: String(path) }),
+        write_diagram: async ({ path, content }) => void (await ask({ type: 'diagram-write', path: String(path), content: String(content) })),
         open_note: ({ path }) => ask({ type: 'note-read', path: String(path) }),
         resolve_code_links: async ({ targets }) => JSON.parse(await ask({ type: 'code-check', targets: targets as Array<{ target: string; line: number | null }> })),
         open_in_editor: async ({ target, line }) => post({ type: 'open', kind: 'code', target: String(target), line: typeof line === 'number' ? line : null }),

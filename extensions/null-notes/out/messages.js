@@ -8,6 +8,7 @@ const isId = (id) => Number.isSafeInteger(id) && id >= 0;
 const isPath = (value) => typeof value === 'string' && value.length <= MAX_PATH;
 const isLine = (line) => line === null || (Number.isSafeInteger(line) && line >= 1);
 // Base64 of the largest image the host stores (assets.ts MAX_ASSET_BYTES).
+const MAX_DIAGRAM_CHARS = 20 * 1024 * 1024;
 const MAX_ASSET_BASE64 = Math.ceil((20 * 1024 * 1024) / 3) * 4;
 /** A copy of a well-formed message holding only its own fields, or undefined. */
 function parseMessage(message) {
@@ -30,6 +31,13 @@ function parseMessage(message) {
             if (!Number.isSafeInteger(id) || id < 0 || typeof mime !== 'string' || typeof data !== 'string' || data.length > MAX_ASSET_BASE64)
                 return undefined;
             return { type, id: id, mime, data };
+        case 'diagram-dir':
+            return isId(id) ? { type, id } : undefined;
+        case 'diagram-read':
+            return isId(id) && isPath(path) ? { type, id, path } : undefined;
+        case 'diagram-write':
+            // The host refuses a scene over its own limit; this only bounds the message.
+            return isId(id) && isPath(path) && typeof content === 'string' && content.length <= MAX_DIAGRAM_CHARS ? { type, id, path, content } : undefined;
         case 'note-read':
             return isId(id) && isPath(path) ? { type, id, path } : undefined;
         case 'code-check': {

@@ -101,7 +101,7 @@
     "postinstall": "npm ci --prefix app",
     "compile": "tsc -p tsconfig.json && tsc -p tsconfig.webview.json && npm run build",
     "build": "node build.mjs",
-    "test": "tsc -p tsconfig.json && node --test out/extension.test.js out/documentSync.test.js out/editBuffer.test.js out/paths.test.js out/messages.test.js out/page.test.js out/assets.test.js out/workspaceNotes.test.js"
+    "test": "tsc -p tsconfig.json && node --test out/extension.test.js out/documentSync.test.js out/editBuffer.test.js out/paths.test.js out/messages.test.js out/page.test.js out/assets.test.js out/diagrams.test.js out/workspaceNotes.test.js"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

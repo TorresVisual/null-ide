@@ -11,6 +11,9 @@ export type ToHost =
     | { type: 'asset-read'; id: number; src: string }
     | { type: 'asset-write'; id: number; mime: string; data: string }
     | { type: 'note-read'; id: number; path: string }
+    | { type: 'diagram-dir'; id: number }
+    | { type: 'diagram-read'; id: number; path: string }
+    | { type: 'diagram-write'; id: number; path: string; content: string }
     | { type: 'code-check'; id: number; targets: Array<{ target: string; line: number | null }> }
     | { type: 'open'; kind: 'note' | 'code'; target: string; line: number | null }
     | { type: 'open-url'; url: string }
@@ -23,6 +26,7 @@ const isId = (id: unknown): id is number => Number.isSafeInteger(id) && (id as n
 const isPath = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_PATH;
 const isLine = (line: unknown): line is number | null => line === null || (Number.isSafeInteger(line) && (line as number) >= 1);
 // Base64 of the largest image the host stores (assets.ts MAX_ASSET_BYTES).
+const MAX_DIAGRAM_CHARS = 20 * 1024 * 1024;
 const MAX_ASSET_BASE64 = Math.ceil((20 * 1024 * 1024) / 3) * 4;
 
 /** A copy of a well-formed message holding only its own fields, or undefined. */
@@ -42,6 +46,13 @@ export function parseMessage(message: unknown): ToHost | undefined {
         case 'asset-write':
             if (!Number.isSafeInteger(id) || (id as number) < 0 || typeof mime !== 'string' || typeof data !== 'string' || data.length > MAX_ASSET_BASE64) return undefined;
             return { type, id: id as number, mime, data };
+        case 'diagram-dir':
+            return isId(id) ? { type, id } : undefined;
+        case 'diagram-read':
+            return isId(id) && isPath(path) ? { type, id, path } : undefined;
+        case 'diagram-write':
+            // The host refuses a scene over its own limit; this only bounds the message.
+            return isId(id) && isPath(path) && typeof content === 'string' && content.length <= MAX_DIAGRAM_CHARS ? { type, id, path, content } : undefined;
         case 'note-read':
             return isId(id) && isPath(path) ? { type, id, path } : undefined;
         case 'code-check': {
