@@ -47,6 +47,9 @@ function activate(context) {
         const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
         const target = uri ?? (input instanceof vscode.TabInputCustom ? input.uri : undefined);
         return target && vscode.commands.executeCommand('vscode.openWith', target, 'default');
+    }), vscode.commands.registerCommand('null-notes.openNotes', (uri) => {
+        const target = uri ?? vscode.window.activeTextEditor?.document.uri;
+        return target && vscode.commands.executeCommand('vscode.openWith', target, editorProvider_1.VIEW_TYPE);
     }));
 }
 //# sourceMappingURL=extension.js.map

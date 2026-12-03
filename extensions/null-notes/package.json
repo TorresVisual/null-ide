@@ -27,6 +27,12 @@
         "icon": "$(code)"
       },
       {
+        "command": "null-notes.openNotes",
+        "title": "Open in Null Notes",
+        "category": "Null Notes",
+        "icon": "$(preview)"
+      },
+      {
         "command": "null-notes.exportPdf",
         "title": "Export to PDF",
         "category": "Null Notes",
@@ -43,6 +49,11 @@
     "menus": {
       "editor/title": [
         {
+          "command": "null-notes.openNotes",
+          "when": "resourceExtname == .md && activeCustomEditorId != null-notes.editor",
+          "group": "navigation@1"
+        },
+        {
           "command": "null-notes.openSource",
           "when": "activeCustomEditorId == null-notes.editor",
           "group": "navigation@1"
@@ -54,6 +65,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "null-notes.openNotes",
+          "when": "resourceExtname == .md"
+        },
         {
           "command": "null-notes.openSource",
           "when": "activeCustomEditorId == null-notes.editor"

@@ -47,20 +47,25 @@ const manifest = JSON.parse((0, fs_1.readFileSync)(path.join(root, 'package.json
 (0, node_test_1.default)('the manifest entry point is built', () => {
     strict_1.default.ok((0, fs_1.existsSync)(path.join(root, manifest.main)));
 });
-(0, node_test_1.default)('the editor is offered for Markdown without becoming the default', () => {
+(0, node_test_1.default)('the editor is the default for Markdown', () => {
     strict_1.default.deepEqual(manifest.contributes.customEditors, [{
             viewType: 'null-notes.editor',
             displayName: 'Null Notes',
             selector: [{ filenamePattern: '*.md' }],
-            priority: 'option',
+            priority: 'default',
         }]);
 });
 (0, node_test_1.default)('the editor title bar has the Source button', () => {
-    strict_1.default.deepEqual(manifest.contributes.menus['editor/title'][0], {
+    const find = (command) => manifest.contributes.menus['editor/title'].find((m) => m.command === command);
+    strict_1.default.deepEqual(find('null-notes.openSource'), {
         command: 'null-notes.openSource',
         when: 'activeCustomEditorId == null-notes.editor',
         group: 'navigation@1',
     });
+});
+(0, node_test_1.default)('a Markdown file open as text has an Open in Null Notes button', () => {
+    const item = manifest.contributes.menus['editor/title'].find((m) => m.command === 'null-notes.openNotes');
+    strict_1.default.equal(item.when, 'resourceExtname == .md && activeCustomEditorId != null-notes.editor');
 });
 (0, node_test_1.default)('every editor setting is declared in VS Code', () => {
     strict_1.default.deepEqual(Object.keys(manifest.contributes.configuration.properties).filter(name => !name.startsWith('null-notes.pdf.')).sort(), Object.keys(settings_1.SETTINGS).map(name => `null-notes.editor.${name}`).sort());

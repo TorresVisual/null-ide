@@ -15,5 +15,9 @@ export function activate(context: vscode.ExtensionContext): void {
             const target = uri ?? (input instanceof vscode.TabInputCustom ? input.uri : undefined);
             return target && vscode.commands.executeCommand('vscode.openWith', target, 'default');
         }),
+        vscode.commands.registerCommand('null-notes.openNotes', (uri?: vscode.Uri) => {
+            const target = uri ?? vscode.window.activeTextEditor?.document.uri;
+            return target && vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
+        }),
     );
 }

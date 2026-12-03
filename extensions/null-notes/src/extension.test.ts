@@ -12,21 +12,27 @@ test('the manifest entry point is built', () => {
     assert.ok(existsSync(path.join(root, manifest.main)));
 });
 
-test('the editor is offered for Markdown without becoming the default', () => {
+test('the editor is the default for Markdown', () => {
     assert.deepEqual(manifest.contributes.customEditors, [{
         viewType: 'null-notes.editor',
         displayName: 'Null Notes',
         selector: [{ filenamePattern: '*.md' }],
-        priority: 'option',
+        priority: 'default',
     }]);
 });
 
 test('the editor title bar has the Source button', () => {
-    assert.deepEqual(manifest.contributes.menus['editor/title'][0], {
+    const find = (command: string) => manifest.contributes.menus['editor/title'].find((m: { command: string }) => m.command === command);
+    assert.deepEqual(find('null-notes.openSource'), {
         command: 'null-notes.openSource',
         when: 'activeCustomEditorId == null-notes.editor',
         group: 'navigation@1',
     });
+});
+
+test('a Markdown file open as text has an Open in Null Notes button', () => {
+    const item = manifest.contributes.menus['editor/title'].find((m: { command: string }) => m.command === 'null-notes.openNotes');
+    assert.equal(item.when, 'resourceExtname == .md && activeCustomEditorId != null-notes.editor');
 });
 
 test('every editor setting is declared in VS Code', () => {
