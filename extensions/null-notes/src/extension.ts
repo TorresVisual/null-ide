@@ -10,18 +10,13 @@ export function activate(context: vscode.ExtensionContext): void {
             webviewOptions: { retainContextWhenHidden: true },
         }),
         vscode.commands.registerCommand('null-notes.exportPdf', () => provider.exportPdf()),
-        vscode.commands.registerCommand('null-notes.openSource', (uri?: vscode.Uri) => reopen(uri, 'default')),
-        vscode.commands.registerCommand('null-notes.openNotes', (uri?: vscode.Uri) => reopen(uri, VIEW_TYPE)),
+        // In-place swap between the text and notes editors (no second tab, no flash).
+        vscode.commands.registerCommand('null-notes.openSource', toggle),
+        vscode.commands.registerCommand('null-notes.openNotes', toggle),
     );
+    // Hides the built-in "Open Preview to the Side" buttons; the notes editor replaces them.
+    void vscode.commands.executeCommand('setContext', 'hasCustomMarkdownPreview', true);
 }
 
-/** Swaps the active tab to another editor for the same file, so one tab stays instead of two. */
-async function reopen(uri: vscode.Uri | undefined, viewType: string): Promise<void> {
-    const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
-    const input = tab?.input;
-    const target = uri ?? (input instanceof vscode.TabInputCustom || input instanceof vscode.TabInputText ? input.uri : undefined);
-    if (!target) { return; }
-    const group = vscode.window.tabGroups.activeTabGroup;
-    await vscode.commands.executeCommand('vscode.openWith', target, viewType, { viewColumn: group.viewColumn });
-    if (tab && tab.input !== vscode.window.tabGroups.activeTabGroup.activeTab?.input) { await vscode.window.tabGroups.close(tab); }
-}
+const toggle = () => vscode.commands.executeCommand('workbench.action.toggleEditorType');
+

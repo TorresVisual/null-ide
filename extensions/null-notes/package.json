@@ -9,7 +9,7 @@
     "vscode": "^1.93.0"
   },
   "main": "./out/extension.js",
-  "activationEvents": [],
+  "activationEvents": ["onLanguage:markdown"],
   "contributes": {
     "customEditors": [
       {
