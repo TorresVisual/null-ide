@@ -16,7 +16,7 @@
         "viewType": "null-notes.editor",
         "displayName": "Null Notes",
         "selector": [{ "filenamePattern": "*.md" }],
-        "priority": "option"
+        "priority": "default"
       }
     ],
     "commands": [

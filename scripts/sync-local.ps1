@@ -212,21 +212,6 @@ $Extensions = [ordered]@{
         )
     }
 
-    "null-markdown" = @{
-        Compile = $false
-        Copy    = @(
-            "package.json",
-            "extension.js",
-            "editorProvider.js",
-            "pages.js",
-            "docActions.js",
-            "syncState.js",
-            "imageSrc.js",
-            "preview",
-            "lib"
-        )
-    }
-
     "null-notes" = @{
         Compile       = $true
         CompileScript = "compile"

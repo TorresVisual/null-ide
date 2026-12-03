@@ -182,21 +182,6 @@ jobs:
             ide-overlay/product.json `
             vscode-src/product.json
 
-      - name: Install null-markdown dependencies
-        shell: pwsh
-        run: npm ci --prefix ide-overlay/extensions/null-markdown
-
-      - name: Build null-markdown editor bundle
-        shell: pwsh
-        run: npm run build --prefix ide-overlay/extensions/null-markdown
-
-      # The whole node_modules is copied into vscode-src and globbed by gulp; the dev
-      # tree (esbuild, CodeMirror) is only needed for the bundle above and can push
-      # gulp into EMFILE on the runner.
-      - name: Prune null-markdown dev dependencies
-        shell: pwsh
-        run: npm prune --omit=dev --prefix ide-overlay/extensions/null-markdown
-
       - name: Compile null-tools TypeScript
         shell: pwsh
         run: |
@@ -301,7 +286,6 @@ jobs:
           Copy-Item -Recurse -Force ide-overlay/extensions/null-theme      vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-tools      vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-icons      vscode-src/extensions/
-          Copy-Item -Recurse -Force ide-overlay/extensions/null-markdown   vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-notes      vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-cpp        vscode-src/extensions/
           Copy-Item -Recurse -Force ide-overlay/extensions/null-actions    vscode-src/extensions/
@@ -541,7 +525,7 @@ jobs:
           $tag = '${{ steps.tag.outputs.tag }}'
           $stage = 'reh-stage/extensions'
           New-Item -ItemType Directory $stage -Force | Out-Null
-          foreach ($e in 'null-env', 'null-cpp', 'null-format', 'null-actions', 'null-markdown', 'null-notes', 'code-spell-checker') {
+          foreach ($e in 'null-env', 'null-cpp', 'null-format', 'null-actions', 'null-notes', 'code-spell-checker') {
             Copy-Item -Recurse -Force "vscode-src/extensions/$e" $stage
           }
           foreach ($arch in 'x64', 'arm64') {
@@ -996,9 +980,6 @@ jobs:
       - name: Compile extensions
         shell: bash
         run: |
-          npm ci --prefix ide-overlay/extensions/null-markdown
-          npm run build --prefix ide-overlay/extensions/null-markdown
-          npm prune --omit=dev --prefix ide-overlay/extensions/null-markdown
           for ext in null-tools null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal null-database null-blender; do
             (cd "ide-overlay/extensions/$ext" && npm ci --ignore-scripts && npm run compile)
           done
@@ -1006,7 +987,7 @@ jobs:
       - name: Copy built-in extensions
         shell: bash
         run: |
-          for ext in null-theme null-tools null-icons null-markdown null-notes null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal null-database null-blender; do
+          for ext in null-theme null-tools null-icons null-notes null-cpp null-actions null-accounts null-format null-music null-activity null-startup null-env null-sync null-devcontainer null-unreal null-database null-blender; do
             cp -r "ide-overlay/extensions/$ext" vscode-src/extensions/
           done
           # CLAUDE.md files are agent notes, not extension content

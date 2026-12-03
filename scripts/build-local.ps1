@@ -358,10 +358,6 @@ Invoke-Native "merge-json.js" {
 # COMPILE EXTENSIONS
 # ============================================================
 
-Write-Step "Installing null-markdown dependencies"
-Invoke-Native "npm ci (null-markdown)" { npm ci --prefix (Join-Path $RepoRoot "extensions/null-markdown") }
-Invoke-Native "npm run build (null-markdown)" { npm run build --prefix (Join-Path $RepoRoot "extensions/null-markdown") }
-
 foreach ($ext in @("null-tools", "null-cpp", "null-actions", "null-accounts", "null-format", "null-music", "null-activity", "null-startup", "null-env", "null-sync", "null-devcontainer", "null-unreal", "null-database", "null-blender")) {
     Write-Step "Compiling $ext"
     Push-Location (Join-Path $RepoRoot "extensions/$ext")
@@ -379,7 +375,7 @@ foreach ($ext in @("null-tools", "null-cpp", "null-actions", "null-accounts", "n
 # ============================================================
 
 Write-Step "Copying built-in extensions"
-foreach ($ext in @("null-theme", "null-tools", "null-icons", "null-markdown", "null-cpp", "null-actions", "null-accounts", "null-format", "null-music", "null-activity", "null-startup", "null-env", "null-sync", "null-devcontainer", "null-unreal", "null-database", "null-blender")) {
+foreach ($ext in @("null-theme", "null-tools", "null-icons", "null-cpp", "null-actions", "null-accounts", "null-format", "null-music", "null-activity", "null-startup", "null-env", "null-sync", "null-devcontainer", "null-unreal", "null-database", "null-blender")) {
     Copy-Item -Recurse -Force (Join-Path $RepoRoot "extensions/$ext") (Join-Path $VscodeSrc "extensions/")
 }
 # null-notes ships only its built output (CI deletes the rest in place; this is your working tree)
