@@ -10,14 +10,18 @@ export function activate(context: vscode.ExtensionContext): void {
             webviewOptions: { retainContextWhenHidden: true },
         }),
         vscode.commands.registerCommand('null-notes.exportPdf', () => provider.exportPdf()),
-        vscode.commands.registerCommand('null-notes.openSource', (uri?: vscode.Uri) => {
-            const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-            const target = uri ?? (input instanceof vscode.TabInputCustom ? input.uri : undefined);
-            return target && vscode.commands.executeCommand('vscode.openWith', target, 'default');
-        }),
-        vscode.commands.registerCommand('null-notes.openNotes', (uri?: vscode.Uri) => {
-            const target = uri ?? vscode.window.activeTextEditor?.document.uri;
-            return target && vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
-        }),
+        vscode.commands.registerCommand('null-notes.openSource', (uri?: vscode.Uri) => reopen(uri, 'default')),
+        vscode.commands.registerCommand('null-notes.openNotes', (uri?: vscode.Uri) => reopen(uri, VIEW_TYPE)),
     );
+}
+
+/** Swaps the active tab to another editor for the same file, so one tab stays instead of two. */
+async function reopen(uri: vscode.Uri | undefined, viewType: string): Promise<void> {
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    const input = tab?.input;
+    const target = uri ?? (input instanceof vscode.TabInputCustom || input instanceof vscode.TabInputText ? input.uri : undefined);
+    if (!target) { return; }
+    const group = vscode.window.tabGroups.activeTabGroup;
+    await vscode.commands.executeCommand('vscode.openWith', target, viewType, { viewColumn: group.viewColumn });
+    if (tab && tab.input !== vscode.window.tabGroups.activeTabGroup.activeTab?.input) { await vscode.window.tabGroups.close(tab); }
 }
