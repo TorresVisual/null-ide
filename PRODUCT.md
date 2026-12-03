@@ -28,7 +28,7 @@ Unlike vanilla VS Code or VSCodium, Null IDE ships fully assembled: AI agent ter
 
 ## Capabilities and Constraints
 
-- Eight (soon nine, with Code Spell Checker) built-in extensions bundled at build time: `null-theme`, `null-icons`, `null-tools`, `null-markdown`, `null-cpp`, `null-actions`, `null-format`, `wooting-analog`.
+- Eight (soon nine, with Code Spell Checker) built-in extensions bundled at build time: `null-theme`, `null-icons`, `null-tools`, `null-notes`, `null-cpp`, `null-actions`, `null-format`, `wooting-analog`.
 - AI Agents panel (`null-tools`) embeds terminals for `claude`, `agy`, `codex`, `ollama`; also provides session history browsing, Claude-generated commit messages, Ollama inline chat/review, Discord Rich Presence, and an in-app updater.
 - `null-cpp` provides symbol-aware C/C++ header/source switching and scaffolding on top of `clangd`; a full CMake/toolchain/build/debug layer is roadmapped but not built.
 - `null-actions` provides configurable status-bar buttons that run shell commands or VS Code API commands.

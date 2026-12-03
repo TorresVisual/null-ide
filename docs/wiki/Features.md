@@ -28,7 +28,7 @@ Everything below ships in the box as a built-in extension. For the extension lis
 |---|---|
 | **Formatting** | Prettier (in-process), rustfmt and clang-format. A project's own `.prettierrc`, `rustfmt.toml` or `.clang-format` always wins over the built-in defaults. |
 | **C/C++** | `Alt+O` switches header/source by symbol. Paired split editors, **New C++ Class...** scaffolding, and a CMake/Make toolbar. Layered on the separately installed clangd extension. |
-| **Markdown** | Live-preview Markdown Editor is the default view of `.md` files. Preview supports GFM, Mermaid, KaTeX and GitHub alerts. `Ctrl+Shift+V` opens the preview, `Ctrl+Shift+Alt+P` exports PDF, `Ctrl+Shift+Alt+S` opens slides. |
+| **Markdown** | The Null Notes editor is the default view of `.md` files: rendered, editable in place, and it rewrites only the blocks you edit. `Open Markdown Source` (editor title bar) or Reopen With switches to the text editor, `Ctrl+Shift+Alt+P` exports PDF, and `Ctrl+Shift+V` opens VS Code's stock Markdown preview. |
 | **Spell checking** | Bundled Code Spell Checker. |
 | **Action buttons** | Status-bar buttons that run a shell command or a VS Code command. **Null Actions: Open Settings** opens a panel to add, reorder and edit them; unsaved changes are marked in the panel title. |
 | **Color picker** | Color pickers in the editor (hover on a color, **Show or Focus Standalone Color Picker**) use a hue ring with a saturation/lightness triangle instead of the stock square and strip. The opacity strip is unchanged. |
@@ -59,9 +59,8 @@ Everything below ships in the box as a built-in extension. For the extension lis
 |---|---|
 | `Alt+O` | Switch header/source (C/C++) |
 | `Ctrl+Shift+Alt+G` | Generate commit message |
-| `Ctrl+Shift+V` / `Ctrl+K V` | Markdown preview |
-| `Ctrl+Shift+Alt+P` | Export Markdown to PDF |
-| `Ctrl+Shift+Alt+S` | Markdown slides |
+| `Ctrl+Shift+V` / `Ctrl+K V` | Markdown preview (VS Code's own) |
+| `Ctrl+Shift+Alt+P` | Export Markdown to PDF (notes editor, local only) |
 | `Ctrl+Alt+Space`, `Ctrl+Alt+Left/Right` | Music: play/pause, previous, next |
 | `Ctrl+Alt+Up/Down` | Music: volume |
 | `Ctrl+Alt+L`, `Ctrl+Alt+M` | Music: like track, focus the player |

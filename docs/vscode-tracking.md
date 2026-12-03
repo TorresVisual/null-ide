@@ -15,7 +15,7 @@ and moves the line forward.
 | Status | Meaning |
 |---|---|
 | Backport | Core workbench change: cherry-pick the upstream commit as a temporary `patches/` file |
-| Adapt | Build it into a Null extension/component, the Null way (also features shadowed by `null-markdown`, the dashboard, patch 007, ...) |
+| Adapt | Build it into a Null extension/component, the Null way (also features shadowed by `null-notes`, the dashboard, patch 007, ...) |
 | Wait | Worth having, but fine to arrive with the VSCodium bump |
 | N/A | Doesn't fit Null IDE |
 
@@ -39,7 +39,7 @@ tick **Reconciled**.
 | Integrated browser: preview remote HTML files, pick it as the opener for external links, `workbench.browser.dimOnOverlay` | 1.147 | Wait | — | |
 | Modern UI: panel corners and spacing (`workbench.sizeCustomizations`), connected panel and side bar tabs | 1.147 | Wait | — | |
 | N/A: Send Later, drafts, GitHub Environments, Dev Container chat state, Inbox mode, model routers and comparison, HTML previews and visuals in agent responses, automations, assisted permissions, Agents window panels and extension info, chat screenshots / markup / attachment pills, Skills over MCP, browser use, sandbox permissions, enterprise harness and shell rules, GitHub Pull Requests 0.180 (not bundled), `editor.aiStats` removal, macOS and 32-bit ARM deprecations | 1.147 | N/A | — | |
-| Markdown preview: Mermaid 12; `null-markdown` ships its own Mermaid 10, so a VSCodium bump will not deliver it | 1.146 | Adapt | on hold | |
+| Markdown preview: Mermaid 12; the stock preview now carries it, so a VSCodium bump delivers it (`null-markdown` is gone, #185) | 1.146 | Wait | — | |
 | Integrated browser: copy a local HTML file's `file://` address | 1.146 | Wait | — | |
 | N/A: Local harness deprecation, Inbox mode and session list actions, chat windows, Agents window extensions, model comparison, canvases, computer sharing, virtual repositories in the Agent Host, Copilot CLI handoff, background send, Skills over MCP, permission prompts and sandbox masking, Welcome focus outline (the Null Dashboard replaces Welcome), enterprise proxy / help links / canvas controls | 1.146 | N/A | — | |
 | `!` exception patterns in `files.exclude` / `search.exclude` keep chosen files visible inside excluded folders | 1.145 | Wait | — | |
@@ -50,9 +50,7 @@ tick **Reconciled**.
 | Diagnostic limits: editor highlight limit raised from 500 to 5,000 per file, per-collection source limit of 1,000, and a language status warning when either is hit | 1.143 | Wait | — | ✓ |
 | Multi-file diff editor file list (experimental `multiDiffEditor.experimental.fileList`): A/M/D/R list or tree beside commit / stash diffs; relevant to the commit graph in `null-tools` once stable | 1.143 | Wait | — | ✓ |
 | N/A: Copilot harness as default and working set, compare models, worktree storage reclaim, session activity bar, empty Files tab, local Copilot models, Voice Mode OpenAI models, sandbox certificate trust / policy, multiple steering messages, canvases, detached background shell output, enterprise OTel / managed models / plugins, Claude and Codex sessions, Copilot CLI install | 1.143 | N/A | — | ✓ |
-| Markdown editor: paste images from the clipboard | 1.142 | Adapt | #138 | |
-| Markdown editor: Outline view and breadcrumbs integration | 1.142 | Adapt | #139 | |
-| Markdown editor: hover copy button on code blocks | 1.142 | Adapt | #140 | |
+| Markdown editor: paste images (#138), Outline view and breadcrumbs (#139), hover copy button on code blocks (#140). The three issues were for `null-markdown` and are closed (#186); the Null Notes editor (#158) owns Markdown editing. **Reconcile when VSCodium reaches 1.142**: check the notes editor for each and file a `null-notes` issue for any gap | 1.142 | Wait | #158 | |
 | Markdown editor: Rename Symbol (F2) on file links; needs a rename round-trip from the webview to the language server | 1.142 | Wait | — | ✓ |
 | Markdown editor: editing mode shows each source line on its own visual line; Null's caret-reveal markers are a deliberate difference | 1.142 | Wait | — | ✓ |
 | `editor.occurrencesHighlightFromAllProviders`: merge document highlights from all providers instead of only the top-priority one | 1.142 | Wait | — | ✓ |
@@ -70,7 +68,7 @@ tick **Reconciled**.
 | N/A: agent sessions in local Dev Containers, Automations sharing, Codex harness and quick chats, on-demand agent SDK download, PRs from agent sessions, session cleanup / attention badge, unified workspace picker, per-theme chat backgrounds, Voice Mode session awareness | 1.138 | N/A | — | ✓ |
 | Smart diff editor layout: Inline / Side by Side / Automatic picker in **More Actions > Diff View**, shared by regular, multi-file and Changes diffs | 1.137 | Wait | — | ✓ |
 | Binary files stay visible in multi-file diffs with a "Binary file changed" placeholder and **Open Diff** | 1.137 | Wait | — | ✓ |
-| GitHub issue/PR links in the Markdown editor show live title and state (experimental `markdown.experimental.richLinks.enabled`); revisit for `null-markdown` once it leaves experimental | 1.137 | Wait | — | ✓ |
+| GitHub issue/PR links in the Markdown editor show live title and state (experimental `markdown.experimental.richLinks.enabled`); revisit for the notes editor once it leaves experimental | 1.137 | Wait | — | ✓ |
 | N/A: Automations, Voice Mode, GitHub issue/PR as chat context and in the Agents window, VS Code pet, quick chats to workspace sessions, agent-queued messages, agent host, GitHub Pull Requests extension 0.166 (not bundled; `null-tools` owns the Issues panel), MHTML in integrated browser, Entra ID private marketplace sign-in | 1.137 | N/A | — | ✓ |
 | Compact layout density (`window.density.layout`, needs experimental `workbench.experimental.modernUI`) | 1.136 | Wait | — | ✓ |
 | Word wrap accounts for injected text width (color decorators, inlay hints, breakpoint placeholders) | 1.136 | Wait | — | ✓ |
@@ -78,9 +76,9 @@ tick **Reconciled**.
 | N/A: agent merge, multi-root agent sessions, session/chat hierarchy, chat backgrounds, agent notifications, agent host, dictation policies, Agents-window accessibility badge, integrated-browser spell check | 1.136 | N/A | — | ✓ |
 | Auto-reload HTML files in the integrated browser (`workbench.browser.autoReloadOnFileChange`); open HTML in the integrated browser by default via `workbench.editorAssociations` | 1.133 / 1.134 | Wait | — | ✓ |
 | Hold Alt on an editor tab's close button to **Close Other Editors** | 1.134 | Wait | — | ✓ |
-| Hybrid Markdown editor (Agents window only, experimental; Markdown diffs from 1.132): rendered, editable, with agent comments. Built as the Null Markdown Editor in `null-markdown`; reconcile against the real feature once it leaves experimental | 1.131 / 1.132 | Adapt | #114 | ✓ |
+| Hybrid Markdown editor (Agents window only, experimental; Markdown diffs from 1.132): rendered, editable, with agent comments. Built as the Null Notes editor (#158; the earlier `null-markdown` editor, #114, was dropped); reconcile against the real feature once it leaves experimental | 1.131 / 1.132 | Adapt | #158 | ✓ |
 | Built-in dictation in editors, chat and terminal (`dictation.enabled`, experimental; shell-aware terminal cleanup from 1.132) | 1.131 | Wait | — | ✓ |
 | Terminal: `terminal.integrated.resizeDimensionsOverlay.enabled`, `accessibleViewPreserveCursorPosition: always`, clickable file links for `diff.mnemonicPrefix` paths | 1.130 / 1.131 | Wait | — | ✓ |
 | Modern UI preview (`workbench.experimental.modernUI`); **Reopen Editor With** submenu in the editor toolbar | 1.129 | Wait | — | ✓ |
-| `customEditors.priority` per editor mode (text vs. diff) proposed API; relevant if `null-markdown` ever registers a custom editor | 1.129 / 1.132 | Wait | — | ✓ |
+| `customEditors.priority` per editor mode (text vs. diff) proposed API; relevant to `null-notes`, which registers a custom editor | 1.129 / 1.132 | Wait | — | ✓ |
 | N/A: agent host and Agents window changes, side chats, grid / side-pane layouts, prompt timeline, find and sticky scroll in chat, Rubber Duck, Agent Plugins, Claude/Copilot model mixing, external agent session handoff, chat turn usage, local harness sandboxing, Copilot BYOK / prompt-to-skill migration / `!` commands / timestamps / credit usage, GitHub Enterprise in the agent host, VS Code pet, subagent info, commenting on elements in the integrated browser | 1.129–1.135 | N/A | — | |

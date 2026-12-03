@@ -100,7 +100,7 @@ Null IDE is built on [VSCodium](https://vscodium.com) and ships with a dark them
 | **null-theme** | *Null Dark* color theme: deep navy backgrounds, teal and indigo accents, Geist Mono |
 | **null-icons** | File and folder icon theme |
 | **null-tools** | Project dashboard, GitHub Issues, pull requests and Actions, commit graph, commit message generation, worktrees, scratch files and notes, port manager, Discord Rich Presence, in-app updater |
-| **null-markdown** | Markdown preview with GFM, Mermaid, KaTeX math, and GitHub-style alerts |
+| **null-notes** | Notes editor: the default view of `.md` files. Edits rendered Markdown in place, saves only the blocks you changed, exports to PDF |
 | **null-format** | Prettier (in-process), rustfmt, and clang-format; project config files win over built-in defaults |
 | **null-cpp** | Symbol-aware header/source switching (`Alt+O`), paired split editors, `.hpp`/`.cpp` class scaffolding, on top of clangd |
 | **null-actions** | Configurable status-bar buttons that run shell commands or VS Code commands |

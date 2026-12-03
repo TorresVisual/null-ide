@@ -63,7 +63,7 @@ npm test
 
 - `npm test` runs an explicit list of `out/**/*.test.js` files from `package.json`. A new test file is skipped until you add it to that list.
 - Several extensions have their own `CLAUDE.md` with architecture notes; read it before changing that extension.
-- `null-markdown` is bundled with esbuild (`npm run build`) into a tracked `lib/editor.js`.
+- `null-notes` builds its webview from the `app/` git submodule (`git submodule update --init` after cloning); never edit `app/` here.
 
 ## Iterating without a full build
 

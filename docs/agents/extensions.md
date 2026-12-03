@@ -8,9 +8,6 @@ Default color theme (Null Dark) via `product.json → defaultColorTheme`. Fonts:
 ### null-icons (`extensions/null-icons/`)
 Built-in file icon theme. Set as the default via `product.json → defaultIconTheme`. Contains SVG icons for a wide range of file types and folder types.
 
-### null-markdown (`extensions/null-markdown/`)
-Enhanced markdown preview (GFM, Mermaid, KaTeX, GitHub alerts) plus the Markdown Editor, a live-preview `CustomTextEditorProvider` that is the default view of `.md` files. The webview is bundled by `npm run build` into the tracked `lib/editor.js`; `node_modules` come from `npm ci --prefix` in CI and `sync-local.ps1` does not copy them. Details: [`extensions/null-markdown/CLAUDE.md`](../../extensions/null-markdown/CLAUDE.md).
-
 ### null-format (`extensions/null-format/`)
 Prettier (in-process), rustfmt and clang-format formatting providers. Editable fallback configs are `null-format.{prettier,rustfmt,clangFormat}.defaultConfig`; a project's own `.prettierrc` / `rustfmt.toml` / `.clang-format` always wins.
 
@@ -42,7 +39,7 @@ SQLite viewer and SQL query runner on `node:sqlite` (no native addon). A new ext
 `.blend` files (#197): a read-only editor shows the stored thumbnail and **Open in Blender**. `extensionKind: ["ui"]`. Details: [`extensions/null-blender/CLAUDE.md`](../../extensions/null-blender/CLAUDE.md).
 
 ### null-notes (`extensions/null-notes/`)
-The optional Markdown editor (#158, shipped by #184: Reopen With, `priority: option`); only its built `out/` and `lib/` ship, about 25 MB. Details: [`extensions/null-notes/CLAUDE.md`](../../extensions/null-notes/CLAUDE.md).
+The default editor for `.md` files (#158; `priority: default` since #185, Reopen With still reaches the text editor; it replaced `null-markdown`); only its built `out/` and `lib/` ship, about 25 MB. Details: [`extensions/null-notes/CLAUDE.md`](../../extensions/null-notes/CLAUDE.md).
 
 ### null-tools (`extensions/null-tools/`)
 TypeScript, activated on `onStartupFinished`. Project dashboard, GitHub Issues panel, GitHub pull requests review, GitHub Actions, commit message generation/validation, in-app updater, Discord Rich Presence, Null: Setup, crash recovery, first-run choices, the Null Workspace Features hub and the commit graph. Depends on null-accounts (`extensionDependencies`); webview code in `src/webview/` compiles through separate `tsconfig.webview-*.json` projects into `lib/`. Details: [`extensions/null-tools/CLAUDE.md`](../../extensions/null-tools/CLAUDE.md).
