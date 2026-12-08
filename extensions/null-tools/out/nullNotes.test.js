@@ -44,9 +44,9 @@ const nullNotesPath_1 = require("./nullNotesPath");
     node_assert_1.default.strictEqual((0, nullNotesPath_1.resolveNullNotesExePath)('C:\\custom\\null-notes.exe', 'C:\\Users\\me\\AppData\\Local'), 'C:\\custom\\null-notes.exe');
 });
 (0, node_test_1.default)('resolveNullNotesExePath falls back to the default install location when empty', () => {
-    node_assert_1.default.strictEqual((0, nullNotesPath_1.resolveNullNotesExePath)('', 'C:\\Users\\me\\AppData\\Local'), path.join('C:\\Users\\me\\AppData\\Local', 'null-notes', 'null-notes.exe'));
+    node_assert_1.default.strictEqual((0, nullNotesPath_1.resolveNullNotesExePath)('', 'C:\\Users\\me\\AppData\\Local'), path.join('C:\\Users\\me\\AppData\\Local', 'Null Notes', 'null-notes.exe'));
 });
 (0, node_test_1.default)('resolveNullNotesExePath treats a whitespace-only override as unset', () => {
-    node_assert_1.default.strictEqual((0, nullNotesPath_1.resolveNullNotesExePath)('   ', 'C:\\Users\\me\\AppData\\Local'), path.join('C:\\Users\\me\\AppData\\Local', 'null-notes', 'null-notes.exe'));
+    node_assert_1.default.strictEqual((0, nullNotesPath_1.resolveNullNotesExePath)('   ', 'C:\\Users\\me\\AppData\\Local'), path.join('C:\\Users\\me\\AppData\\Local', 'Null Notes', 'null-notes.exe'));
 });
 //# sourceMappingURL=nullNotes.test.js.map
