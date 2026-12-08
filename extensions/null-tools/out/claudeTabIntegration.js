@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerClaudeTabFeature = registerClaudeTabFeature;
 const vscode = __importStar(require("vscode"));
+const claudeInstalled_1 = require("./claudeInstalled");
 const FOCUS_GROUP_COMMANDS = [
     'workbench.action.focusFirstEditorGroup',
     'workbench.action.focusSecondEditorGroup',
@@ -46,6 +47,12 @@ const FOCUS_GROUP_COMMANDS = [
     'workbench.action.focusEighthEditorGroup',
 ];
 function registerClaudeTabFeature(context) {
+    context.subscriptions.push((0, claudeInstalled_1.trackClaudeInstalled)({
+        isInstalled: () => vscode.extensions.getExtension('anthropic.claude-code') !== undefined,
+        isRemote: () => vscode.env.remoteName !== undefined,
+        setContext: (key, value) => void vscode.commands.executeCommand('setContext', key, value),
+        onDidChange: listener => vscode.extensions.onDidChange(listener),
+    }));
     context.subscriptions.push(vscode.commands.registerCommand('null.focusClaudeTab', async () => {
         const claudeTabs = [];
         for (const group of vscode.window.tabGroups.all) {

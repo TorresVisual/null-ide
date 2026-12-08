@@ -1,6 +1,7 @@
 'use strict';
 
 import * as vscode from 'vscode';
+import { trackClaudeInstalled } from './claudeInstalled';
 
 const FOCUS_GROUP_COMMANDS = [
   'workbench.action.focusFirstEditorGroup',
@@ -20,6 +21,12 @@ interface ClaudeTab {
 }
 
 export function registerClaudeTabFeature(context: vscode.ExtensionContext): void {
+  context.subscriptions.push(trackClaudeInstalled({
+    isInstalled: () => vscode.extensions.getExtension('anthropic.claude-code') !== undefined,
+    isRemote: () => vscode.env.remoteName !== undefined,
+    setContext: (key, value) => void vscode.commands.executeCommand('setContext', key, value),
+    onDidChange: listener => vscode.extensions.onDidChange(listener),
+  }));
   context.subscriptions.push(vscode.commands.registerCommand('null.focusClaudeTab', async () => {
     const claudeTabs: ClaudeTab[] = [];
     for (const group of vscode.window.tabGroups.all) {

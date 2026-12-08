@@ -5,7 +5,7 @@ Workbench chrome customisations (CSS/JS injection, icon swaps) are handled by di
 - `001-jumplist-recent-projects.patch` — sources the Win taskbar jump list's Recent Projects from null-tools
 - `003-null-dashboard-startup.patch` — opens the Null Dashboard on startup
 - `004-null-dashboard-help-welcome.patch` — wires the dashboard into Help > Welcome
-- `005-claude-code-command-center-button.patch` — restores the icon and chevron on the command-center Claude split button
+- `005-claude-code-command-center-button.patch` — restores the icon and chevron on the command-center Claude split button; shown by the `null.claude.installed` context key that null-tools sets (never gate it on the Claude extension's own keys: an update removed one and hid the button)
 - `006-settings-toc-split-extensions.patch` — splits the Settings editor's Extensions node into Null / Installed Extensions / Built-in Extensions sections
 - `007-accounts-menu-null-accounts.patch` — the Accounts menu lists null-accounts' accounts (read from the `null.accounts.menu` context key, each row with its round `data:` picture or provider glyph, the host dimmed after the name, and a "Project: <folder>" heading) and drops VS Code's provider-session and Settings Sync / Copilot / Edit Sessions / tunnel rows; the activity-bar Accounts button shows the picture under `null.accounts.avatar`
 - `008-git-commit-message-check.patch` — `smartCommit` calls `null.commitMessage.check` (null-tools) and aborts with its reason; no-op when null-tools is absent

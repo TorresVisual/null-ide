@@ -39,7 +39,7 @@ index 0613afc0..19e36bb5 100644
 +
 +const nullClaudeCommandCenterIcon = registerIcon('null-claude-command-center', Codicon.claude, localize('nullClaudeCommandCenterIcon', "Icon for the Claude Code command center button."));
 +const NullClaudeMenu = new MenuId('NullClaudeSubmenu');
-+const nullClaudeEnabled = ContextKeyExpr.has('claude-vscode.primaryEditorEnabled');
++const nullClaudeEnabled = ContextKeyExpr.has('null.claude.installed');
 +
 +// Command center — split button next to the Agents control. The primary action
 +// carries its own icon so MenuEntryActionViewItem renders it icon-only instead
@@ -71,8 +71,8 @@ index 0613afc0..19e36bb5 100644
 +	order: 2
 +});
 +
-+// Submenu items — primaryEditor.open leads since it's gated by the same
-+// primaryEditorEnabled key as this button, ahead of the plain editor.open tab.
++// Submenu items — primaryEditor.open leads, ahead of the plain editor.open
++// tab. The button's own key is set by null-tools (claudeInstalled.ts).
 +// icon here becomes the split button's primary-action face (see above).
 +MenuRegistry.appendMenuItem(NullClaudeMenu, {
 +	command: {
