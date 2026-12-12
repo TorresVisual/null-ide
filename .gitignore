@@ -52,7 +52,6 @@ dist/
 .superpowers/
 *.log
 .impeccable/
-graphify-out/
 
 setup/target/
 launcher/target/
