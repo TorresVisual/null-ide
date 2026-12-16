@@ -138,4 +138,19 @@ function setup(over = {}) {
     await Promise.all([first, second]);
     node_assert_1.default.deepStrictEqual(t.calls.map((c) => c.method), ['POST', 'PATCH']);
 });
+(0, node_test_1.test)('auto-refresh without a token asks to sign in once, and again only after a publish has worked', async () => {
+    const over = { token: undefined, state: { gistId: 'g1', accountId: 'a1', owner: 'alice', hash: 'old' } };
+    const t = setup(over);
+    const asks = async () => {
+        const out = await t.publisher.publish({ interactive: false });
+        return !out.ok && out.promptSignIn === true;
+    };
+    node_assert_1.default.strictEqual(await asks(), true);
+    node_assert_1.default.strictEqual(await asks(), false);
+    over.token = 'tok';
+    node_assert_1.default.strictEqual((await t.publisher.publish({ interactive: true })).ok, true);
+    over.token = undefined;
+    t.days[0].ms = 120 * MIN;
+    node_assert_1.default.strictEqual(await asks(), true);
+});
 //# sourceMappingURL=badgePublisher.test.js.map

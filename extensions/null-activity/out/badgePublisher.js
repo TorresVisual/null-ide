@@ -80,7 +80,12 @@ class BadgePublisher {
             }
             const token = await deps.token(account.id, interactive);
             if (!token) {
-                return fail(interactive ? 'GitHub did not provide a token with the gist scope.' : 'No GitHub token is available without signing in.');
+                if (interactive)
+                    return fail('GitHub did not provide a token with the gist scope.');
+                const promptSignIn = !!existing && !existing.signInPrompted;
+                if (promptSignIn)
+                    deps.state.set({ ...existing, signInPrompted: true });
+                return { ok: false, message: 'No GitHub token is available without signing in.', promptSignIn };
             }
             const result = await (0, gistClient_1.publishGist)(deps.http, token, existing?.gistId, files, interactive);
             if (!result.ok)
