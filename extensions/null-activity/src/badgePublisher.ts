@@ -16,6 +16,8 @@ export interface PublishedState {
   accountId: string;
   owner: string;
   hash: string;
+  /** Set once the silent refresh has asked for a sign-in; the next successful publish drops it. */
+  signInPrompted?: boolean;
 }
 
 export interface BadgePublisherDeps {
@@ -30,7 +32,7 @@ export interface BadgePublisherDeps {
   state: { get(): PublishedState | undefined; set(state: PublishedState): void };
 }
 
-export type PublishOutcome = { ok: true; changed: boolean; markdown: string } | { ok: false; message: string };
+export type PublishOutcome = { ok: true; changed: boolean; markdown: string } | { ok: false; message: string; promptSignIn?: boolean };
 
 const fail = (message: string): PublishOutcome => ({ ok: false, message });
 
@@ -77,7 +79,10 @@ export class BadgePublisher {
 
       const token = await deps.token(account.id, interactive);
       if (!token) {
-        return fail(interactive ? 'GitHub did not provide a token with the gist scope.' : 'No GitHub token is available without signing in.');
+        if (interactive) return fail('GitHub did not provide a token with the gist scope.');
+        const promptSignIn = !!existing && !existing.signInPrompted;
+        if (promptSignIn) deps.state.set({ ...existing, signInPrompted: true });
+        return { ok: false, message: 'No GitHub token is available without signing in.', promptSignIn };
       }
       const result = await publishGist(deps.http, token, existing?.gistId, files, interactive);
       if (!result.ok) return result;

@@ -86,11 +86,23 @@ export function registerBadges(context: vscode.ExtensionContext, service: Activi
     }),
   );
 
+  const askToSignIn = async () => {
+    const answer = await vscode.window.showWarningMessage(
+      'Null Activity: your published badges are no longer updating. Sign in to GitHub again to resume.',
+      'Sign In',
+    );
+    if (answer !== 'Sign In') return;
+    const outcome = await publisher.publish({ interactive: true });
+    if (!outcome.ok) void vscode.window.showErrorMessage(`Null Activity: ${outcome.message}`);
+    else void vscode.window.showInformationMessage('Null Activity: badges are updating again.');
+  };
+
   const refresh = () => {
     if (!service.enabled || !vscode.workspace.getConfiguration('null-activity').get('badge.autoPublish')) return;
-    void publisher.publish({ interactive: false }).then((outcome) =>
-      log(outcome.ok ? (outcome.changed ? 'Badges refreshed.' : 'Badges unchanged.') : `Badge refresh skipped: ${outcome.message}`),
-    );
+    void publisher.publish({ interactive: false }).then((outcome) => {
+      log(outcome.ok ? (outcome.changed ? 'Badges refreshed.' : 'Badges unchanged.') : `Badge refresh skipped: ${outcome.message}`);
+      if (!outcome.ok && outcome.promptSignIn) void askToSignIn();
+    });
   };
   const first = setTimeout(refresh, FIRST_REFRESH_MS);
   const timer = setInterval(refresh, REFRESH_MS);

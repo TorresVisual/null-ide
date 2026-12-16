@@ -160,3 +160,20 @@ test('publishes are serialised: a second call waits for the first', async () => 
   await Promise.all([first, second]);
   assert.deepStrictEqual(t.calls.map((c) => c.method), ['POST', 'PATCH']);
 });
+
+test('auto-refresh without a token asks to sign in once, and again only after a publish has worked', async () => {
+  const over: Options = { token: undefined, state: { gistId: 'g1', accountId: 'a1', owner: 'alice', hash: 'old' } };
+  const t = setup(over);
+  const asks = async () => {
+    const out = await t.publisher.publish({ interactive: false });
+    return !out.ok && out.promptSignIn === true;
+  };
+  assert.strictEqual(await asks(), true);
+  assert.strictEqual(await asks(), false);
+
+  over.token = 'tok';
+  assert.strictEqual((await t.publisher.publish({ interactive: true })).ok, true);
+  over.token = undefined;
+  t.days[0].ms = 120 * MIN;
+  assert.strictEqual(await asks(), true);
+});
