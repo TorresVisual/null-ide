@@ -1,0 +1,9 @@
+push: allow
+git: main
+checks:
+  # run only the lines that match what you changed
+  - npm test --prefix extensions/<name>
+  - node --test "scripts/*.test.mjs"
+  - cargo test --locked --manifest-path setup/Cargo.toml -p null-setup-core -p null-setup
+  - cargo test --locked --manifest-path launcher/Cargo.toml
+  - cmake --build shell-ext-build --config Release && ctest --test-dir shell-ext-build -C Release --output-on-failure

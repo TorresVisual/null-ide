@@ -61,3 +61,8 @@ Conventions for every extension with a `src/`:
 - Full builds normally run in GitHub Actions, not locally. `scripts/build-local.ps1` is the exception: it mirrors the `build-windows` job for iterating on `build.yml`, `shell-ext/`, `setup/`, or the VSCodium/VS Code patch/merge steps — things `scripts/sync-local.ps1` can't reach. Don't run it without being asked; it takes tens of minutes and needs Node, Rust, CMake, VS2022 installed (see the script's header for the full list).
 - Iterate locally with `scripts/sync-local.ps1` (pushes compiled extensions + workbench assets into an installed Null IDE), then `scripts/reload-local.ps1` — `Developer: Reload Window` still serves cached `null-custom.css` / `null-splash.js`. The `/verify-local` skill chains both with the integration specs.
 - Do not set the Microsoft extension gallery env var silently; document it in the README only.
+
+## Checks and git
+
+- The check commands are `checks` in `.exec.yml`; run the ones that match what you changed. Integration tests run only on request.
+- Commit directly on `main`; upstream VSCodium bumps arrive as PRs. Push after issue work; push small fixes only when asked.
