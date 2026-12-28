@@ -49,7 +49,7 @@ Always audited in update mode (it has no sync marker, so the check is not diff-g
 | Usage | `null` CLI flags in `docs/specs/safe-mode-design.md`, `product.json` `extensionRecommendations` and `configurationDefaults` |
 | Privacy | every network call: `product.json` `enableTelemetry`, `fetch`/`https` use in `extensions/*/src` |
 | Building, Development | `.github/workflows/*.yml` (name, cron, triggers), `VSCODIUM_TAG`, the layout tree vs `ls`, `scripts/*` it names |
-| Links | every relative path exists (`docs/ROADMAP.md`, `patches/`, `docs/wiki/`, ...) |
+| Links | every relative path exists (`docs/specs/`, `patches/`, `docs/wiki/`, ...) |
 
 Rules: keep it a landing page. If a fix needs more than a sentence or a table row, put the detail in the matching wiki page and link it. Do not add settings, per-command lists or version numbers. Report claims you cannot verify instead of guessing.
 

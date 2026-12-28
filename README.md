@@ -260,7 +260,7 @@ For a deeper tour of the architecture, see [the build notes](docs/agents/build.m
 
 ## Roadmap
 
-Planned work, such as the C++ development layer (CMake, toolchain and debugger orchestration on top of clangd), is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+Planned work is tracked in [GitHub Issues](https://github.com/TorresVisual/null-ide/issues).
 
 See the [open issues](https://github.com/TorresVisual/null-ide/issues) for a full list of proposed features (and known issues).
 

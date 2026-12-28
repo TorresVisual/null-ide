@@ -102,4 +102,4 @@ A native C++ COM in-process server implementing `IExplorerCommand`, packed as a 
 
 ## Design docs
 
-Specs and plans are in [`docs/specs/`](https://github.com/TorresVisual/null-ide/tree/main/docs/specs) and [`docs/plans/`](https://github.com/TorresVisual/null-ide/tree/main/docs/plans); the roadmap is [`docs/ROADMAP.md`](https://github.com/TorresVisual/null-ide/blob/main/docs/ROADMAP.md).
+Specs are in [`docs/specs/`](https://github.com/TorresVisual/null-ide/tree/main/docs/specs); planned work is in [GitHub Issues](https://github.com/TorresVisual/null-ide/issues).

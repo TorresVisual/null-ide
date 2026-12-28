@@ -22,4 +22,4 @@ Asset viewers (#151): `viewerProvider.ts` is a `CustomReadonlyEditorProvider` (`
 
 `out/` is tracked. After editing `src/`, run `npm run compile` and commit the refreshed `out/` as `chore: refresh null-unreal compiled output`.
 
-Design `docs/specs/null-unreal-tooling-design.md` and `docs/specs/null-unreal-asset-core-design.md`; plan `docs/plans/null-unreal-m1-foundation.md`.
+Design `docs/specs/null-unreal-tooling-design.md` and `docs/specs/null-unreal-asset-core-design.md`.

@@ -101,7 +101,7 @@ Before creating an issue, check every candidate against all available project st
 
 1. Current source code
 2. `TODO.md`
-3. `docs/ROADMAP.md` — grep it for terms related to the candidate. It records decisions inline, including options explicitly rejected on inspection, and it is the authoritative source when it disagrees with `TODO.md`.
+3. Open and closed GitHub Issues — closed as not planned means rejected
 4. Documentation and notes
 5. Recent Git history
 6. Existing GitHub Issues
@@ -110,7 +110,7 @@ Reject an idea if it:
 
 * already exists in the implementation
 * is already planned in `TODO.md`
-* was explicitly decided against in `docs/ROADMAP.md` (a rejected option, a dropped/superseded item, or a documented decision that already covers this ground)
+* was explicitly decided against (an issue closed as not planned, or a documented decision that already covers this ground)
 * is already represented by a GitHub Issue
 * is a near-duplicate of an existing issue
 * is merely a rewording of existing planned work
