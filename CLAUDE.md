@@ -59,7 +59,7 @@ Conventions for every extension with a `src/`:
 - Work only inside `D:\Coding\Apps\null-ide\` and its subdirectories.
 - Do not touch system PATH, registry, or any existing VS Code/VSCodium installation outside this repo's installer scripts.
 - Full builds normally run in GitHub Actions, not locally. `scripts/build-local.ps1` is the exception: it mirrors the `build-windows` job for iterating on `build.yml`, `shell-ext/`, `setup/`, or the VSCodium/VS Code patch/merge steps — things `scripts/sync-local.ps1` can't reach. Don't run it without being asked; it takes tens of minutes and needs Node, Rust, CMake, VS2022 installed (see the script's header for the full list).
-- Iterate locally with `scripts/sync-local.ps1` (pushes compiled extensions + workbench assets into an installed Null IDE), then `scripts/reload-local.ps1` — `Developer: Reload Window` still serves cached `null-custom.css` / `null-splash.js`. The `/verify-local` skill chains both with the integration specs.
+- Iterate locally with `scripts/sync-local.ps1` (pushes compiled extensions + workbench assets into an installed Null IDE), then `scripts/reload-local.ps1` — `Developer: Reload Window` still serves cached `null-custom.css` / `null-splash.js`. The `/verify-local` skill runs the sync and then the integration specs; run `reload-local.ps1` yourself to see CSS or splash changes.
 - Do not set the Microsoft extension gallery env var silently; document it in the README only.
 
 ## Checks and git
