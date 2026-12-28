@@ -801,6 +801,12 @@ jobs:
           "$($hash.Hash.ToLower())  $zip" | Set-Content "$zip.sha256" -Encoding ASCII -NoNewline
           Write-Host "Checksum written: $($hash.Hash.ToLower())"
 
+      # Unpacks the zip users download and starts it; before publishing, so a dead build is not released.
+      - name: Smoke-test the packaged app
+        shell: pwsh
+        timeout-minutes: 10
+        run: node ide-overlay/scripts/windows-smoke.mjs (Get-Item null-ide-win32-x64-*.zip).FullName
+
       - name: Stage the setup stub
         shell: pwsh
         run: |
