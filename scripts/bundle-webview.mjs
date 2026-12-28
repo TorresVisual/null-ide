@@ -18,7 +18,9 @@ export function joinScripts(scripts) {
 function bundle(tsconfig, output) {
   // The configs are plain JSON; `include` lists literal files under src/, dependencies first.
   const { include } = JSON.parse(fs.readFileSync(tsconfig, 'utf8'));
-  const tsc = createRequire(path.resolve('package.json')).resolve('typescript/bin/tsc');
+  // TypeScript's `exports` does not list `bin/tsc`, so resolve it from the package folder.
+  const manifest = createRequire(path.resolve('package.json')).resolve('typescript/package.json');
+  const tsc = path.join(path.dirname(manifest), 'bin', 'tsc');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'null-webview-'));
   try {
     execFileSync(process.execPath, [tsc, '-p', tsconfig, '--noEmit', 'false', '--outDir', temp], { stdio: 'inherit' });
