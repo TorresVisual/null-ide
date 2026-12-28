@@ -39,10 +39,12 @@ fn rejects_path_traversal_and_writes_nothing_outside() {
 #[test]
 fn rejects_absolute_entry_names() {
     let tmp = tempfile::tempdir().unwrap();
-    let zip = tmp.path().join("abs.zip");
-    support::make_zip(&zip, &[("null.exe", b"exe"), ("C:\\Windows\\evil.txt", b"x")]);
-    let err = run(|c| extract(&zip, &tmp.path().join("stage"), c)).unwrap_err();
-    assert!(matches!(err, Error::Package(_)));
+    for (i, name) in ["C:\\Windows\\evil.txt", "/evil.txt", "\\\\host\\share\\evil.txt", "C:evil.txt", "./C:\\evil.txt", "a/../c:null.exe"].into_iter().enumerate() {
+        let zip = tmp.path().join(format!("abs{i}.zip"));
+        support::make_zip(&zip, &[("null.exe", b"exe"), (name, b"x")]);
+        let err = run(|c| extract(&zip, &tmp.path().join("stage"), c)).expect_err(name);
+        assert!(matches!(err, Error::Package(_)), "{name}");
+    }
 }
 
 #[test]
