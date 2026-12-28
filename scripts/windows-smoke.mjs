@@ -23,6 +23,24 @@ function killTree(child) {
 	else child.kill('SIGKILL');
 }
 
+// Killed processes release their files late, and a leftover temp folder is no reason to fail.
+export async function removeDir(dir, { retryMs = 500, timeoutMs = 30_000 } = {}) {
+	const deadline = Date.now() + timeoutMs;
+	for (;;) {
+		try {
+			// rmSync's own maxRetries gave up at once on EPERM in CI.
+			rmSync(dir, { recursive: true, force: true });
+			return;
+		} catch (error) {
+			if (Date.now() > deadline) {
+				console.warn(`smoke: could not remove ${dir}: ${error.message}`);
+				return;
+			}
+			await sleep(retryMs);
+		}
+	}
+}
+
 /** Starts `command` with a throwaway profile; throws unless the app comes up and stays up. */
 export async function checkStart(command, { timeoutMs = 90_000, settleMs = 25_000 } = {}) {
 	const work = mkdtempSync(join(tmpdir(), 'null-smoke-'));
@@ -67,11 +85,7 @@ export async function checkStart(command, { timeoutMs = 90_000, settleMs = 25_00
 		if (failures.length) throw new Error(`an extension failed to activate:\n${failures.join('\n')}`);
 	} finally {
 		killTree(child);
-		try {
-			rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
-		} catch (error) {
-			console.warn(`smoke: could not remove ${work}: ${error.message}`);
-		}
+		await removeDir(work);
 	}
 }
 
@@ -87,7 +101,7 @@ async function main(zip) {
 		await checkStart([exe]);
 		console.log('smoke: the packaged app starts');
 	} finally {
-		rmSync(app, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+		await removeDir(app);
 	}
 }
 

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { checkStart } from './windows-smoke.mjs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { checkStart, removeDir } from './windows-smoke.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'smoke-test-'));
 after(() => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
@@ -43,4 +45,32 @@ test('fails when the app exits during startup', async () => {
 test('fails when an extension fails to activate', async () => {
 	const log = HOST_STARTED + "[error] Activating extension 'null.null-env' failed due to an error:\n";
 	await assert.rejects(check(fakeApp({ logs: { 'window1/exthost/exthost.log': log } })), /null\.null-env/);
+});
+
+// Windows cannot delete a process's working directory, as with files the killed app still holds.
+function holdDir(ms) {
+	const dir = join(work, `held${apps++}`);
+	mkdirSync(dir);
+	const holder = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${ms})`], { cwd: dir, stdio: 'ignore' });
+	return { dir, holder };
+}
+
+const windowsOnly = { skip: process.platform !== 'win32' };
+
+test('removes a folder once the process holding it is gone', windowsOnly, async () => {
+	const { dir } = holdDir(1500);
+	await sleep(200);
+	await removeDir(dir, { retryMs: 100, timeoutMs: 10_000 });
+	assert.equal(existsSync(dir), false);
+});
+
+test('only warns when a folder stays locked, so a good build does not fail', windowsOnly, async () => {
+	const { dir, holder } = holdDir(60_000);
+	await sleep(200);
+	try {
+		await removeDir(dir, { retryMs: 100, timeoutMs: 500 });
+		assert.equal(existsSync(dir), true);
+	} finally {
+		holder.kill();
+	}
 });
