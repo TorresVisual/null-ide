@@ -31,12 +31,12 @@ GitHub issues.
      notes' linked issue/PR). Note in the issue that it must apply against the
      current `MS_TAG`.
    - **Adapt**: belongs in a Null component, or upstream changed something Null
-     replaces (`null-markdown` vs. the built-in preview, the dashboard vs. Welcome,
+     replaces (`null-notes` vs. the built-in Markdown preview, the dashboard vs. Welcome,
      patch 007 vs. the Accounts menu, patch 006 vs. the Settings TOC,
      `configurationDefaults` that turn it off). Build it the Null way.
    - **Wait**: good, but fine to arrive with the VSCodium bump.
    - **N/A**: doesn't fit Null.
-5. **File issues** for Backport and Adapt rows through the `file-issue` skill, after
+5. **File issues** for Backport and Adapt rows through the `exec:file-issue` skill, after
    checking for duplicates (`gh issue list --search`). Each issue covers: what VS Code
    introduced (version + release-notes link), why it helps, what the Null version
    should do, how it differs from upstream, acceptance criteria, and a
