@@ -8,4 +8,3 @@
 - 2026-12-28: `D:\Coding\Apps\null-notes` has two print fixes that were never pushed (`5f285dc`, `183ccf0`); they exist only on this machine and now need a rebase onto `main`.
 - 2026-12-28: the null-notes repo has open Dependabot alerts outside its npm runtime packages; no issue tracks them.
 - 2026-12-28: in a debug build of Null Notes, indexing a 210k-character note took 25 s after an edit, and reopening it meanwhile showed nothing until it finished; not checked in a release build.
-- 2026-12-28: `npm audit` reports 3 moderate advisories in eight extensions, from their dev dependency `glob` 13 (and `minimatch`); it only loads the integration specs, so Node's own `fs.glob` could replace it.
