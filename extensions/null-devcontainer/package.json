@@ -25,7 +25,7 @@
     "test": "tsc -p tsconfig.json && node --test out/devcontainer.test.js"
   },
   "devDependencies": {
-    "typescript": "^5.8.0",
+    "typescript": "^6.0.3",
     "@types/vscode": "^1.93.0",
     "@types/node": "^22.0.0"
   }
