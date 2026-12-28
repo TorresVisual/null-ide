@@ -2,3 +2,4 @@
 
 - 2026-12-28: CI runs extension tests only for `null-notes`; a failing test in another extension does not stop a release build.
 - 2026-12-28: `scripts/linux-smoke.sh` passes once any log file exists and the process lives, so a Linux build with a blank window would pass; `windows-smoke.mjs` waits for the extension host.
+- 2026-12-28: `@types/vscode` in the extension lockfiles (1.150) is ahead of the VS Code that VSCodium ships (1.143), so the compiler accepts APIs that do not exist in the built IDE.
