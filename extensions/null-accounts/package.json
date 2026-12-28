@@ -5,14 +5,27 @@
   "version": "1.0.0",
   "publisher": "null",
   "license": "MIT",
-  "engines": { "vscode": "^1.85.0" },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
   "main": "./out/extension.js",
-  "extensionKind": ["ui"],
-  "activationEvents": ["onStartupFinished"],
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "nullWorkspace": {
     "features": [
-      { "id": "accounts", "label": "Accounts", "category": "account", "icon": "account",
-        "command": "null-accounts.open", "description": "GitHub & GitLab", "order": 10 }
+      {
+        "id": "accounts",
+        "label": "Accounts",
+        "category": "account",
+        "icon": "account",
+        "command": "null-accounts.open",
+        "description": "GitHub & GitLab",
+        "order": 10
+      }
     ]
   },
   "contributes": {
@@ -29,20 +42,37 @@
           "type": "object",
           "default": {},
           "scope": "application",
-          "additionalProperties": { "type": "string" },
+          "additionalProperties": {
+            "type": "string"
+          },
           "markdownDescription": "OAuth application ID per self-hosted GitLab host, e.g. `{ \"git.example.org\": \"abc123\" }`. Register the application on that instance as a non-confidential app with the scopes `read_user api write_repository`."
         }
       }
     },
     "commands": [
-      { "command": "null-accounts.open", "title": "Null Accounts: Manage Accounts" },
-      { "command": "null-accounts.switchAccount", "title": "Null Accounts: Switch Account for This Project" },
-      { "command": "null-accounts.addAccount", "title": "Null Accounts: Add Account" },
-      { "command": "null-accounts.bindFolderToAccount", "title": "Null Accounts: Use Account for This Project" }
+      {
+        "command": "null-accounts.open",
+        "title": "Null Accounts: Manage Accounts"
+      },
+      {
+        "command": "null-accounts.switchAccount",
+        "title": "Null Accounts: Switch Account for This Project"
+      },
+      {
+        "command": "null-accounts.addAccount",
+        "title": "Null Accounts: Add Account"
+      },
+      {
+        "command": "null-accounts.bindFolderToAccount",
+        "title": "Null Accounts: Use Account for This Project"
+      }
     ],
     "menus": {
       "commandPalette": [
-        { "command": "null-accounts.bindFolderToAccount", "when": "false" }
+        {
+          "command": "null-accounts.bindFolderToAccount",
+          "when": "false"
+        }
       ]
     }
   },
@@ -53,12 +83,12 @@
     "test:integration": "node ./out/test/runTest.js"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "@types/vscode": "^1.85.0",
-    "@types/node": "^22.0.0",
-    "@vscode/test-electron": "^3.1.0",
-    "mocha": "^11.8.0",
     "@types/mocha": "^10.0.10",
-    "glob": "^13.0.6"
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^3.1.0",
+    "glob": "^13.0.6",
+    "mocha": "^11.8.0",
+    "typescript": "^7.1.2"
   }
 }

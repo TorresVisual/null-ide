@@ -357,7 +357,7 @@
                     try {
                         this.canvas.releasePointerCapture(e.pointerId);
                     }
-                    catch ( /* already released */_a) { /* already released */ }
+                    catch (_a) { /* already released */ }
                 }
                 this.dragMode = null;
             };

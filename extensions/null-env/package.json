@@ -14,8 +14,15 @@
   ],
   "nullWorkspace": {
     "features": [
-      { "id": "env", "label": "Environment Check", "category": "setup", "icon": "checklist",
-        "command": "null.env.check", "description": "Missing tools & extensions", "order": 10 }
+      {
+        "id": "env",
+        "label": "Environment Check",
+        "category": "setup",
+        "icon": "checklist",
+        "command": "null.env.check",
+        "description": "Missing tools & extensions",
+        "order": 10
+      }
     ]
   },
   "contributes": {
@@ -37,12 +44,12 @@
     "test:integration": "node ./out/test/runTest.js"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "@types/vscode": "^1.93.0",
-    "@types/node": "^22.0.0",
-    "@vscode/test-electron": "^3.1.0",
-    "mocha": "^11.8.0",
     "@types/mocha": "^10.0.10",
-    "glob": "^13.0.6"
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.93.0",
+    "@vscode/test-electron": "^3.1.0",
+    "glob": "^13.0.6",
+    "mocha": "^11.8.0",
+    "typescript": "^7.1.2"
   }
 }

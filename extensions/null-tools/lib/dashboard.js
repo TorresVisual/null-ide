@@ -154,7 +154,7 @@
         const message = event.data;
         if (message.type === 'projects') {
             loaded = true;
-            projects = message.projects.map(project => { var _a, _b; return (Object.assign(Object.assign({}, project), { gitStatus: (_b = (_a = projects.find(known => known.path === project.path)) === null || _a === void 0 ? void 0 : _a.gitStatus) !== null && _b !== void 0 ? _b : null })); });
+            projects = message.projects.map(project => { var _a; var _b; return (Object.assign(Object.assign({}, project), { gitStatus: (_b = (_a = projects.find(known => known.path === project.path)) === null || _a === void 0 ? void 0 : _a.gitStatus) !== null && _b !== void 0 ? _b : null })); });
             render();
         }
         else if (message.type === 'gitStatus') {

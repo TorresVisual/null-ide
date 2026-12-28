@@ -455,7 +455,8 @@ function pickMany(anchor, title, items, apply) {
             return true;
         });
         dropdownsEl.innerHTML = shown.map(d => {
-            var _a, _b;
+            var _a;
+            var _b;
             // A set filter names its value (or how many) so the row reads as a summary of the query.
             const values = d.key === 'sort' ? (view.sort === null ? [] : [(_b = (_a = SORTS.find(([v]) => v === view.sort)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : view.sort])
                 : view.selected[d.key] || [];

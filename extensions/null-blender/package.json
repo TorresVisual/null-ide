@@ -8,14 +8,20 @@
   "engines": {
     "vscode": "^1.93.0"
   },
-  "extensionKind": ["ui"],
+  "extensionKind": [
+    "ui"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "customEditors": [
       {
         "viewType": "null-blender.preview",
         "displayName": "Blender Preview",
-        "selector": [{ "filenamePattern": "*.blend" }],
+        "selector": [
+          {
+            "filenamePattern": "*.blend"
+          }
+        ],
         "priority": "default"
       }
     ],
@@ -59,6 +65,6 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.93.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   }
 }

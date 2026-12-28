@@ -5,10 +5,16 @@
   "version": "1.0.0",
   "publisher": "null",
   "license": "MIT",
-  "engines": { "vscode": "^1.85.0" },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
   "main": "./out/extension.js",
-  "extensionKind": ["ui"],
-  "extensionDependencies": ["null.null-accounts"],
+  "extensionKind": [
+    "ui"
+  ],
+  "extensionDependencies": [
+    "null.null-accounts"
+  ],
   "scripts": {
     "compile": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-issues.json lib/issues.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-issue-detail.json lib/issueDetail.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-dashboard.json lib/dashboard.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-recent-projects.json lib/recent-projects.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-commit-graph.json lib/commitGraph.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-pull-detail.json lib/pullDetail.js",
     "test": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-shared.json out/webview-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-recent-projects.json lib/recent-projects.js && node --test out/commitMessage.test.js out/commitValidation.test.js out/recentProjects.test.js out/recentProjectsProjection.test.js out/dashboardLauncher.test.js out/scratchNotesStorage.test.js out/autoGitignore.test.js out/versionComparison.test.js out/nullNotes.test.js out/github/githubRemote.test.js out/github/issueFilter.test.js out/github/promptFormat.test.js out/github/gitBranch.test.js out/github/taskList.test.js out/github/issueTemplates.test.js out/dashboardGitStatus.test.js out/dashboardActions.test.js out/dashboardAccounts.test.js out/dashboardHome.test.js out/claudeTabIntegration.test.js out/claudeInstalled.test.js out/claudeRequests.test.js out/worktrees.test.js out/followAlong.test.js out/whyIsThisHere.test.js out/github/githubApi.test.js out/webviewShared.test.js out/webviewDetail.test.js out/github/searchQuery.test.js out/github/githubQueries.test.js out/github/detailQueries.test.js out/webviewList.test.js out/github/recentlyCreated.test.js out/webviewComposer.test.js out/webviewCreate.test.js out/webviewPullDetail.test.js out/github/issueDrafts.test.js out/github/issueSuggest.test.js out/github/createExtras.test.js out/github/imageUrls.test.js out/github/imageCache.test.js out/github/imageUpload.test.js out/github/githubSession.test.js out/recovery/crashMarker.test.js out/recovery/interruptedSessions.test.js out/claudeContext/claudeContext.test.js out/claudeContext/transcriptReader.test.js out/claudeContext/panelHtml.test.js out/claudeContext/noSpawn.test.js out/featureRegistry.test.js out/featureManifests.test.js out/graph/gitRun.test.js out/graph/gitLog.test.js out/graph/graphLayout.test.js out/graph/gitGraphService.test.js out/graph/gitActions.test.js out/graph/graphMenus.test.js out/graph/graphMessages.test.js out/webviewCommitGraph.test.js out/updateStatus.test.js out/firstRun.test.js out/dataDir.test.js out/pulls/pullModel.test.js out/pulls/pullDocs.test.js out/pulls/pullApi.test.js out/pulls/pullCheckout.test.js out/pulls/pullFilter.test.js out/pulls/pullDetailModel.test.js out/pulls/pullDetailApi.test.js out/pulls/pullReviewApi.test.js out/pulls/pullActionsModel.test.js out/pulls/pullLifecycleApi.test.js out/workflows/workflowsModel.test.js out/workflows/workflowsApi.test.js out/workflows/workflowLogDocs.test.js out/workflows/dispatchInputs.test.js out/workflows/jobLog.test.js out/widgets/widgetQueries.test.js out/widgets/widgetSections.test.js out/widgets/widgetStore.test.js out/presenceOwnership.test.js out/widgets/widgetFetch.test.js out/widgets/widgetRefresher.test.js out/widgets/widgetSetup.test.js",
@@ -20,34 +26,93 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "@types/vscode": "^1.85.0",
+    "@types/mocha": "^10.0.10",
     "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
     "@types/ws": "^8.18.1",
     "@vscode/test-electron": "^3.1.0",
+    "glob": "^13.0.6",
     "mocha": "^11.8.0",
-    "@types/mocha": "^10.0.10",
-    "glob": "^13.0.6"
+    "typescript": "^7.1.2"
   },
-  "activationEvents": ["onStartupFinished", "onCustomEditor:null.dashboard"],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCustomEditor:null.dashboard"
+  ],
   "nullWorkspace": {
     "features": [
-      { "id": "dashboard", "label": "Dashboard", "category": "develop", "icon": "home",
-        "command": "null.openDashboard", "description": "Projects & recent folders", "order": 10 },
-      { "id": "issues", "label": "GitHub Issues", "category": "develop", "icon": "issues",
-        "command": "null.issues.focus", "description": "Open the issues sidebar", "order": 20 },
-      { "id": "graph", "label": "Commit Graph", "category": "develop", "icon": "git-commit",
-        "command": "null.graph.open", "description": "Browse and act on git history", "order": 30 },
-      { "id": "setup", "label": "Null Setup", "category": "setup", "icon": "settings-gear",
-        "command": "null.setup.open", "description": "Shortcuts, built-ins, uninstall", "order": 5 },
-      { "id": "pulls", "label": "Pull Requests", "category": "develop", "icon": "git-pull-request",
-        "command": "null.pulls.open", "description": "Review pull requests in the editor", "order": 25 },
-      { "id": "workflows", "label": "GitHub Actions", "category": "develop", "icon": "play-circle",
-        "command": "null.workflows.open", "description": "Browse workflow runs, logs and actions", "order": 27 },
-      { "id": "widgets", "label": "Desktop Widgets", "category": "setup", "icon": "layout",
-        "command": "null.widgets.setup", "description": "Show Projects, Issues and PRs on the desktop", "order": 40 },
-      { "id": "claude-context", "label": "Claude Context", "category": "insights", "icon": "dashboard",
-        "command": "null.claude.context.reveal", "description": "Context usage of the focused Claude session", "order": 30 }
+      {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "category": "develop",
+        "icon": "home",
+        "command": "null.openDashboard",
+        "description": "Projects & recent folders",
+        "order": 10
+      },
+      {
+        "id": "issues",
+        "label": "GitHub Issues",
+        "category": "develop",
+        "icon": "issues",
+        "command": "null.issues.focus",
+        "description": "Open the issues sidebar",
+        "order": 20
+      },
+      {
+        "id": "graph",
+        "label": "Commit Graph",
+        "category": "develop",
+        "icon": "git-commit",
+        "command": "null.graph.open",
+        "description": "Browse and act on git history",
+        "order": 30
+      },
+      {
+        "id": "setup",
+        "label": "Null Setup",
+        "category": "setup",
+        "icon": "settings-gear",
+        "command": "null.setup.open",
+        "description": "Shortcuts, built-ins, uninstall",
+        "order": 5
+      },
+      {
+        "id": "pulls",
+        "label": "Pull Requests",
+        "category": "develop",
+        "icon": "git-pull-request",
+        "command": "null.pulls.open",
+        "description": "Review pull requests in the editor",
+        "order": 25
+      },
+      {
+        "id": "workflows",
+        "label": "GitHub Actions",
+        "category": "develop",
+        "icon": "play-circle",
+        "command": "null.workflows.open",
+        "description": "Browse workflow runs, logs and actions",
+        "order": 27
+      },
+      {
+        "id": "widgets",
+        "label": "Desktop Widgets",
+        "category": "setup",
+        "icon": "layout",
+        "command": "null.widgets.setup",
+        "description": "Show Projects, Issues and PRs on the desktop",
+        "order": 40
+      },
+      {
+        "id": "claude-context",
+        "label": "Claude Context",
+        "category": "insights",
+        "icon": "dashboard",
+        "command": "null.claude.context.reveal",
+        "description": "Context usage of the focused Claude session",
+        "order": 30
+      }
     ]
   },
   "contributes": {
@@ -55,29 +120,149 @@
       {
         "viewType": "null.dashboard",
         "displayName": "Null Dashboard",
-        "selector": [{ "filenamePattern": "null-dashboard:/**" }],
+        "selector": [
+          {
+            "filenamePattern": "null-dashboard:/**"
+          }
+        ],
         "priority": "default"
       }
     ],
     "commands": [
-      { "command": "null.claude.context.show.ok.0", "title": "Claude context", "icon": { "light": "media/context-ok-0.svg", "dark": "media/context-ok-0.svg" } },
-      { "command": "null.claude.context.show.ok.1", "title": "Claude context", "icon": { "light": "media/context-ok-1.svg", "dark": "media/context-ok-1.svg" } },
-      { "command": "null.claude.context.show.ok.2", "title": "Claude context", "icon": { "light": "media/context-ok-2.svg", "dark": "media/context-ok-2.svg" } },
-      { "command": "null.claude.context.show.ok.3", "title": "Claude context", "icon": { "light": "media/context-ok-3.svg", "dark": "media/context-ok-3.svg" } },
-      { "command": "null.claude.context.show.ok.4", "title": "Claude context", "icon": { "light": "media/context-ok-4.svg", "dark": "media/context-ok-4.svg" } },
-      { "command": "null.claude.context.show.warn.0", "title": "Claude context", "icon": { "light": "media/context-warn-0.svg", "dark": "media/context-warn-0.svg" } },
-      { "command": "null.claude.context.show.warn.1", "title": "Claude context", "icon": { "light": "media/context-warn-1.svg", "dark": "media/context-warn-1.svg" } },
-      { "command": "null.claude.context.show.warn.2", "title": "Claude context", "icon": { "light": "media/context-warn-2.svg", "dark": "media/context-warn-2.svg" } },
-      { "command": "null.claude.context.show.warn.3", "title": "Claude context", "icon": { "light": "media/context-warn-3.svg", "dark": "media/context-warn-3.svg" } },
-      { "command": "null.claude.context.show.warn.4", "title": "Claude context", "icon": { "light": "media/context-warn-4.svg", "dark": "media/context-warn-4.svg" } },
-      { "command": "null.claude.context.show.high.0", "title": "Claude context", "icon": { "light": "media/context-high-0.svg", "dark": "media/context-high-0.svg" } },
-      { "command": "null.claude.context.show.high.1", "title": "Claude context", "icon": { "light": "media/context-high-1.svg", "dark": "media/context-high-1.svg" } },
-      { "command": "null.claude.context.show.high.2", "title": "Claude context", "icon": { "light": "media/context-high-2.svg", "dark": "media/context-high-2.svg" } },
-      { "command": "null.claude.context.show.high.3", "title": "Claude context", "icon": { "light": "media/context-high-3.svg", "dark": "media/context-high-3.svg" } },
-      { "command": "null.claude.context.show.high.4", "title": "Claude context", "icon": { "light": "media/context-high-4.svg", "dark": "media/context-high-4.svg" } },
-      { "command": "null.claude.context.reveal", "title": "Claude Context: Show" },
-      { "command": "null.widgets.setup", "title": "Null: Set Up Widgets", "icon": "$(layout)" },
-      { "command": "null.widgets.refresh", "title": "Null: Refresh Widgets", "icon": "$(refresh)" },
+      {
+        "command": "null.claude.context.show.ok.0",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-ok-0.svg",
+          "dark": "media/context-ok-0.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.ok.1",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-ok-1.svg",
+          "dark": "media/context-ok-1.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.ok.2",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-ok-2.svg",
+          "dark": "media/context-ok-2.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.ok.3",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-ok-3.svg",
+          "dark": "media/context-ok-3.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.ok.4",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-ok-4.svg",
+          "dark": "media/context-ok-4.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.warn.0",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-warn-0.svg",
+          "dark": "media/context-warn-0.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.warn.1",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-warn-1.svg",
+          "dark": "media/context-warn-1.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.warn.2",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-warn-2.svg",
+          "dark": "media/context-warn-2.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.warn.3",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-warn-3.svg",
+          "dark": "media/context-warn-3.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.warn.4",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-warn-4.svg",
+          "dark": "media/context-warn-4.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.high.0",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-high-0.svg",
+          "dark": "media/context-high-0.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.high.1",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-high-1.svg",
+          "dark": "media/context-high-1.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.high.2",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-high-2.svg",
+          "dark": "media/context-high-2.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.high.3",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-high-3.svg",
+          "dark": "media/context-high-3.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.show.high.4",
+        "title": "Claude context",
+        "icon": {
+          "light": "media/context-high-4.svg",
+          "dark": "media/context-high-4.svg"
+        }
+      },
+      {
+        "command": "null.claude.context.reveal",
+        "title": "Claude Context: Show"
+      },
+      {
+        "command": "null.widgets.setup",
+        "title": "Null: Set Up Widgets",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "null.widgets.refresh",
+        "title": "Null: Refresh Widgets",
+        "icon": "$(refresh)"
+      },
       {
         "command": "null.generateCommitMessage",
         "title": "Null: Generate Commit Message",
@@ -265,56 +450,218 @@
         "title": "Null: Insert Issue Reference into Commit Message",
         "icon": "$(references)"
       },
-      { "command": "null.graph.open", "title": "Null: Open Commit Graph", "icon": "$(git-commit)" },
-      { "command": "null.graph.refresh", "title": "Null: Refresh Commit Graph", "icon": "$(refresh)" },
-      { "command": "null.graph.pull", "title": "Null: Pull", "icon": "$(repo-pull)" },
-      { "command": "null.graph.checkout", "title": "Checkout…" },
-      { "command": "null.graph.createBranch", "title": "Create Branch Here…" },
-      { "command": "null.graph.cherryPick", "title": "Cherry-pick" },
-      { "command": "null.graph.revert", "title": "Revert" },
-      { "command": "null.graph.reset.soft", "title": "Reset (soft)…" },
-      { "command": "null.graph.reset.mixed", "title": "Reset (mixed)…" },
-      { "command": "null.graph.reset.hard", "title": "Reset (hard)…" },
-      { "command": "null.graph.copySha", "title": "Copy SHA" },
-      { "command": "null.graph.continue", "title": "Null: Continue Git Operation" },
-      { "command": "null.graph.skip", "title": "Null: Skip Git Operation Step" },
-      { "command": "null.graph.abort", "title": "Null: Abort Git Operation" },
-      { "command": "null.pulls.open", "title": "Null: Show Pull Requests" },
-      { "command": "null.pulls.refresh", "title": "Null: Refresh Pull Requests", "icon": "$(refresh)" },
-      { "command": "null.pulls.checkout", "title": "Null: Check Out Pull Request", "icon": "$(git-branch)" },
-      { "command": "null.pulls.openOnGitHub", "title": "Null: Open Pull Request on GitHub", "icon": "$(link-external)" },
-      { "command": "null.pulls.openDetail", "title": "Null: Open Pull Request Details", "icon": "$(open-preview)" },
-      { "command": "null.pulls.finishReview", "title": "Null: Finish Pull Request Review…" },
-      { "command": "null.pulls.openFileDiff", "title": "Null: Open Pull Request File Diff" },
-      { "command": "null.pulls.comment", "title": "Comment Now" },
-      { "command": "null.pulls.addToReview", "title": "Add Review Comment" },
-      { "command": "null.pulls.resolveThread", "title": "Resolve Thread", "icon": "$(check)" },
-      { "command": "null.pulls.unresolveThread", "title": "Unresolve Thread", "icon": "$(discard)" },
-      { "command": "null.pulls.filter", "title": "Null: Filter Pull Requests", "icon": "$(filter)" },
-      { "command": "null.pulls.resetFilter", "title": "Null: Reset Pull Request Filters" },
-      { "command": "null.workflows.open", "title": "Null: Show GitHub Actions" },
-      { "command": "null.workflows.refresh", "title": "Null: Refresh GitHub Actions", "icon": "$(refresh)" },
-      { "command": "null.workflows.signIn", "title": "Null: Sign in to GitHub for GitHub Actions" },
-      { "command": "null.workflows.loadMore", "title": "Null: Load More Workflow Runs" },
-      { "command": "null.workflows.openOnGitHub", "title": "Open on GitHub", "icon": "$(link-external)" },
-      { "command": "null.workflows.openWorkflowFile", "title": "Open Workflow File", "icon": "$(go-to-file)" },
-      { "command": "null.workflows.createWorkflow", "title": "Create Workflow" },
-      { "command": "null.workflows.filter", "title": "Null: Filter GitHub Actions Runs", "icon": "$(filter)" },
-      { "command": "null.workflows.filterByWorkflow", "title": "Filter Runs by This Workflow", "icon": "$(filter)" },
-      { "command": "null.workflows.rerunAll", "title": "Re-run All Jobs", "icon": "$(debug-rerun)" },
-      { "command": "null.workflows.rerunFailed", "title": "Re-run Failed Jobs" },
-      { "command": "null.workflows.rerunJob", "title": "Re-run Job", "icon": "$(debug-rerun)" },
-      { "command": "null.workflows.cancel", "title": "Cancel Run", "icon": "$(debug-stop)" },
-      { "command": "null.workflows.enable", "title": "Enable Workflow" },
-      { "command": "null.workflows.dispatch", "title": "Run Workflow…", "icon": "$(play)" },
-      { "command": "null.workflows.openLog", "title": "Open Log" },
-      { "command": "null.workflows.showFailureLog", "title": "Show Failure Log", "icon": "$(error)" },
-      { "command": "null.workflows.showRunFailure", "title": "Null: Show Workflow Run Failure Log" },
-      { "command": "null.workflows.revealRun", "title": "Null: Show Workflow Run in GitHub Actions" }
+      {
+        "command": "null.graph.open",
+        "title": "Null: Open Commit Graph",
+        "icon": "$(git-commit)"
+      },
+      {
+        "command": "null.graph.refresh",
+        "title": "Null: Refresh Commit Graph",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "null.graph.pull",
+        "title": "Null: Pull",
+        "icon": "$(repo-pull)"
+      },
+      {
+        "command": "null.graph.checkout",
+        "title": "Checkout…"
+      },
+      {
+        "command": "null.graph.createBranch",
+        "title": "Create Branch Here…"
+      },
+      {
+        "command": "null.graph.cherryPick",
+        "title": "Cherry-pick"
+      },
+      {
+        "command": "null.graph.revert",
+        "title": "Revert"
+      },
+      {
+        "command": "null.graph.reset.soft",
+        "title": "Reset (soft)…"
+      },
+      {
+        "command": "null.graph.reset.mixed",
+        "title": "Reset (mixed)…"
+      },
+      {
+        "command": "null.graph.reset.hard",
+        "title": "Reset (hard)…"
+      },
+      {
+        "command": "null.graph.copySha",
+        "title": "Copy SHA"
+      },
+      {
+        "command": "null.graph.continue",
+        "title": "Null: Continue Git Operation"
+      },
+      {
+        "command": "null.graph.skip",
+        "title": "Null: Skip Git Operation Step"
+      },
+      {
+        "command": "null.graph.abort",
+        "title": "Null: Abort Git Operation"
+      },
+      {
+        "command": "null.pulls.open",
+        "title": "Null: Show Pull Requests"
+      },
+      {
+        "command": "null.pulls.refresh",
+        "title": "Null: Refresh Pull Requests",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "null.pulls.checkout",
+        "title": "Null: Check Out Pull Request",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "null.pulls.openOnGitHub",
+        "title": "Null: Open Pull Request on GitHub",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "null.pulls.openDetail",
+        "title": "Null: Open Pull Request Details",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "null.pulls.finishReview",
+        "title": "Null: Finish Pull Request Review…"
+      },
+      {
+        "command": "null.pulls.openFileDiff",
+        "title": "Null: Open Pull Request File Diff"
+      },
+      {
+        "command": "null.pulls.comment",
+        "title": "Comment Now"
+      },
+      {
+        "command": "null.pulls.addToReview",
+        "title": "Add Review Comment"
+      },
+      {
+        "command": "null.pulls.resolveThread",
+        "title": "Resolve Thread",
+        "icon": "$(check)"
+      },
+      {
+        "command": "null.pulls.unresolveThread",
+        "title": "Unresolve Thread",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "null.pulls.filter",
+        "title": "Null: Filter Pull Requests",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "null.pulls.resetFilter",
+        "title": "Null: Reset Pull Request Filters"
+      },
+      {
+        "command": "null.workflows.open",
+        "title": "Null: Show GitHub Actions"
+      },
+      {
+        "command": "null.workflows.refresh",
+        "title": "Null: Refresh GitHub Actions",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "null.workflows.signIn",
+        "title": "Null: Sign in to GitHub for GitHub Actions"
+      },
+      {
+        "command": "null.workflows.loadMore",
+        "title": "Null: Load More Workflow Runs"
+      },
+      {
+        "command": "null.workflows.openOnGitHub",
+        "title": "Open on GitHub",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "null.workflows.openWorkflowFile",
+        "title": "Open Workflow File",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "null.workflows.createWorkflow",
+        "title": "Create Workflow"
+      },
+      {
+        "command": "null.workflows.filter",
+        "title": "Null: Filter GitHub Actions Runs",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "null.workflows.filterByWorkflow",
+        "title": "Filter Runs by This Workflow",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "null.workflows.rerunAll",
+        "title": "Re-run All Jobs",
+        "icon": "$(debug-rerun)"
+      },
+      {
+        "command": "null.workflows.rerunFailed",
+        "title": "Re-run Failed Jobs"
+      },
+      {
+        "command": "null.workflows.rerunJob",
+        "title": "Re-run Job",
+        "icon": "$(debug-rerun)"
+      },
+      {
+        "command": "null.workflows.cancel",
+        "title": "Cancel Run",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "null.workflows.enable",
+        "title": "Enable Workflow"
+      },
+      {
+        "command": "null.workflows.dispatch",
+        "title": "Run Workflow…",
+        "icon": "$(play)"
+      },
+      {
+        "command": "null.workflows.openLog",
+        "title": "Open Log"
+      },
+      {
+        "command": "null.workflows.showFailureLog",
+        "title": "Show Failure Log",
+        "icon": "$(error)"
+      },
+      {
+        "command": "null.workflows.showRunFailure",
+        "title": "Null: Show Workflow Run Failure Log"
+      },
+      {
+        "command": "null.workflows.revealRun",
+        "title": "Null: Show Workflow Run in GitHub Actions"
+      }
     ],
     "viewsContainers": {
       "panel": [
-        { "id": "null-context", "title": "Claude Context", "icon": "media/context.svg" }
+        {
+          "id": "null-context",
+          "title": "Claude Context",
+          "icon": "media/context.svg"
+        }
       ],
       "activitybar": [
         {
@@ -336,16 +683,50 @@
     },
     "views": {
       "null-context": [
-        { "id": "null.claudeContextPanel", "type": "webview", "name": "Claude Context", "when": "config.null.claude.context.panel" }
+        {
+          "id": "null.claudeContextPanel",
+          "type": "webview",
+          "name": "Claude Context",
+          "when": "config.null.claude.context.panel"
+        }
       ],
       "null-workspace": [
-        { "id": "null.featuresView", "name": "Features", "visibility": "visible" },
-        { "id": "null.scratchView", "name": "Scratch Files", "visibility": "collapsed" },
-        { "id": "null.notesView", "name": "Notes", "visibility": "collapsed" },
-        { "id": "null.portsView", "name": "Null Ports", "visibility": "collapsed" },
-        { "id": "null.worktreesView", "name": "Worktrees", "visibility": "collapsed" },
-        { "id": "null.graphView", "name": "Recent Commits", "visibility": "collapsed" },
-        { "id": "null.claudeContextView", "name": "Claude Context", "visibility": "collapsed", "when": "config.null.claude.context.tree" }
+        {
+          "id": "null.featuresView",
+          "name": "Features",
+          "visibility": "visible"
+        },
+        {
+          "id": "null.scratchView",
+          "name": "Scratch Files",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "null.notesView",
+          "name": "Notes",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "null.portsView",
+          "name": "Null Ports",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "null.worktreesView",
+          "name": "Worktrees",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "null.graphView",
+          "name": "Recent Commits",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "null.claudeContextView",
+          "name": "Claude Context",
+          "visibility": "collapsed",
+          "when": "config.null.claude.context.tree"
+        }
       ],
       "null-issues": [
         {
@@ -354,57 +735,220 @@
           "name": "GitHub Issues",
           "visibility": "visible"
         },
-        { "id": "null.pullsView", "name": "Pull Requests", "visibility": "collapsed" }
+        {
+          "id": "null.pullsView",
+          "name": "Pull Requests",
+          "visibility": "collapsed"
+        }
       ],
       "null-workflows": [
-        { "id": "null.workflowsView", "name": "GitHub Actions", "visibility": "visible" }
+        {
+          "id": "null.workflowsView",
+          "name": "GitHub Actions",
+          "visibility": "visible"
+        }
       ]
     },
     "viewsWelcome": [
-      { "view": "null.claudeContextView", "contents": "No Claude Code session found for this workspace.", "when": "config.null.claude.context.tree && !null.claude.context.available" },
-      { "view": "null.graphView", "contents": "The open folder is not a Git repository.\n[Initialize Repository](command:git.init)", "when": "null.graph.state == not-a-repo" },
-      { "view": "null.graphView", "contents": "Git was not found. Install Git and reload the window.", "when": "null.graph.state == no-git" },
-      { "view": "null.graphView", "contents": "Commit Graph isn't available in remote windows yet.", "when": "null.graph.state == remote" },
-      { "view": "null.graphView", "contents": "Commit Graph doesn't run in an untrusted workspace.\n[Manage Workspace Trust](command:workbench.trust.manage)", "when": "null.graph.state == untrusted" },
-      { "view": "null.workflowsView", "contents": "Open a folder to see its GitHub Actions.\n[Open Folder](command:workbench.action.files.openFolder)", "when": "null.workflows.state == no-folder" },
-      { "view": "null.workflowsView", "contents": "GitHub Actions isn't available in remote windows yet.", "when": "null.workflows.state == remote" },
-      { "view": "null.workflowsView", "contents": "GitHub Actions doesn't run in an untrusted workspace.\n[Manage Workspace Trust](command:workbench.trust.manage)", "when": "null.workflows.state == untrusted" },
-      { "view": "null.workflowsView", "contents": "The open folder is not a Git repository.\n[Initialize Repository](command:git.init)", "when": "null.workflows.state == not-a-repo" },
-      { "view": "null.workflowsView", "contents": "Git was not found. Install Git and reload the window.", "when": "null.workflows.state == no-git" },
-      { "view": "null.workflowsView", "contents": "No open folder has an `origin` remote on github.com.", "when": "null.workflows.state == no-repo" },
-      { "view": "null.workflowsView", "contents": "Could not load GitHub Actions.\n[Try Again](command:null.workflows.refresh)", "when": "null.workflows.state == error" },
-      { "view": "null.graphView", "contents": "Open a folder to see its commit history.\n[Open Folder](command:workbench.action.files.openFolder)", "when": "null.graph.state == no-folder" },
-      { "view": "null.pullsView", "contents": "Open a folder to see its pull requests.\n[Open Folder](command:workbench.action.files.openFolder)", "when": "null.pulls.state == no-folder" },
-      { "view": "null.pullsView", "contents": "Pull Requests aren't available in remote windows yet.", "when": "null.pulls.state == remote" },
-      { "view": "null.pullsView", "contents": "Pull Requests don't run in an untrusted workspace.\n[Manage Workspace Trust](command:workbench.trust.manage)", "when": "null.pulls.state == untrusted" },
-      { "view": "null.pullsView", "contents": "The open folder is not a Git repository.\n[Initialize Repository](command:git.init)", "when": "null.pulls.state == not-a-repo" },
-      { "view": "null.pullsView", "contents": "Git was not found. Install Git and reload the window.", "when": "null.pulls.state == no-git" },
-      { "view": "null.pullsView", "contents": "The `origin` remote of the open folder is not on github.com.", "when": "null.pulls.state == no-repo" },
-      { "view": "null.pullsView", "contents": "Sign in to GitHub to see this repository's pull requests.\n[Sign In](command:null.issues.signIn)", "when": "null.pulls.state == signed-out" },
-      { "view": "null.pullsView", "contents": "Could not load pull requests.\n[Try Again](command:null.pulls.refresh)", "when": "null.pulls.state == error" },
-      { "view": "null.pullsView", "contents": "No open pull requests.", "when": "null.pulls.state == empty" },
-      { "view": "null.pullsView", "contents": "No pull requests match the filters.\n[Change Filters](command:null.pulls.filter)\n[Reset Filters](command:null.pulls.resetFilter)", "when": "null.pulls.state == empty-filtered" }
+      {
+        "view": "null.claudeContextView",
+        "contents": "No Claude Code session found for this workspace.",
+        "when": "config.null.claude.context.tree && !null.claude.context.available"
+      },
+      {
+        "view": "null.graphView",
+        "contents": "The open folder is not a Git repository.\n[Initialize Repository](command:git.init)",
+        "when": "null.graph.state == not-a-repo"
+      },
+      {
+        "view": "null.graphView",
+        "contents": "Git was not found. Install Git and reload the window.",
+        "when": "null.graph.state == no-git"
+      },
+      {
+        "view": "null.graphView",
+        "contents": "Commit Graph isn't available in remote windows yet.",
+        "when": "null.graph.state == remote"
+      },
+      {
+        "view": "null.graphView",
+        "contents": "Commit Graph doesn't run in an untrusted workspace.\n[Manage Workspace Trust](command:workbench.trust.manage)",
+        "when": "null.graph.state == untrusted"
+      },
+      {
+        "view": "null.workflowsView",
+        "contents": "Open a folder to see its GitHub Actions.\n[Open Folder](command:workbench.action.files.openFolder)",
+        "when": "null.workflows.state == no-folder"
+      },
+      {
+        "view": "null.workflowsView",
+        "contents": "GitHub Actions isn't available in remote windows yet.",
+        "when": "null.workflows.state == remote"
+      },
+      {
+        "view": "null.workflowsView",
+        "contents": "GitHub Actions doesn't run in an untrusted workspace.\n[Manage Workspace Trust](command:workbench.trust.manage)",
+        "when": "null.workflows.state == untrusted"
+      },
+      {
+        "view": "null.workflowsView",
+        "contents": "The open folder is not a Git repository.\n[Initialize Repository](command:git.init)",
+        "when": "null.workflows.state == not-a-repo"
+      },
+      {
+        "view": "null.workflowsView",
+        "contents": "Git was not found. Install Git and reload the window.",
+        "when": "null.workflows.state == no-git"
+      },
+      {
+        "view": "null.workflowsView",
+        "contents": "No open folder has an `origin` remote on github.com.",
+        "when": "null.workflows.state == no-repo"
+      },
+      {
+        "view": "null.workflowsView",
+        "contents": "Could not load GitHub Actions.\n[Try Again](command:null.workflows.refresh)",
+        "when": "null.workflows.state == error"
+      },
+      {
+        "view": "null.graphView",
+        "contents": "Open a folder to see its commit history.\n[Open Folder](command:workbench.action.files.openFolder)",
+        "when": "null.graph.state == no-folder"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "Open a folder to see its pull requests.\n[Open Folder](command:workbench.action.files.openFolder)",
+        "when": "null.pulls.state == no-folder"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "Pull Requests aren't available in remote windows yet.",
+        "when": "null.pulls.state == remote"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "Pull Requests don't run in an untrusted workspace.\n[Manage Workspace Trust](command:workbench.trust.manage)",
+        "when": "null.pulls.state == untrusted"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "The open folder is not a Git repository.\n[Initialize Repository](command:git.init)",
+        "when": "null.pulls.state == not-a-repo"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "Git was not found. Install Git and reload the window.",
+        "when": "null.pulls.state == no-git"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "The `origin` remote of the open folder is not on github.com.",
+        "when": "null.pulls.state == no-repo"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "Sign in to GitHub to see this repository's pull requests.\n[Sign In](command:null.issues.signIn)",
+        "when": "null.pulls.state == signed-out"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "Could not load pull requests.\n[Try Again](command:null.pulls.refresh)",
+        "when": "null.pulls.state == error"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "No open pull requests.",
+        "when": "null.pulls.state == empty"
+      },
+      {
+        "view": "null.pullsView",
+        "contents": "No pull requests match the filters.\n[Change Filters](command:null.pulls.filter)\n[Reset Filters](command:null.pulls.resetFilter)",
+        "when": "null.pulls.state == empty-filtered"
+      }
     ],
     "submenus": [
-      { "id": "null.graph.resetMenu", "label": "Reset Current Branch To Here" }
+      {
+        "id": "null.graph.resetMenu",
+        "label": "Reset Current Branch To Here"
+      }
     ],
     "menus": {
       "editor/title": [
-        { "command": "null.claude.context.show.ok.0", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.0'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.ok.1", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.1'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.ok.2", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.2'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.ok.3", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.3'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.ok.4", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.4'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.warn.0", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.0'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.warn.1", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.1'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.warn.2", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.2'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.warn.3", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.3'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.warn.4", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.4'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.high.0", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.0'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.high.1", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.1'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.high.2", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.2'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.high.3", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.3'", "group": "navigation@2" },
-        { "command": "null.claude.context.show.high.4", "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.4'", "group": "navigation@2" },
+        {
+          "command": "null.claude.context.show.ok.0",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.0'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.ok.1",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.1'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.ok.2",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.2'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.ok.3",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.3'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.ok.4",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'ok.4'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.warn.0",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.0'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.warn.1",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.1'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.warn.2",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.2'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.warn.3",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.3'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.warn.4",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'warn.4'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.high.0",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.0'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.high.1",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.1'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.high.2",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.2'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.high.3",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.3'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.claude.context.show.high.4",
+          "when": "config.null.claude.context.editorAction && activeWebviewPanelId == 'claudeVSCodePanel' && null.claude.context.icon == 'high.4'",
+          "group": "navigation@2"
+        },
         {
           "command": "null.runScratchFile",
           "when": "null.canRunScratchFile",
@@ -481,12 +1025,36 @@
           "when": "view == null.worktreesView",
           "group": "navigation"
         },
-        { "command": "null.graph.open", "when": "view == null.graphView", "group": "navigation@1" },
-        { "command": "null.graph.refresh", "when": "view == null.graphView", "group": "navigation@2" },
-        { "command": "null.pulls.filter", "when": "view == null.pullsView && null.pulls.state =~ /^(ready|empty|empty-filtered)$/", "group": "navigation@1" },
-        { "command": "null.pulls.refresh", "when": "view == null.pullsView", "group": "navigation@2" },
-        { "command": "null.workflows.refresh", "when": "view == null.workflowsView", "group": "navigation@2" },
-        { "command": "null.workflows.filter", "when": "view == null.workflowsView && null.workflows.state == ready", "group": "navigation@1" }
+        {
+          "command": "null.graph.open",
+          "when": "view == null.graphView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "null.graph.refresh",
+          "when": "view == null.graphView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.pulls.filter",
+          "when": "view == null.pullsView && null.pulls.state =~ /^(ready|empty|empty-filtered)$/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "null.pulls.refresh",
+          "when": "view == null.pullsView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.workflows.refresh",
+          "when": "view == null.workflowsView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "null.workflows.filter",
+          "when": "view == null.workflowsView && null.workflows.state == ready",
+          "group": "navigation@1"
+        }
       ],
       "view/item/context": [
         {
@@ -547,141 +1115,533 @@
           "command": "null.worktrees.remove",
           "when": "view == null.worktreesView && viewItem == worktreeEntry"
         },
-        { "command": "null.graph.checkout", "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress", "group": "1_ops@1" },
-        { "command": "null.graph.createBranch", "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress", "group": "1_ops@2" },
-        { "command": "null.graph.cherryPick", "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress", "group": "2_edit@1" },
-        { "command": "null.graph.revert", "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress", "group": "2_edit@2" },
-        { "submenu": "null.graph.resetMenu", "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress", "group": "2_edit@3" },
-        { "command": "null.graph.copySha", "when": "view == null.graphView && viewItem == graphCommit", "group": "3_copy@1" },
-        { "command": "null.pulls.openDetail", "when": "view == null.pullsView && viewItem == pull", "group": "inline@0" },
-        { "command": "null.pulls.openDetail", "when": "view == null.pullsView && viewItem == pull", "group": "1_pull@0" },
-        { "command": "null.pulls.checkout", "when": "view == null.pullsView && viewItem == pull", "group": "inline@1" },
-        { "command": "null.pulls.openOnGitHub", "when": "view == null.pullsView && viewItem == pull", "group": "inline@2" },
-        { "command": "null.pulls.checkout", "when": "view == null.pullsView && viewItem == pull", "group": "1_pull@1" },
-        { "command": "null.pulls.openOnGitHub", "when": "view == null.pullsView && viewItem == pull", "group": "1_pull@2" },
-        { "command": "null.pulls.finishReview", "when": "view == null.pullsView && viewItem == pull", "group": "1_pull@3" },
-        { "command": "null.workflows.openOnGitHub", "when": "view == null.workflowsView && viewItem =~ /^(run|job|workflow|repo)/", "group": "inline@9" },
-        { "command": "null.workflows.openOnGitHub", "when": "view == null.workflowsView && viewItem =~ /^(run|job|workflow|repo)/", "group": "9_github@0" },
-        { "command": "null.workflows.openWorkflowFile", "when": "view == null.workflowsView && viewItem =~ /^workflow/", "group": "1_workflow@0" },
-        { "command": "null.workflows.filterByWorkflow", "when": "view == null.workflowsView && viewItem =~ /^workflow/", "group": "1_workflow@1" },
-        { "command": "null.workflows.cancel", "when": "view == null.workflowsView && viewItem =~ /(^| )cancel( |$)/", "group": "inline@1" },
-        { "command": "null.workflows.rerunAll", "when": "view == null.workflowsView && viewItem =~ /(^| )rerunAll( |$)/", "group": "inline@2" },
-        { "command": "null.workflows.dispatch", "when": "view == null.workflowsView && viewItem =~ /(^| )dispatch( |$)/", "group": "inline@1" },
-        { "command": "null.workflows.cancel", "when": "view == null.workflowsView && viewItem =~ /(^| )cancel( |$)/", "group": "3_manage@0" },
-        { "command": "null.workflows.rerunAll", "when": "view == null.workflowsView && viewItem =~ /(^| )rerunAll( |$)/", "group": "3_manage@1" },
-        { "command": "null.workflows.rerunFailed", "when": "view == null.workflowsView && viewItem =~ /(^| )rerunFailed( |$)/", "group": "3_manage@2" },
-        { "command": "null.workflows.rerunJob", "when": "view == null.workflowsView && viewItem =~ /(^| )rerunJob( |$)/", "group": "3_manage@3" },
-        { "command": "null.workflows.dispatch", "when": "view == null.workflowsView && viewItem =~ /(^| )dispatch( |$)/", "group": "3_manage@4" },
-        { "command": "null.workflows.enable", "when": "view == null.workflowsView && viewItem =~ /(^| )enable( |$)/", "group": "3_manage@5" },
-        { "command": "null.workflows.openLog", "when": "view == null.workflowsView && viewItem =~ /^(job|step)/", "group": "2_log@0" },
-        { "command": "null.workflows.showFailureLog", "when": "view == null.workflowsView && viewItem =~ /^(run|job|step) failed/", "group": "inline@0" },
-        { "command": "null.workflows.showFailureLog", "when": "view == null.workflowsView && viewItem =~ /^(run|job|step) failed/", "group": "2_log@1" }
+        {
+          "command": "null.graph.checkout",
+          "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress",
+          "group": "1_ops@1"
+        },
+        {
+          "command": "null.graph.createBranch",
+          "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress",
+          "group": "1_ops@2"
+        },
+        {
+          "command": "null.graph.cherryPick",
+          "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "null.graph.revert",
+          "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress",
+          "group": "2_edit@2"
+        },
+        {
+          "submenu": "null.graph.resetMenu",
+          "when": "view == null.graphView && viewItem == graphCommit && !null.graph.operationInProgress",
+          "group": "2_edit@3"
+        },
+        {
+          "command": "null.graph.copySha",
+          "when": "view == null.graphView && viewItem == graphCommit",
+          "group": "3_copy@1"
+        },
+        {
+          "command": "null.pulls.openDetail",
+          "when": "view == null.pullsView && viewItem == pull",
+          "group": "inline@0"
+        },
+        {
+          "command": "null.pulls.openDetail",
+          "when": "view == null.pullsView && viewItem == pull",
+          "group": "1_pull@0"
+        },
+        {
+          "command": "null.pulls.checkout",
+          "when": "view == null.pullsView && viewItem == pull",
+          "group": "inline@1"
+        },
+        {
+          "command": "null.pulls.openOnGitHub",
+          "when": "view == null.pullsView && viewItem == pull",
+          "group": "inline@2"
+        },
+        {
+          "command": "null.pulls.checkout",
+          "when": "view == null.pullsView && viewItem == pull",
+          "group": "1_pull@1"
+        },
+        {
+          "command": "null.pulls.openOnGitHub",
+          "when": "view == null.pullsView && viewItem == pull",
+          "group": "1_pull@2"
+        },
+        {
+          "command": "null.pulls.finishReview",
+          "when": "view == null.pullsView && viewItem == pull",
+          "group": "1_pull@3"
+        },
+        {
+          "command": "null.workflows.openOnGitHub",
+          "when": "view == null.workflowsView && viewItem =~ /^(run|job|workflow|repo)/",
+          "group": "inline@9"
+        },
+        {
+          "command": "null.workflows.openOnGitHub",
+          "when": "view == null.workflowsView && viewItem =~ /^(run|job|workflow|repo)/",
+          "group": "9_github@0"
+        },
+        {
+          "command": "null.workflows.openWorkflowFile",
+          "when": "view == null.workflowsView && viewItem =~ /^workflow/",
+          "group": "1_workflow@0"
+        },
+        {
+          "command": "null.workflows.filterByWorkflow",
+          "when": "view == null.workflowsView && viewItem =~ /^workflow/",
+          "group": "1_workflow@1"
+        },
+        {
+          "command": "null.workflows.cancel",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )cancel( |$)/",
+          "group": "inline@1"
+        },
+        {
+          "command": "null.workflows.rerunAll",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )rerunAll( |$)/",
+          "group": "inline@2"
+        },
+        {
+          "command": "null.workflows.dispatch",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )dispatch( |$)/",
+          "group": "inline@1"
+        },
+        {
+          "command": "null.workflows.cancel",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )cancel( |$)/",
+          "group": "3_manage@0"
+        },
+        {
+          "command": "null.workflows.rerunAll",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )rerunAll( |$)/",
+          "group": "3_manage@1"
+        },
+        {
+          "command": "null.workflows.rerunFailed",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )rerunFailed( |$)/",
+          "group": "3_manage@2"
+        },
+        {
+          "command": "null.workflows.rerunJob",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )rerunJob( |$)/",
+          "group": "3_manage@3"
+        },
+        {
+          "command": "null.workflows.dispatch",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )dispatch( |$)/",
+          "group": "3_manage@4"
+        },
+        {
+          "command": "null.workflows.enable",
+          "when": "view == null.workflowsView && viewItem =~ /(^| )enable( |$)/",
+          "group": "3_manage@5"
+        },
+        {
+          "command": "null.workflows.openLog",
+          "when": "view == null.workflowsView && viewItem =~ /^(job|step)/",
+          "group": "2_log@0"
+        },
+        {
+          "command": "null.workflows.showFailureLog",
+          "when": "view == null.workflowsView && viewItem =~ /^(run|job|step) failed/",
+          "group": "inline@0"
+        },
+        {
+          "command": "null.workflows.showFailureLog",
+          "when": "view == null.workflowsView && viewItem =~ /^(run|job|step) failed/",
+          "group": "2_log@1"
+        }
       ],
       "comments/commentThread/context": [
-        { "command": "null.pulls.addToReview", "when": "commentController == null.pulls", "group": "inline@0" },
-        { "command": "null.pulls.comment", "when": "commentController == null.pulls", "group": "inline@1" }
+        {
+          "command": "null.pulls.addToReview",
+          "when": "commentController == null.pulls",
+          "group": "inline@0"
+        },
+        {
+          "command": "null.pulls.comment",
+          "when": "commentController == null.pulls",
+          "group": "inline@1"
+        }
       ],
       "comments/commentThread/title": [
-        { "command": "null.pulls.resolveThread", "when": "commentController == null.pulls && commentThread == resolvable", "group": "inline@0" },
-        { "command": "null.pulls.unresolveThread", "when": "commentController == null.pulls && commentThread == unresolvable", "group": "inline@0" }
+        {
+          "command": "null.pulls.resolveThread",
+          "when": "commentController == null.pulls && commentThread == resolvable",
+          "group": "inline@0"
+        },
+        {
+          "command": "null.pulls.unresolveThread",
+          "when": "commentController == null.pulls && commentThread == unresolvable",
+          "group": "inline@0"
+        }
       ],
       "commandPalette": [
-        { "command": "null.claude.context.show.ok.0", "when": "false" },
-        { "command": "null.claude.context.show.ok.1", "when": "false" },
-        { "command": "null.claude.context.show.ok.2", "when": "false" },
-        { "command": "null.claude.context.show.ok.3", "when": "false" },
-        { "command": "null.claude.context.show.ok.4", "when": "false" },
-        { "command": "null.claude.context.show.warn.0", "when": "false" },
-        { "command": "null.claude.context.show.warn.1", "when": "false" },
-        { "command": "null.claude.context.show.warn.2", "when": "false" },
-        { "command": "null.claude.context.show.warn.3", "when": "false" },
-        { "command": "null.claude.context.show.warn.4", "when": "false" },
-        { "command": "null.claude.context.show.high.0", "when": "false" },
-        { "command": "null.claude.context.show.high.1", "when": "false" },
-        { "command": "null.claude.context.show.high.2", "when": "false" },
-        { "command": "null.claude.context.show.high.3", "when": "false" },
-        { "command": "null.claude.context.show.high.4", "when": "false" },
-        { "command": "null.checkForUpdates" },
-        { "command": "null.installUpdate", "when": "nullUpdateAvailable" },
-        { "command": "null.clearWebviewCache" },
-        { "command": "null.showWelcome" },
-        { "command": "null.focusClaudeTab" },
-        { "command": "null.newScratchFile" },
-        { "command": "null.newNote" },
-        { "command": "null.renameScratchOrNoteItem", "when": "false" },
-        { "command": "null.deleteScratchOrNoteItem", "when": "false" },
-        { "command": "null.runScratchFile", "when": "null.canRunScratchFile" },
-        { "command": "null.ports.refresh" },
-        { "command": "null.ports.openInBrowser" },
-        { "command": "null.ports.killProcess" },
-        { "command": "null.ports.copyUrl" },
-        { "command": "null.worktrees.new" },
-        { "command": "null.worktrees.refresh" },
-        { "command": "null.worktrees.prune" },
-        { "command": "null.worktrees.openInNewWindow", "when": "false" },
-        { "command": "null.worktrees.revealInExplorer", "when": "false" },
-        { "command": "null.worktrees.openTerminal", "when": "false" },
-        { "command": "null.worktrees.mergeBack", "when": "false" },
-        { "command": "null.worktrees.remove", "when": "false" },
-        { "command": "null.worktrees.createForIssue", "when": "false" },
-        { "command": "null.toggleDiscordPresence" },
-        { "command": "null.discord.testConnection" },
-        { "command": "null.issues.create" },
-        { "command": "null.issues.refresh" },
-        { "command": "null.issues.openFullView" },
-        { "command": "null.issues.signIn" },
-        { "command": "null.issues.markRead" },
-        { "command": "null.issues.linkFromCommitMessage" },
-        { "command": "null.issues.insertReference" },
-        { "command": "null.pulls.openFileDiff", "when": "false" },
-        { "command": "null.pulls.comment", "when": "false" },
-        { "command": "null.pulls.addToReview", "when": "false" },
-        { "command": "null.pulls.resolveThread", "when": "false" },
-        { "command": "null.pulls.unresolveThread", "when": "false" },
-        { "command": "null.pulls.filter", "when": "false" },
-        { "command": "null.pulls.resetFilter", "when": "false" },
-        { "command": "null.pulls.openDetail", "when": "false" },
-        { "command": "null.workflows.signIn", "when": "false" },
-        { "command": "null.workflows.loadMore", "when": "false" },
-        { "command": "null.workflows.openOnGitHub", "when": "false" },
-        { "command": "null.workflows.openWorkflowFile", "when": "false" },
-        { "command": "null.workflows.createWorkflow", "when": "false" },
-        { "command": "null.workflows.filterByWorkflow", "when": "false" },
-        { "command": "null.workflows.rerunAll", "when": "false" },
-        { "command": "null.workflows.rerunFailed", "when": "false" },
-        { "command": "null.workflows.rerunJob", "when": "false" },
-        { "command": "null.workflows.cancel", "when": "false" },
-        { "command": "null.workflows.enable", "when": "false" },
-        { "command": "null.workflows.dispatch", "when": "false" },
-        { "command": "null.workflows.openLog", "when": "false" },
-        { "command": "null.workflows.showFailureLog", "when": "false" },
-        { "command": "null.workflows.showRunFailure", "when": "false" },
-        { "command": "null.workflows.revealRun", "when": "false" },
-        { "command": "null.pulls.finishReview", "when": "false" },
-        { "command": "null.graph.checkout", "when": "false" },
-        { "command": "null.graph.createBranch", "when": "false" },
-        { "command": "null.graph.cherryPick", "when": "false" },
-        { "command": "null.graph.revert", "when": "false" },
-        { "command": "null.graph.reset.soft", "when": "false" },
-        { "command": "null.graph.reset.mixed", "when": "false" },
-        { "command": "null.graph.reset.hard", "when": "false" },
-        { "command": "null.graph.copySha", "when": "false" },
-        { "command": "null.graph.continue", "when": "null.graph.operationInProgress" },
-        { "command": "null.graph.skip", "when": "null.graph.operationInProgress" },
-        { "command": "null.graph.abort", "when": "null.graph.operationInProgress" }
+        {
+          "command": "null.claude.context.show.ok.0",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.ok.1",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.ok.2",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.ok.3",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.ok.4",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.warn.0",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.warn.1",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.warn.2",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.warn.3",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.warn.4",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.high.0",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.high.1",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.high.2",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.high.3",
+          "when": "false"
+        },
+        {
+          "command": "null.claude.context.show.high.4",
+          "when": "false"
+        },
+        {
+          "command": "null.checkForUpdates"
+        },
+        {
+          "command": "null.installUpdate",
+          "when": "nullUpdateAvailable"
+        },
+        {
+          "command": "null.clearWebviewCache"
+        },
+        {
+          "command": "null.showWelcome"
+        },
+        {
+          "command": "null.focusClaudeTab"
+        },
+        {
+          "command": "null.newScratchFile"
+        },
+        {
+          "command": "null.newNote"
+        },
+        {
+          "command": "null.renameScratchOrNoteItem",
+          "when": "false"
+        },
+        {
+          "command": "null.deleteScratchOrNoteItem",
+          "when": "false"
+        },
+        {
+          "command": "null.runScratchFile",
+          "when": "null.canRunScratchFile"
+        },
+        {
+          "command": "null.ports.refresh"
+        },
+        {
+          "command": "null.ports.openInBrowser"
+        },
+        {
+          "command": "null.ports.killProcess"
+        },
+        {
+          "command": "null.ports.copyUrl"
+        },
+        {
+          "command": "null.worktrees.new"
+        },
+        {
+          "command": "null.worktrees.refresh"
+        },
+        {
+          "command": "null.worktrees.prune"
+        },
+        {
+          "command": "null.worktrees.openInNewWindow",
+          "when": "false"
+        },
+        {
+          "command": "null.worktrees.revealInExplorer",
+          "when": "false"
+        },
+        {
+          "command": "null.worktrees.openTerminal",
+          "when": "false"
+        },
+        {
+          "command": "null.worktrees.mergeBack",
+          "when": "false"
+        },
+        {
+          "command": "null.worktrees.remove",
+          "when": "false"
+        },
+        {
+          "command": "null.worktrees.createForIssue",
+          "when": "false"
+        },
+        {
+          "command": "null.toggleDiscordPresence"
+        },
+        {
+          "command": "null.discord.testConnection"
+        },
+        {
+          "command": "null.issues.create"
+        },
+        {
+          "command": "null.issues.refresh"
+        },
+        {
+          "command": "null.issues.openFullView"
+        },
+        {
+          "command": "null.issues.signIn"
+        },
+        {
+          "command": "null.issues.markRead"
+        },
+        {
+          "command": "null.issues.linkFromCommitMessage"
+        },
+        {
+          "command": "null.issues.insertReference"
+        },
+        {
+          "command": "null.pulls.openFileDiff",
+          "when": "false"
+        },
+        {
+          "command": "null.pulls.comment",
+          "when": "false"
+        },
+        {
+          "command": "null.pulls.addToReview",
+          "when": "false"
+        },
+        {
+          "command": "null.pulls.resolveThread",
+          "when": "false"
+        },
+        {
+          "command": "null.pulls.unresolveThread",
+          "when": "false"
+        },
+        {
+          "command": "null.pulls.filter",
+          "when": "false"
+        },
+        {
+          "command": "null.pulls.resetFilter",
+          "when": "false"
+        },
+        {
+          "command": "null.pulls.openDetail",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.signIn",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.loadMore",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.openOnGitHub",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.openWorkflowFile",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.createWorkflow",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.filterByWorkflow",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.rerunAll",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.rerunFailed",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.rerunJob",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.cancel",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.enable",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.dispatch",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.openLog",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.showFailureLog",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.showRunFailure",
+          "when": "false"
+        },
+        {
+          "command": "null.workflows.revealRun",
+          "when": "false"
+        },
+        {
+          "command": "null.pulls.finishReview",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.checkout",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.createBranch",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.cherryPick",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.revert",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.reset.soft",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.reset.mixed",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.reset.hard",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.copySha",
+          "when": "false"
+        },
+        {
+          "command": "null.graph.continue",
+          "when": "null.graph.operationInProgress"
+        },
+        {
+          "command": "null.graph.skip",
+          "when": "null.graph.operationInProgress"
+        },
+        {
+          "command": "null.graph.abort",
+          "when": "null.graph.operationInProgress"
+        }
       ],
       "webview/context": [
-        { "command": "null.graph.checkout", "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress", "group": "1_ops@1" },
-        { "command": "null.graph.createBranch", "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress", "group": "1_ops@2" },
-        { "command": "null.graph.cherryPick", "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress", "group": "2_edit@1" },
-        { "command": "null.graph.revert", "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress", "group": "2_edit@2" },
-        { "submenu": "null.graph.resetMenu", "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress", "group": "2_edit@3" },
-        { "command": "null.graph.copySha", "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit'", "group": "3_copy@1" }
+        {
+          "command": "null.graph.checkout",
+          "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress",
+          "group": "1_ops@1"
+        },
+        {
+          "command": "null.graph.createBranch",
+          "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress",
+          "group": "1_ops@2"
+        },
+        {
+          "command": "null.graph.cherryPick",
+          "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "null.graph.revert",
+          "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress",
+          "group": "2_edit@2"
+        },
+        {
+          "submenu": "null.graph.resetMenu",
+          "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit' && !null.graph.operationInProgress",
+          "group": "2_edit@3"
+        },
+        {
+          "command": "null.graph.copySha",
+          "when": "webviewId == 'null.commitGraph' && webviewSection == 'commit'",
+          "group": "3_copy@1"
+        }
       ],
       "null.graph.resetMenu": [
-        { "command": "null.graph.reset.soft", "group": "1@1" },
-        { "command": "null.graph.reset.mixed", "group": "1@2" },
-        { "command": "null.graph.reset.hard", "group": "1@3" }
+        {
+          "command": "null.graph.reset.soft",
+          "group": "1@1"
+        },
+        {
+          "command": "null.graph.reset.mixed",
+          "group": "1@2"
+        },
+        {
+          "command": "null.graph.reset.hard",
+          "group": "1@3"
+        }
       ]
     },
     "configuration": {
@@ -723,12 +1683,30 @@
           "description": "Context tokens from which the Claude context meter turns red."
         },
         "null.widgets.enabled": {
-          "type": "boolean", "default": false, "scope": "application",
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
           "description": "Write the data the desktop widgets show (Projects, Issues, Pull Requests) to %LOCALAPPDATA%\\Null\\widgets\\snapshot.json while Null IDE runs. Issue and pull request titles from the repositories you choose, including private ones, appear on the desktop, visible to anyone who can see your screen, and in that file. Turning this off deletes the file. Use \"Null: Set Up Widgets\" to turn it on."
         },
         "null.widgets.repos": {
-          "type": "array", "default": [], "scope": "application",
-          "items": { "type": "object", "properties": { "repo": { "type": "string" }, "account": { "type": "string" } }, "required": ["repo", "account"] },
+          "type": "array",
+          "default": [],
+          "scope": "application",
+          "items": {
+            "type": "object",
+            "properties": {
+              "repo": {
+                "type": "string"
+              },
+              "account": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo",
+              "account"
+            ]
+          },
           "description": "Repositories (owner/name, with the Null account id they were picked under) whose issues and pull requests the widgets show. Written by \"Null: Set Up Widgets\". Private issue and pull request titles appear on the desktop."
         },
         "null.updates.check": {
@@ -760,7 +1738,11 @@
         },
         "null.commitMessage.validation": {
           "type": "string",
-          "enum": ["off", "warn", "strict"],
+          "enum": [
+            "off",
+            "warn",
+            "strict"
+          ],
           "enumDescriptions": [
             "Do not check commit messages.",
             "Underline messages in the Source Control box that are not Conventional Commits (type(scope): description).",
@@ -829,7 +1811,9 @@
             ".playwright-mcp/"
           ],
           "markdownDescription": "File and directory patterns the workspace scan adds to `.gitignore` when found. Replaces the built-in list, so removing an entry stops it from being auto-ignored.",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "null.ports.refreshInterval": {
           "type": "number",
@@ -845,7 +1829,9 @@
         "null.worktrees.copyFilesGlob": {
           "type": "array",
           "default": [],
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "description": "Glob patterns for untracked setup files (e.g. .env, .claude/settings.local.json) to copy into every newly created worktree."
         },
         "null.discord.enabled": {
@@ -870,7 +1856,11 @@
         },
         "null.discord.transport": {
           "type": "string",
-          "enum": ["auto", "ipc", "websocket"],
+          "enum": [
+            "auto",
+            "ipc",
+            "websocket"
+          ],
           "default": "auto",
           "description": "How Null IDE connects to Discord. Use auto (default), ipc, or websocket if Rich Presence fails to connect."
         },

@@ -350,7 +350,7 @@ function roleBadgeHtml(association) {
  */
 function neutralizeImagesHtml(html) {
     return html.replace(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi, tag => {
-        const attr = (name) => { var _a, _b; return (_b = (_a = new RegExp(`\\s${name}="([^"]*)"`, 'i').exec(tag)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : ''; };
+        const attr = (name) => { var _a; var _b; return (_b = (_a = new RegExp(`\\s${name}="([^"]*)"`, 'i').exec(tag)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : ''; };
         // Attribute values may hold a raw < or > (only quotes are escaped inside them); this text lands in markup.
         const alt = attr('alt').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         if (/\bclass="[^"]*\bemoji\b/i.test(tag))

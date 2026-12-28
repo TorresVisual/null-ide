@@ -465,7 +465,8 @@ function graphNeedsMore(scrollTop, viewportHeight, rowCount, hasMore) {
             selectSha(rows[next].sha, true);
     });
     window.addEventListener('message', (event) => {
-        var _a, _b, _c;
+        var _a;
+        var _b, _c;
         const message = event.data;
         switch (message.type) {
             case 'rows': {

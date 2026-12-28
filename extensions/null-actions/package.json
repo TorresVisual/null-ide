@@ -5,10 +5,16 @@
   "version": "1.0.0",
   "publisher": "null",
   "license": "MIT",
-  "engines": { "vscode": "^1.93.0" },
+  "engines": {
+    "vscode": "^1.93.0"
+  },
   "main": "./out/extension.js",
-  "activationEvents": ["onStartupFinished"],
-  "extensionDependencies": ["null.null-env"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionDependencies": [
+    "null.null-env"
+  ],
   "scripts": {
     "compile": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview.json lib/colorPicker.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings-shared.json out/webview-settings-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings.json lib/settings.js",
     "test": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings-shared.json out/webview-settings-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings.json lib/settings.js && node --test out/buttonConfig.test.js out/variableResolver.test.js out/terminalRegistry.test.js out/buttonState.test.js out/projectDetector.test.js out/npmScriptsProvider.test.js out/settingsDom.test.js out/settingsModel.test.js",
@@ -16,18 +22,25 @@
     "test:integration": "node ./out/test/runTest.js"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "@types/vscode": "^1.93.0",
-    "@types/node": "^22.0.0",
-    "@vscode/test-electron": "^3.1.0",
-    "mocha": "^11.8.0",
     "@types/mocha": "^10.0.10",
-    "glob": "^13.0.6"
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.93.0",
+    "@vscode/test-electron": "^3.1.0",
+    "glob": "^13.0.6",
+    "mocha": "^11.8.0",
+    "typescript": "^7.1.2"
   },
   "nullWorkspace": {
     "features": [
-      { "id": "actions", "label": "Actions Settings", "category": "setup", "icon": "play-circle",
-        "command": "null-actions.openSettings", "description": "Status bar buttons", "order": 20 }
+      {
+        "id": "actions",
+        "label": "Actions Settings",
+        "category": "setup",
+        "icon": "play-circle",
+        "command": "null-actions.openSettings",
+        "description": "Status bar buttons",
+        "order": 20
+      }
     ]
   },
   "contributes": {
@@ -44,7 +57,10 @@
     ],
     "menus": {
       "commandPalette": [
-        { "command": "null-actions.runButton", "when": "false" }
+        {
+          "command": "null-actions.runButton",
+          "when": "false"
+        }
       ]
     },
     "configuration": {
@@ -56,26 +72,72 @@
           "description": "Status bar action buttons. Edit via the Action Buttons panel, or directly here.",
           "items": {
             "type": "object",
-            "required": ["id", "label", "command"],
+            "required": [
+              "id",
+              "label",
+              "command"
+            ],
             "properties": {
               "id": {
                 "type": "string",
                 "description": "Stable identifier. Also used as the dedicated terminal's identity — changing it disconnects the button from its existing terminal."
               },
-              "label": { "type": "string" },
-              "icon": { "type": "string", "description": "Codicon name, without $() wrapper, e.g. \"tools\"." },
-              "type": { "type": "string", "enum": ["terminal", "vscode-command"], "default": "terminal" },
-              "command": { "type": "string" },
-              "args": { "type": "array", "description": "Arguments for type: vscode-command." },
-              "color": { "type": "string" },
-              "background": { "type": "string", "enum": ["none", "warning", "error"], "default": "none" },
-              "tooltip": { "type": "string" },
-              "cwd": { "type": "string" },
-              "saveAll": { "type": "boolean", "default": false },
-              "focus": { "type": "boolean", "default": true },
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "description": "Codicon name, without $() wrapper, e.g. \"tools\"."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "terminal",
+                  "vscode-command"
+                ],
+                "default": "terminal"
+              },
+              "command": {
+                "type": "string"
+              },
+              "args": {
+                "type": "array",
+                "description": "Arguments for type: vscode-command."
+              },
+              "color": {
+                "type": "string"
+              },
+              "background": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "warning",
+                  "error"
+                ],
+                "default": "none"
+              },
+              "tooltip": {
+                "type": "string"
+              },
+              "cwd": {
+                "type": "string"
+              },
+              "saveAll": {
+                "type": "boolean",
+                "default": false
+              },
+              "focus": {
+                "type": "boolean",
+                "default": true
+              },
               "onBusy": {
                 "type": "string",
-                "enum": ["ask", "restart", "show", "run"],
+                "enum": [
+                  "ask",
+                  "restart",
+                  "show",
+                  "run"
+                ],
                 "default": "ask",
                 "description": "What a click does while the button's previous command is still running: ask, restart (Ctrl+C, then re-run), show the terminal, or run anyway (types into the running process). Needs terminal shell integration."
               },
@@ -83,7 +145,10 @@
                 "type": "string",
                 "description": "Name of a problem matcher, e.g. \"$tsc\", \"$eslint-stylish\", \"$gcc\" or \"$null-rustc\". When set the button runs as a task, so errors in its output appear in the Problems panel. Leave empty to run in a plain terminal."
               },
-              "priority": { "type": "number", "default": 0 }
+              "priority": {
+                "type": "number",
+                "default": 0
+              }
             }
           }
         }
@@ -94,10 +159,23 @@
         "name": "null-rustc",
         "owner": "rustc",
         "source": "rustc",
-        "fileLocation": ["relative", "${workspaceFolder}"],
+        "fileLocation": [
+          "relative",
+          "${workspaceFolder}"
+        ],
         "pattern": [
-          { "regexp": "^(warning|warn|error)(\\[(.*)\\])?: (.*)$", "severity": 1, "code": 3, "message": 4 },
-          { "regexp": "^[\\s->=]*(.*?):(\\d*):(\\d*)\\s*$", "file": 1, "line": 2, "column": 3 }
+          {
+            "regexp": "^(warning|warn|error)(\\[(.*)\\])?: (.*)$",
+            "severity": 1,
+            "code": 3,
+            "message": 4
+          },
+          {
+            "regexp": "^[\\s->=]*(.*?):(\\d*):(\\d*)\\s*$",
+            "file": 1,
+            "line": 2,
+            "column": 3
+          }
         ]
       }
     ]

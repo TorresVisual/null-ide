@@ -63,7 +63,9 @@ function activate(context) {
     const linkState = (0, activitySync_1.fileState)(path.join(storageDir, 'sync-state.json'));
     const store = new intervalStore_1.IntervalStore({ dir: storageDir, windowId, machineId, log: (message) => output.appendLine(message) });
     const service = new activityService_1.ActivityService({
-        store, resolveProject: projectIdentity_1.resolveProject, settings: readSettings, machineName, machineNames: () => linkState.load().names,
+        store,
+        resolveProject: projectIdentity_1.resolveProject,
+        settings: readSettings, machineName, machineNames: () => linkState.load().names,
     });
     const statusBar = new statusBar_1.StatusBar(service);
     const dashboard = new dashboardPanel_1.DashboardPanel(context, service, (message) => output.appendLine(message));

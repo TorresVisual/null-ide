@@ -8,25 +8,59 @@
   "engines": {
     "vscode": "^1.93.0"
   },
-  "extensionKind": ["ui"],
-  "extensionDependencies": ["null.null-accounts"],
+  "extensionKind": [
+    "ui"
+  ],
+  "extensionDependencies": [
+    "null.null-accounts"
+  ],
   "main": "./out/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "nullWorkspace": {
     "features": [
-      { "id": "sync", "label": "Sync Status", "category": "account", "icon": "sync",
-        "command": "null.sync.showStatus", "description": "Settings across devices", "order": 20 }
+      {
+        "id": "sync",
+        "label": "Sync Status",
+        "category": "account",
+        "icon": "sync",
+        "command": "null.sync.showStatus",
+        "description": "Settings across devices",
+        "order": 20
+      }
     ]
   },
   "contributes": {
     "commands": [
-      { "command": "null.sync.enable", "title": "Null: Enable Settings Sync" },
-      { "command": "null.sync.syncNow", "title": "Null: Sync Settings Now" },
-      { "command": "null.sync.resolveConflicts", "title": "Null: Resolve Sync Conflicts" },
-      { "command": "null.sync.restore", "title": "Null: Restore Synced Settings…" },
-      { "command": "null.sync.stop", "title": "Null: Stop Settings Sync" },
-      { "command": "null.sync.setCategories", "title": "Null: Choose What to Sync" },
-      { "command": "null.sync.showStatus", "title": "Null: Show Sync Status" }
+      {
+        "command": "null.sync.enable",
+        "title": "Null: Enable Settings Sync"
+      },
+      {
+        "command": "null.sync.syncNow",
+        "title": "Null: Sync Settings Now"
+      },
+      {
+        "command": "null.sync.resolveConflicts",
+        "title": "Null: Resolve Sync Conflicts"
+      },
+      {
+        "command": "null.sync.restore",
+        "title": "Null: Restore Synced Settings…"
+      },
+      {
+        "command": "null.sync.stop",
+        "title": "Null: Stop Settings Sync"
+      },
+      {
+        "command": "null.sync.setCategories",
+        "title": "Null: Choose What to Sync"
+      },
+      {
+        "command": "null.sync.showStatus",
+        "title": "Null: Show Sync Status"
+      }
     ],
     "configuration": {
       "title": "Null Sync",
@@ -40,24 +74,52 @@
         "null-sync.categories": {
           "type": "object",
           "scope": "application",
-          "default": { "settings": true, "keybindings": true, "snippets": true, "extensions": true, "activity": false },
+          "default": {
+            "settings": true,
+            "keybindings": true,
+            "snippets": true,
+            "extensions": true,
+            "activity": false
+          },
           "properties": {
-            "settings": { "type": "boolean" },
-            "keybindings": { "type": "boolean" },
-            "snippets": { "type": "boolean" },
-            "extensions": { "type": "boolean" },
-            "activity": { "type": "boolean", "description": "Coding activity of this device (Null Activity), so the dashboard can show all your machines. Off by default." }
+            "settings": {
+              "type": "boolean"
+            },
+            "keybindings": {
+              "type": "boolean"
+            },
+            "snippets": {
+              "type": "boolean"
+            },
+            "extensions": {
+              "type": "boolean"
+            },
+            "activity": {
+              "type": "boolean",
+              "description": "Coding activity of this device (Null Activity), so the dashboard can show all your machines. Off by default."
+            }
           },
           "additionalProperties": false,
           "markdownDescription": "What to sync on this device. Change it with **Null: Choose What to Sync**."
         },
         "null-sync.excludedSettings": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "scope": "application",
           "default": [
-            "*.path", "*Path", "terminal.integrated.defaultProfile.*", "terminal.integrated.profiles.*", "http.proxy",
-            "null-sync.*", "*token*", "*secret*", "*password*", "*apiKey*", "*credential*"
+            "*.path",
+            "*Path",
+            "terminal.integrated.defaultProfile.*",
+            "terminal.integrated.profiles.*",
+            "http.proxy",
+            "null-sync.*",
+            "*token*",
+            "*secret*",
+            "*password*",
+            "*apiKey*",
+            "*credential*"
           ],
           "markdownDescription": "Settings that stay on this device. `*` matches any run of characters; matching is case-insensitive. Machine-specific paths and anything that looks like a secret are excluded by default."
         }
@@ -74,12 +136,12 @@
     "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "@types/vscode": "^1.93.0",
-    "@types/node": "^22.0.0",
-    "@vscode/test-electron": "^3.1.0",
-    "mocha": "^11.8.0",
     "@types/mocha": "^10.0.10",
-    "glob": "^13.0.6"
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.93.0",
+    "@vscode/test-electron": "^3.1.0",
+    "glob": "^13.0.6",
+    "mocha": "^11.8.0",
+    "typescript": "^7.1.2"
   }
 }

@@ -28,12 +28,19 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.85.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   },
   "nullWorkspace": {
     "features": [
-      { "id": "format", "label": "Formatting Settings", "category": "setup", "icon": "wand",
-        "command": "null-format.openSettings", "description": "Prettier, rustfmt, clang-format", "order": 30 }
+      {
+        "id": "format",
+        "label": "Formatting Settings",
+        "category": "setup",
+        "icon": "wand",
+        "command": "null-format.openSettings",
+        "description": "Prettier, rustfmt, clang-format",
+        "order": 30
+      }
     ]
   },
   "contributes": {

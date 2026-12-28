@@ -329,7 +329,7 @@ function roleBadgeHtml(association) {
  */
 function neutralizeImagesHtml(html) {
     return html.replace(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi, tag => {
-        const attr = (name) => { var _a, _b; return (_b = (_a = new RegExp(`\\s${name}="([^"]*)"`, 'i').exec(tag)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : ''; };
+        const attr = (name) => { var _a; var _b; return (_b = (_a = new RegExp(`\\s${name}="([^"]*)"`, 'i').exec(tag)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : ''; };
         // Attribute values may hold a raw < or > (only quotes are escaped inside them); this text lands in markup.
         const alt = attr('alt').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         if (/\bclass="[^"]*\bemoji\b/i.test(tag))
@@ -1010,7 +1010,8 @@ function createComposer(opts) {
         fileInput.value = ''; // picking the same file again must fire `change` again
     });
     ta.addEventListener('keydown', e => {
-        var _a, _b;
+        var _a;
+        var _b;
         if (e.isComposing)
             return; // an input method is still choosing characters
         const open = !popup.classList.contains('hidden');
@@ -1179,7 +1180,8 @@ function renderCreateForm(root, init, io) {
         titleInput().focus();
     }
     function submit() {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c;
+        var _d, _e, _f;
         if (state.busy || !composer)
             return;
         if (composer.uploading()) {
@@ -1200,7 +1202,7 @@ function renderCreateForm(root, init, io) {
         io.post({
             type: 'submitCreate', title, body: composer.getValue(),
             labels: state.labels.map(l => l.name), assignees: state.assignees.map(a => a.login),
-            milestone: (_b = (_a = state.milestone) === null || _a === void 0 ? void 0 : _a.number) !== null && _b !== void 0 ? _b : null, typeId: (_d = (_c = state.type) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : null, parent: (_f = (_e = state.parent) === null || _e === void 0 ? void 0 : _e.number) !== null && _f !== void 0 ? _f : null,
+            milestone: (_d = (_a = state.milestone) === null || _a === void 0 ? void 0 : _a.number) !== null && _d !== void 0 ? _d : null, typeId: (_e = (_b = state.type) === null || _b === void 0 ? void 0 : _b.id) !== null && _e !== void 0 ? _e : null, parent: (_f = (_c = state.parent) === null || _c === void 0 ? void 0 : _c.number) !== null && _f !== void 0 ? _f : null,
             createMore: state.createMore,
         });
     }
@@ -1321,14 +1323,15 @@ function renderCreateForm(root, init, io) {
             }
         },
         created(number) {
-            var _a, _b, _c, _d;
+            var _a, _b;
+            var _c, _d;
             state.busy = false;
             io.toast(`Created #${number}`);
             // Keeps the template, labels, milestone and parent; the next issue starts with a fresh title, text, assignees and type.
             state.assignees = [];
             state.type = null;
-            titleInput().value = (_b = (_a = state.template) === null || _a === void 0 ? void 0 : _a.title) !== null && _b !== void 0 ? _b : '';
-            composer === null || composer === void 0 ? void 0 : composer.setValue((_d = (_c = state.template) === null || _c === void 0 ? void 0 : _c.body) !== null && _d !== void 0 ? _d : '');
+            titleInput().value = (_c = (_a = state.template) === null || _a === void 0 ? void 0 : _a.title) !== null && _c !== void 0 ? _c : '';
+            composer === null || composer === void 0 ? void 0 : composer.setValue((_d = (_b = state.template) === null || _b === void 0 ? void 0 : _b.body) !== null && _d !== void 0 ? _d : '');
             const button = byId('create-btn');
             button.disabled = false;
             button.textContent = 'Create';
@@ -1495,7 +1498,8 @@ function renderCreateForm(root, init, io) {
     }
     /** Puts a composer in the open edit form's slot. It is re-created on every render, from `editDraft`. */
     function mountEditComposer() {
-        var _a, _b;
+        var _a;
+        var _b;
         editComposer = null;
         const slot = root.querySelector('.composer-slot');
         if (!slot || editingId === null || !detail)
@@ -1659,7 +1663,8 @@ function renderCreateForm(root, init, io) {
         });
     }
     function pickMilestone(anchor) {
-        var _a, _b, _c;
+        var _a;
+        var _b, _c;
         if (!detail)
             return;
         const current = (_b = (_a = detail.milestone) === null || _a === void 0 ? void 0 : _a.number) !== null && _b !== void 0 ? _b : null;
@@ -1679,7 +1684,8 @@ function renderCreateForm(root, init, io) {
         });
     }
     function pickType(anchor) {
-        var _a, _b, _c;
+        var _a;
+        var _b, _c;
         if (!detail)
             return;
         const current = (_b = (_a = detail.issueType) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
@@ -1814,8 +1820,9 @@ function renderCreateForm(root, init, io) {
     }
     // ---- events -------------------------------------------------------------------------------------------------
     function handleAction(act, el, e) {
-        var _a, _b, _c, _d, _e;
-        const id = (_a = el.dataset.id) !== null && _a !== void 0 ? _a : '';
+        var _a;
+        var _b, _c, _d, _e;
+        const id = (_b = el.dataset.id) !== null && _b !== void 0 ? _b : '';
         const newTab = e.ctrlKey || e.metaKey || e.button === 1;
         switch (act) {
             case 'edit-title':
@@ -1843,7 +1850,7 @@ function renderCreateForm(root, init, io) {
                 break;
             case 'react': {
                 const content = el.dataset.content;
-                const has = (_c = (_b = findPost(id)) === null || _b === void 0 ? void 0 : _b.reactions.some(r => r.content === content && r.viewerHasReacted)) !== null && _c !== void 0 ? _c : false;
+                const has = (_c = (_a = findPost(id)) === null || _a === void 0 ? void 0 : _a.reactions.some(r => r.content === content && r.viewerHasReacted)) !== null && _c !== void 0 ? _c : false;
                 post({ type: 'toggleReaction', subjectId: id, content, add: !has });
                 break;
             }
@@ -1957,7 +1964,8 @@ function renderCreateForm(root, init, io) {
             onClick(e);
     });
     window.addEventListener('message', event => {
-        var _a, _b;
+        var _a;
+        var _b;
         const msg = event.data;
         switch (msg.type) {
             case 'detail': {
@@ -1987,7 +1995,7 @@ function renderCreateForm(root, init, io) {
                     composerFor = msg.detail.issue.number;
                     stopEditing();
                     editingTitle = false;
-                    mountComposer((_a = msg.draft) !== null && _a !== void 0 ? _a : '');
+                    mountComposer((_b = msg.draft) !== null && _b !== void 0 ? _b : '');
                 }
                 if (msg.afterWrite) {
                     stopEditing();
@@ -2021,7 +2029,7 @@ function renderCreateForm(root, init, io) {
                 renderHeader();
                 renderTimeline();
                 updateComposer();
-                (_b = $('timeline').lastElementChild) === null || _b === void 0 ? void 0 : _b.scrollIntoView({ block: 'nearest' });
+                (_a = $('timeline').lastElementChild) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ block: 'nearest' });
                 break;
             }
             case 'postUpdated': {

@@ -8,16 +8,26 @@
   "engines": {
     "vscode": "^1.93.0"
   },
-  "extensionKind": ["ui"],
-  "enabledApiProposals": ["resolvers"],
+  "extensionKind": [
+    "ui"
+  ],
+  "enabledApiProposals": [
+    "resolvers"
+  ],
   "main": "./out/extension.js",
   "activationEvents": [
     "onResolveRemoteAuthority:dev-container"
   ],
   "contributes": {
     "commands": [
-      { "command": "null.devcontainer.reopen", "title": "Null: Reopen in Container" },
-      { "command": "null.devcontainer.rebuild", "title": "Null: Rebuild Container" }
+      {
+        "command": "null.devcontainer.reopen",
+        "title": "Null: Reopen in Container"
+      },
+      {
+        "command": "null.devcontainer.rebuild",
+        "title": "Null: Rebuild Container"
+      }
     ]
   },
   "scripts": {
@@ -25,8 +35,8 @@
     "test": "tsc -p tsconfig.json && node --test out/devcontainer.test.js"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
+    "@types/node": "^22.0.0",
     "@types/vscode": "^1.93.0",
-    "@types/node": "^22.0.0"
+    "typescript": "^7.1.2"
   }
 }

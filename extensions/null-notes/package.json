@@ -9,13 +9,19 @@
     "vscode": "^1.93.0"
   },
   "main": "./out/extension.js",
-  "activationEvents": ["onLanguage:markdown"],
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
   "contributes": {
     "customEditors": [
       {
         "viewType": "null-notes.editor",
         "displayName": "Null Notes",
-        "selector": [{ "filenamePattern": "*.md" }],
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          }
+        ],
         "priority": "default"
       }
     ],
@@ -112,7 +118,10 @@
         },
         "null-notes.editor.codeTheme": {
           "type": "string",
-          "enum": ["material-ocean", "one-dark"],
+          "enum": [
+            "material-ocean",
+            "one-dark"
+          ],
           "default": "material-ocean",
           "scope": "resource",
           "description": "Colours of code blocks."
@@ -126,7 +135,10 @@
         },
         "null-notes.editor.codeIndentChar": {
           "type": "string",
-          "enum": ["space", "tab"],
+          "enum": [
+            "space",
+            "tab"
+          ],
           "default": "space",
           "scope": "resource",
           "description": "What the Tab key inserts in a code block."
@@ -167,6 +179,6 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.93.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   }
 }

@@ -5,17 +5,28 @@
   "version": "1.0.0",
   "publisher": "null",
   "license": "MIT",
-  "engines": { "vscode": "^1.85.0" },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
   "main": "./out/extension.js",
-  "extensionKind": ["ui"],
+  "extensionKind": [
+    "ui"
+  ],
   "activationEvents": [
     "onStartupFinished",
     "onView:null.musicView"
   ],
   "nullWorkspace": {
     "features": [
-      { "id": "music", "label": "Music Player", "category": "develop", "icon": "music",
-        "command": "null-music.focus", "description": "Local music player", "order": 40 }
+      {
+        "id": "music",
+        "label": "Music Player",
+        "category": "develop",
+        "icon": "music",
+        "command": "null-music.focus",
+        "description": "Local music player",
+        "order": 40
+      }
     ]
   },
   "contributes": {
@@ -121,23 +132,63 @@
         "title": "Null Music: Open Music Player View",
         "icon": "media/music.svg"
       },
-      { "command": "null-music.track.playNext", "title": "Null Music: Play Next" },
-      { "command": "null-music.track.addToQueue", "title": "Null Music: Add to Queue" },
-      { "command": "null-music.track.favorite", "title": "Null Music: Like / Unlike" },
-      { "command": "null-music.track.reveal", "title": "Null Music: Reveal in File Explorer" }
+      {
+        "command": "null-music.track.playNext",
+        "title": "Null Music: Play Next"
+      },
+      {
+        "command": "null-music.track.addToQueue",
+        "title": "Null Music: Add to Queue"
+      },
+      {
+        "command": "null-music.track.favorite",
+        "title": "Null Music: Like / Unlike"
+      },
+      {
+        "command": "null-music.track.reveal",
+        "title": "Null Music: Reveal in File Explorer"
+      }
     ],
     "menus": {
       "webview/context": [
-        { "command": "null-music.track.playNext", "when": "webviewId == 'null.musicView' && webviewSection == 'track'", "group": "1_queue@1" },
-        { "command": "null-music.track.addToQueue", "when": "webviewId == 'null.musicView' && webviewSection == 'track'", "group": "1_queue@2" },
-        { "command": "null-music.track.favorite", "when": "webviewId == 'null.musicView' && webviewSection == 'track'", "group": "2_library@1" },
-        { "command": "null-music.track.reveal", "when": "webviewId == 'null.musicView' && webviewSection == 'track'", "group": "3_file@1" }
+        {
+          "command": "null-music.track.playNext",
+          "when": "webviewId == 'null.musicView' && webviewSection == 'track'",
+          "group": "1_queue@1"
+        },
+        {
+          "command": "null-music.track.addToQueue",
+          "when": "webviewId == 'null.musicView' && webviewSection == 'track'",
+          "group": "1_queue@2"
+        },
+        {
+          "command": "null-music.track.favorite",
+          "when": "webviewId == 'null.musicView' && webviewSection == 'track'",
+          "group": "2_library@1"
+        },
+        {
+          "command": "null-music.track.reveal",
+          "when": "webviewId == 'null.musicView' && webviewSection == 'track'",
+          "group": "3_file@1"
+        }
       ],
       "commandPalette": [
-        { "command": "null-music.track.playNext", "when": "false" },
-        { "command": "null-music.track.addToQueue", "when": "false" },
-        { "command": "null-music.track.favorite", "when": "false" },
-        { "command": "null-music.track.reveal", "when": "false" }
+        {
+          "command": "null-music.track.playNext",
+          "when": "false"
+        },
+        {
+          "command": "null-music.track.addToQueue",
+          "when": "false"
+        },
+        {
+          "command": "null-music.track.favorite",
+          "when": "false"
+        },
+        {
+          "command": "null-music.track.reveal",
+          "when": "false"
+        }
       ],
       "view/title": [
         {
@@ -230,8 +281,18 @@
         },
         "null-music.local.supportedExtensions": {
           "type": "array",
-          "items": { "type": "string" },
-          "default": [".mp3", ".flac", ".ogg", ".wav", ".m4a", ".aac", ".opus"],
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".mp3",
+            ".flac",
+            ".ogg",
+            ".wav",
+            ".m4a",
+            ".aac",
+            ".opus"
+          ],
           "description": "List of audio file extensions to include when scanning local music folders."
         }
       }
@@ -242,8 +303,8 @@
     "test": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-music-shared.json out/webview-music-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-music.json lib/music.js && node --test out/test/queue.test.js out/test/tagReader.test.js out/test/libraryCache.test.js out/test/library.test.js out/test/player.test.js out/test/webviewAudioOutput.test.js out/test/statusBarController.test.js out/test/musicHtml.test.js out/test/musicViewProvider.test.js out/test/commands.test.js out/test/m3uParser.test.js out/test/uri.test.js out/test/webviewDom.test.js out/test/webviewModel.test.js"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
+    "@types/node": "^22.0.0",
     "@types/vscode": "^1.85.0",
-    "@types/node": "^22.0.0"
+    "typescript": "^7.1.2"
   }
 }
