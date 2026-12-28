@@ -1,0 +1,107 @@
+'use strict';
+
+import assert from 'node:assert';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { fileStore, STORE_ID_KEY } from './fileStore';
+import { FakeMeta } from './testFakes';
+
+function tempDir(t: TestContext): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'null-accounts-store-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return path.join(dir, 'not-created-yet');
+}
+
+/** Where a profile's files are. */
+const folderOf = (root: string, meta: FakeMeta): string => path.join(root, meta.data.get(STORE_ID_KEY) as string);
+
+/** `globalState` as VS Code really behaves: some time after `update` has resolved, an earlier write can come back. */
+class RevertingMemento extends FakeMeta {
+  private earlier: Map<string, unknown> | undefined;
+
+  override async update(key: string, value: unknown): Promise<void> {
+    await super.update(key, value);
+    const older = this.earlier;
+    this.earlier = new Map(this.data);
+    if (older) { setImmediate(() => { this.data = older; }); }
+  }
+}
+
+test('fileStore keeps every one of many quick writes', async t => {
+  const store = fileStore(tempDir(t), new RevertingMemento());
+  for (let i = 0; i < 20; i++) {
+    await store.update(`k${i}`, i);
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  assert.deepStrictEqual(Array.from({ length: 20 }, (_, i) => store.get(`k${i}`)), Array.from({ length: 20 }, (_, i) => i));
+});
+
+test('fileStore shows what another window wrote', async t => {
+  const dir = tempDir(t);
+  const profile = new FakeMeta(); // two windows of one profile see the same globalState
+  const here = fileStore(dir, profile);
+  const there = fileStore(dir, profile);
+  await here.update('a', { n: 1 });
+  assert.deepStrictEqual(there.get('a'), { n: 1 });
+  await there.update('a', { n: 2 });
+  assert.deepStrictEqual(here.get('a'), { n: 2 });
+});
+
+test('fileStore reads what globalState held until the key is first written, and never writes there', async t => {
+  const old = new FakeMeta();
+  old.data.set('accounts', ['from before']);
+  old.data.set('default', 'id-1');
+  const store = fileStore(tempDir(t), old);
+  assert.deepStrictEqual(store.get('accounts'), ['from before']);
+  await store.update('accounts', []);
+  await store.update('default', undefined);
+  assert.deepStrictEqual(store.get('accounts'), []);
+  assert.strictEqual(store.get('default'), undefined, 'a cleared key must not come back from globalState');
+  assert.deepStrictEqual(old.data.get('accounts'), ['from before']);
+  assert.strictEqual(old.data.get('default'), 'id-1');
+});
+
+test('fileStore: an unreadable file is an error, not an empty value that the next write would save', async t => {
+  const dir = tempDir(t);
+  const meta = new FakeMeta();
+  const store = fileStore(dir, meta);
+  await store.update('accounts', ['kept']);
+  fs.writeFileSync(path.join(folderOf(dir, meta), 'accounts.json'), '{"value": [');
+  assert.throws(() => store.get('accounts'), SyntaxError);
+});
+
+test('fileStore: a failed write rejects and leaves no partial file behind', async t => {
+  const dir = tempDir(t);
+  const meta = new FakeMeta();
+  const store = fileStore(dir, meta);
+  store.get('accounts'); // picks the profile's folder
+  const folder = folderOf(dir, meta);
+  fs.mkdirSync(path.join(folder, 'accounts.json'), { recursive: true }); // a folder where the file belongs
+  await assert.rejects(Promise.resolve(store.update('accounts', [])));
+  assert.deepStrictEqual(fs.readdirSync(folder), ['accounts.json']);
+});
+
+test('fileStore keeps profiles apart: they share the storage folder but not globalState', async t => {
+  const root = tempDir(t);
+  const work = new FakeMeta();
+  const home = new FakeMeta();
+  home.data.set('accounts', ['home, from before']);
+  await fileStore(root, work).update('accounts', ['work']);
+  assert.deepStrictEqual(fileStore(root, home).get('accounts'), ['home, from before']);
+  assert.deepStrictEqual(fileStore(root, work).get('accounts'), ['work'], 'the same profile finds its files again');
+});
+
+test('fileStore retries a rename that Windows refuses while another process has the file open', async t => {
+  const store = fileStore(tempDir(t), new FakeMeta());
+  const nodeFs = require('node:fs') as typeof fs;
+  const rename = nodeFs.renameSync;
+  let refusals = 3;
+  t.mock.method(nodeFs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+    if (refusals-- > 0) { throw Object.assign(new Error('locked'), { code: 'EPERM' }); }
+    rename(from, to);
+  });
+  await store.update('accounts', ['saved']);
+  assert.deepStrictEqual(store.get('accounts'), ['saved']);
+});

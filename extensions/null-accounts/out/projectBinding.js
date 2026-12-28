@@ -17,7 +17,7 @@ function folderKey(fsPath, platform = process.platform) {
     return win ? resolved.toLowerCase() : resolved;
 }
 /**
- * folder key -> account id, in `globalState` so the dashboard can read bindings for projects that
+ * folder key -> account id, in the metadata store so the dashboard can read bindings for projects that
  * aren't open. Every write reads and updates with no `await` in between, so overlapping calls
  * can't lose each other's changes.
  */

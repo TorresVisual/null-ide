@@ -47,7 +47,7 @@ extensions/null-accounts/
 │   ├── extension.ts      # activate(): wires units, returns the public API
 │   ├── api.ts            # NullAccountsApi type + implementation
 │   ├── types.ts          # Account, Provider, AuthMethod, Binding
-│   ├── accountStore.ts   # metadata (globalState) + secrets (SecretStorage)
+│   ├── accountStore.ts   # metadata (files) + secrets (SecretStorage)
 │   ├── projectBinding.ts # folder -> accountId map + origin-based suggestion
 │   ├── providers/
 │   │   ├── github.ts     # wraps vscode.authentication
@@ -59,13 +59,13 @@ extensions/null-accounts/
 
 Each unit has one purpose and talks to others through typed interfaces:
 
-- **accountStore** — CRUD for `Account` records. Metadata lives in `globalState`
+- **accountStore** — CRUD for `Account` records. Metadata lives in one file per key (`fileStore.ts`)
   (id, provider, host, username, email, authMethod, sshKeyPath). Secrets (OAuth
   access/refresh tokens, HTTPS tokens) live in `SecretStorage` under
-  `null-accounts/<id>`; they never touch settings or `globalState`. Fires
+  `null-accounts/<id>`; they never touch settings or the metadata files. Fires
   `onDidChange`.
 - **projectBinding** — `bind(folder, accountId)`, `accountFor(folder)`,
-  `suggest(folder)`. Stored in `globalState` keyed by normalized folder path, so the
+  `suggest(folder)`. Stored in the metadata files, keyed by normalized folder path, so the
   dashboard can read bindings for projects that are not open. `suggest` parses the
   repo's `origin` URL and proposes the account whose provider/host/username matches.
 - **providers/github** — `addAccount()` forces a new session on the built-in
@@ -105,7 +105,7 @@ null-tools lists it in `extensionDependencies` so activation order is guaranteed
 
 Applied on bind/rebind via `git config --local` in the folder's repo. Global and
 system config are never modified. Unbinding removes the keys this extension set
-(tracked in `globalState` per folder so only our keys are removed).
+(tracked in the metadata files per folder so only our keys are removed).
 
 | Account auth | Config written |
 |---|---|
@@ -123,7 +123,7 @@ approve` with the new token while the IDE is running; if the IDE is closed past
 token expiry, the next IDE start refreshes and re-approves. GitHub built-in
 tokens do not expire.
 
-Implementation notes (Phase 6): wiring is a reconcile against the current bindings, so it is idempotent and survives restarts (`globalState` records per folder what was written and the value it replaced; unbinding restores that value, and leaves a value the user changed since). The OS credential belongs to the account: it is approved while any folder is bound to the account and withdrawn (`git credential reject`) when none is. A 5-minute poll re-approves a rotated GitLab token for sessions that only use a terminal. Skips (git missing, SSH key missing, git refusing a setting) warn once per session for open folders; a folder that is not a repository is silent. SSH accounts (`authMethod: 'ssh'`) are added with the server, username, email and a private-key file; they have no token (`getToken` returns `undefined`), and a failed `ssh -T` test warns but still saves the account.
+Implementation notes (Phase 6): wiring is a reconcile against the current bindings, so it is idempotent and survives restarts (the metadata files record per folder what was written and the value it replaced; unbinding restores that value, and leaves a value the user changed since). The OS credential belongs to the account: it is approved while any folder is bound to the account and withdrawn (`git credential reject`) when none is. A 5-minute poll re-approves a rotated GitLab token for sessions that only use a terminal. Skips (git missing, SSH key missing, git refusing a setting) warn once per session for open folders; a folder that is not a repository is silent. SSH accounts (`authMethod: 'ssh'`) are added with the server, username, email and a private-key file; they have no token (`getToken` returns `undefined`), and a failed `ssh -T` test warns but still saves the account.
 
 ## Data flow
 
@@ -163,7 +163,7 @@ import it as an account so existing users are not logged out.
 ## Security
 
 - Secrets only in `SecretStorage` (+ OS credential store for HTTPS/OAuth git use).
-  Never logged, never in settings or `globalState`.
+  Never logged, never in settings or the metadata files.
 - Token is passed to `git credential approve` over stdin, never as an argument.
 - GitLab client ID is public (device flow, no secret). No client secrets are
   committed.

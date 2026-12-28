@@ -3,7 +3,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as vscode from 'vscode';
-import { AccountStore } from './accountStore';
+import { AccountStore, MetadataStore } from './accountStore';
 import { AvatarCache, fetchAvatarImage, fetchAvatarJson } from './avatars';
 import { findAccount, importExisting } from './accountSetup';
 import { createApi, NullAccountsApi } from './api';
@@ -15,6 +15,7 @@ import { describeSkip, GitWiring } from './gitWiring';
 import { uploadPublicKey } from './keyUpload';
 import { folderKey, ProjectBinding } from './projectBinding';
 import { serial } from './serial';
+import { fileStore } from './fileStore';
 import { fetchGithub, GithubProvider } from './providers/github';
 import { fetchGitlab, fetchPostForm, GitlabProvider, resolveClientId } from './providers/gitlab';
 import { checkSsh } from './sshCheck';
@@ -36,8 +37,9 @@ const IMPORT_OFFERED_KEY = 'null-accounts.importOffered';
 const GIT_SYNC_INTERVAL_MS = 5 * 60_000;
 
 export function activate(context: vscode.ExtensionContext): NullAccountsApi {
-  const store = new AccountStore(context.globalState, context.secrets);
-  const bindings = new ProjectBinding(context.globalState);
+  const meta = fileStore(context.globalStorageUri.fsPath, context.globalState);
+  const store = new AccountStore(meta, context.secrets);
+  const bindings = new ProjectBinding(meta);
   const github = new GithubProvider({
     getSession: (scopes, options) => vscode.authentication.getSession('github', scopes, options),
     api: fetchGithub,
@@ -72,7 +74,7 @@ export function activate(context: vscode.ExtensionContext): NullAccountsApi {
   );
 
   const avatars = new AvatarCache({
-    meta: context.globalState,
+    meta,
     accounts: () => store.list(),
     getJson: fetchAvatarJson,
     getImage: fetchAvatarImage,
@@ -155,9 +157,9 @@ export function activate(context: vscode.ExtensionContext): NullAccountsApi {
   }
 
   registerDefaultAccount(context, store, bindings);
-  registerGitSync(context, store, bindings, changed, api);
+  registerGitSync(context, meta, store, bindings, changed, api);
 
-  void offerImport(context, store, bindings, github).catch(() => { /* a failed offer must never break activation */ });
+  void offerImport(meta, store, bindings, github).catch(() => { /* a failed offer must never break activation */ });
   return api;
 }
 
@@ -178,16 +180,17 @@ function registerDefaultAccount(context: vscode.ExtensionContext, store: Account
 /** Keeps repo-local git config and the OS credential store in line with the bindings (see gitWiring.ts, gitCredentials.ts). */
 function registerGitSync(
   context: vscode.ExtensionContext,
+  meta: MetadataStore,
   store: AccountStore,
   bindings: ProjectBinding,
   changed: ChangeEmitter,
   api: NullAccountsApi,
 ): void {
   const wiring = new GitWiring({
-    meta: context.globalState, git: runGit, bindings, accounts: store, exists: fs.existsSync, home: os.homedir(),
+    meta, git: runGit, bindings, accounts: store, exists: fs.existsSync, home: os.homedir(),
   });
   const credentials = new CredentialSync({
-    meta: context.globalState, git: runGit, bindings, accounts: store, token: account => api.getToken(account), cwd: os.tmpdir(),
+    meta, git: runGit, bindings, accounts: store, token: account => api.getToken(account), cwd: os.tmpdir(),
   });
   const warned = new Set<string>();
 
@@ -220,15 +223,15 @@ function registerGitSync(
 
 /** Once: offer to keep an already-signed-in GitHub account instead of silently logging existing users out. */
 async function offerImport(
-  context: vscode.ExtensionContext,
+  meta: MetadataStore,
   store: AccountStore,
   bindings: ProjectBinding,
   github: GithubProvider,
 ): Promise<void> {
-  if (context.globalState.get<boolean>(IMPORT_OFFERED_KEY)) { return; }
+  if (meta.get<boolean>(IMPORT_OFFERED_KEY)) { return; }
   const found = await github.existing().catch(() => undefined);
   if (!found) { return; } // not signed in, or offline: look again next start
-  await context.globalState.update(IMPORT_OFFERED_KEY, true);
+  await meta.update(IMPORT_OFFERED_KEY, true);
   if (findAccount(store.list(), found)) { return; }
   const choice = await vscode.window.showInformationMessage(
     `Null IDE now manages GitHub accounts. Import the account you're signed in with (${found.username})?`,

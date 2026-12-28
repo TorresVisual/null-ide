@@ -50,6 +50,7 @@ const gitWiring_1 = require("./gitWiring");
 const keyUpload_1 = require("./keyUpload");
 const projectBinding_1 = require("./projectBinding");
 const serial_1 = require("./serial");
+const fileStore_1 = require("./fileStore");
 const github_1 = require("./providers/github");
 const gitlab_1 = require("./providers/gitlab");
 const sshCheck_1 = require("./sshCheck");
@@ -68,8 +69,9 @@ const IMPORT_OFFERED_KEY = 'null-accounts.importOffered';
 // the OS-store token can lag a rotation by up to this long. Schedule from the token's expiry if that proves too coarse.
 const GIT_SYNC_INTERVAL_MS = 5 * 60_000;
 function activate(context) {
-    const store = new accountStore_1.AccountStore(context.globalState, context.secrets);
-    const bindings = new projectBinding_1.ProjectBinding(context.globalState);
+    const meta = (0, fileStore_1.fileStore)(context.globalStorageUri.fsPath, context.globalState);
+    const store = new accountStore_1.AccountStore(meta, context.secrets);
+    const bindings = new projectBinding_1.ProjectBinding(meta);
     const github = new github_1.GithubProvider({
         getSession: (scopes, options) => vscode.authentication.getSession('github', scopes, options),
         api: github_1.fetchGithub,
@@ -100,7 +102,7 @@ function activate(context) {
         changed.fire();
     }), bindings.onDidChange(() => changed.fire()), gitlab.onDidChange(() => changed.fire()));
     const avatars = new avatars_1.AvatarCache({
-        meta: context.globalState,
+        meta,
         accounts: () => store.list(),
         getJson: avatars_1.fetchAvatarJson,
         getImage: avatars_1.fetchAvatarImage,
@@ -165,8 +167,8 @@ function activate(context) {
         context.subscriptions.push(vscode.commands.registerCommand('null-accounts.test.addAccount', (account, secret) => store.add(account, secret)), vscode.commands.registerCommand('null-accounts.test.removeAccount', (id) => store.remove(id)));
     }
     registerDefaultAccount(context, store, bindings);
-    registerGitSync(context, store, bindings, changed, api);
-    void offerImport(context, store, bindings, github).catch(() => { });
+    registerGitSync(context, meta, store, bindings, changed, api);
+    void offerImport(meta, store, bindings, github).catch(() => { });
     return api;
 }
 /** Binds each open folder that has never had an account to the default one (see defaultAccount.ts). */
@@ -180,12 +182,12 @@ function registerDefaultAccount(context, store, bindings) {
     apply();
 }
 /** Keeps repo-local git config and the OS credential store in line with the bindings (see gitWiring.ts, gitCredentials.ts). */
-function registerGitSync(context, store, bindings, changed, api) {
+function registerGitSync(context, meta, store, bindings, changed, api) {
     const wiring = new gitWiring_1.GitWiring({
-        meta: context.globalState, git: git_1.runGit, bindings, accounts: store, exists: fs.existsSync, home: os.homedir(),
+        meta, git: git_1.runGit, bindings, accounts: store, exists: fs.existsSync, home: os.homedir(),
     });
     const credentials = new gitCredentials_1.CredentialSync({
-        meta: context.globalState, git: git_1.runGit, bindings, accounts: store, token: account => api.getToken(account), cwd: os.tmpdir(),
+        meta, git: git_1.runGit, bindings, accounts: store, token: account => api.getToken(account), cwd: os.tmpdir(),
     });
     const warned = new Set();
     const syncGit = async () => {
@@ -214,15 +216,15 @@ function registerGitSync(context, store, bindings, changed, api) {
     trigger();
 }
 /** Once: offer to keep an already-signed-in GitHub account instead of silently logging existing users out. */
-async function offerImport(context, store, bindings, github) {
-    if (context.globalState.get(IMPORT_OFFERED_KEY)) {
+async function offerImport(meta, store, bindings, github) {
+    if (meta.get(IMPORT_OFFERED_KEY)) {
         return;
     }
     const found = await github.existing().catch(() => undefined);
     if (!found) {
         return;
     } // not signed in, or offline: look again next start
-    await context.globalState.update(IMPORT_OFFERED_KEY, true);
+    await meta.update(IMPORT_OFFERED_KEY, true);
     if ((0, accountSetup_1.findAccount)(store.list(), found)) {
         return;
     }
