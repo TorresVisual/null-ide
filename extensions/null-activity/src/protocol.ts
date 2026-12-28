@@ -1,7 +1,7 @@
 'use strict';
 
 // Types only, shared by the host (via `/// <reference path>`) and the webview bundle.
-// No imports/exports: this file is a global script (module: none).
+// No imports/exports: this file is a global script (global scripts).
 
 type DashboardRange = 'today' | 'yesterday' | 'week' | 'month' | 'all';
 

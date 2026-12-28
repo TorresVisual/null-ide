@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-// Webview bundles are plain scripts (module: none), so load the compiled shared files into a
-// sandbox and read their top-level functions off it. Built by `tsc -p tsconfig.webview-shared.json`.
+// Webview bundles are plain scripts (global scripts), so load the compiled shared files into a
+// sandbox and read their top-level functions off it. Built by `bundle-webview.mjs` from tsconfig.webview-shared.json.
 const sandbox = vm.createContext({});
 vm.runInContext(readFileSync(path.join(__dirname, 'webview-shared.js'), 'utf8'), sandbox);
 const shared = sandbox as unknown as {

@@ -1,6 +1,6 @@
 'use strict';
 
-// Webview-side mirror of PullPage in src/pulls/pullDetailModel.ts (this bundle is `module: none`, so it cannot
+// Webview-side mirror of PullPage in src/pulls/pullDetailModel.ts (this bundle is plain global scripts, so it cannot
 // import it). The host sends exactly these shapes; keep the two files in sync by hand.
 
 interface PullUser { login: string; avatar: string; }

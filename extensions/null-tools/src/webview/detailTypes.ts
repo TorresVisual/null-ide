@@ -1,6 +1,6 @@
 'use strict';
 
-// Webview-side mirrors of the records in src/github/types.ts (this bundle is `module: none`, so it cannot import
+// Webview-side mirrors of the records in src/github/types.ts (this bundle is plain global scripts, so it cannot import
 // them). The host sends exactly these shapes; keep the two files in sync by hand.
 
 interface GithubLabel { name: string; color: string; description?: string | null; }

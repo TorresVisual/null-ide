@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-// Built by `tsc -p tsconfig.webview-shared.json`; top-level functions of the plain-script webview files land on the sandbox.
+// Built by `bundle-webview.mjs` from tsconfig.webview-shared.json; top-level functions of the plain-script webview files land on the sandbox.
 const sandbox = vm.createContext({});
 vm.runInContext(readFileSync(path.join(__dirname, 'webview-shared.js'), 'utf8'), sandbox);
 const model = sandbox as unknown as {

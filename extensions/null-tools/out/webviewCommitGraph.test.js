@@ -8,7 +8,7 @@ const node_test_1 = __importDefault(require("node:test"));
 const node_fs_1 = require("node:fs");
 const node_path_1 = __importDefault(require("node:path"));
 const node_vm_1 = __importDefault(require("node:vm"));
-// Built by `tsc -p tsconfig.webview-shared.json`; top-level functions of the plain-script webview files land on the sandbox.
+// Built by `bundle-webview.mjs` from tsconfig.webview-shared.json; top-level functions of the plain-script webview files land on the sandbox.
 const sandbox = node_vm_1.default.createContext({});
 node_vm_1.default.runInContext((0, node_fs_1.readFileSync)(node_path_1.default.join(__dirname, 'webview-shared.js'), 'utf8'), sandbox);
 const model = sandbox;

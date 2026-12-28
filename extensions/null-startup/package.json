@@ -63,8 +63,8 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p tsconfig.json && tsc -p tsconfig.webview-report-shared.json && tsc -p tsconfig.webview-report.json",
-    "test": "tsc -p tsconfig.json && tsc -p tsconfig.webview-report-shared.json && tsc -p tsconfig.webview-report.json && node --test out/test/snapshot.test.js out/test/settings.test.js out/test/intervals.test.js out/test/sanitize.test.js out/test/buildReport.test.js out/test/reportStore.test.js out/test/capture.test.js out/test/compare.test.js out/test/exportReport.test.js out/test/reportModel.test.js out/test/reportWebviewModel.test.js out/test/reportHtml.test.js",
+    "compile": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-report-shared.json out/webview-report-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-report.json lib/report.js",
+    "test": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-report-shared.json out/webview-report-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-report.json lib/report.js && node --test out/test/snapshot.test.js out/test/settings.test.js out/test/intervals.test.js out/test/sanitize.test.js out/test/buildReport.test.js out/test/reportStore.test.js out/test/capture.test.js out/test/compare.test.js out/test/exportReport.test.js out/test/reportModel.test.js out/test/reportWebviewModel.test.js out/test/reportHtml.test.js",
     "pretest:integration": "tsc -p tsconfig.json",
     "test:integration": "node ./out/test/runTest.js"
   },

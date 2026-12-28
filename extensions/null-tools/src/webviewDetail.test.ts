@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-// The detail tab's HTML builders are plain top-level functions in a `module: none` bundle, so load the compiled
-// bundle into a sandbox (built by `tsc -p tsconfig.webview-shared.json`) and call them like webviewShared.test.ts does.
+// The detail tab's HTML builders are plain top-level functions in a plain-script bundle, so load the compiled
+// bundle into a sandbox (built by `bundle-webview.mjs` from tsconfig.webview-shared.json) and call them like webviewShared.test.ts does.
 const sandbox = vm.createContext({});
 vm.runInContext(readFileSync(path.join(__dirname, 'webview-shared.js'), 'utf8'), sandbox);
 

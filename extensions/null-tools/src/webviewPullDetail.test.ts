@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-// The pull request tab's HTML builders are plain top-level functions in a `module: none` bundle: load the compiled
-// shared bundle (built by `tsc -p tsconfig.webview-shared.json`) into a sandbox, like webviewDetail.test.ts does.
+// The pull request tab's HTML builders are plain top-level functions in a plain-script bundle: load the compiled
+// shared bundle (built by `bundle-webview.mjs` from tsconfig.webview-shared.json) into a sandbox, like webviewDetail.test.ts does.
 const sandbox = vm.createContext({});
 vm.runInContext(readFileSync(path.join(__dirname, 'webview-shared.js'), 'utf8'), sandbox);
 

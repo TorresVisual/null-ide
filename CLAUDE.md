@@ -48,6 +48,7 @@ Seventeen ship: `null-theme`, `null-icons`, `null-tools`, `null-notes` (the defa
 
 Conventions for every extension with a `src/`:
 - `out/` is tracked in git. After editing `src/`, run `npm run compile` in that extension and commit the refreshed `out/` (repo uses `chore: refresh <ext> compiled output` commits). Never hand-edit `out/`.
+- Webview scripts without imports (null-actions, null-activity, null-music, null-startup, null-tools) are built by `scripts/bundle-webview.mjs`: a new source file goes into the matching `tsconfig.webview-*.json` `include` list, after what it depends on.
 - `npm test` runs an explicit list of `out/**/*.test.js` files in `package.json`'s `test` script; a new test file is silently skipped until added there.
 - A new extension must be added to the compile and copy lists of both `build.yml` jobs, unless listed under `unshipped` in `setup/builtins.config.json` (`node --test scripts/gen-builtins.test.mjs` fails otherwise).
 - A machine-local extension (one that must run on the UI side during remote development) declares `extensionKind: ["ui"]`.

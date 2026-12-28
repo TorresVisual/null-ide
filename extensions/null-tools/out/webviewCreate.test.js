@@ -8,8 +8,8 @@ const node_test_1 = __importDefault(require("node:test"));
 const node_fs_1 = require("node:fs");
 const node_path_1 = __importDefault(require("node:path"));
 const node_vm_1 = __importDefault(require("node:vm"));
-// The New issue form's HTML builders are plain top-level functions in a `module: none` bundle; load the compiled
-// bundle into a sandbox (built by `tsc -p tsconfig.webview-shared.json`) like webviewDetail.test.ts does.
+// The New issue form's HTML builders are plain top-level functions in a plain-script bundle; load the compiled
+// bundle into a sandbox (built by `bundle-webview.mjs` from tsconfig.webview-shared.json) like webviewDetail.test.ts does.
 const sandbox = node_vm_1.default.createContext({});
 node_vm_1.default.runInContext((0, node_fs_1.readFileSync)(node_path_1.default.join(__dirname, 'webview-shared.js'), 'utf8'), sandbox);
 const html = sandbox;
