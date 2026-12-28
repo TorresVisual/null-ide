@@ -14,7 +14,7 @@ const TITLE_TAIL = 64 * 1024;
 const FIRST_WINDOW = 256 * 1024;
 const MAX_WINDOW = 8 * 1024 * 1024;
 
-function readRange(file: string, start: number, end: number): Buffer {
+export function readRange(file: string, start: number, end: number): Buffer {
   const fd = fs.openSync(file, 'r');
   try {
     const buf = Buffer.alloc(end - start);
@@ -26,7 +26,7 @@ function readRange(file: string, start: number, end: number): Buffer {
 }
 
 // Complete lines of buf; when the read started mid-file the leading partial line is dropped.
-function linesOf(buf: Buffer, midFile: boolean): { records: unknown[]; consumedBytes: number } {
+export function linesOf(buf: Buffer, midFile: boolean): { records: unknown[]; consumedBytes: number } {
   let skip = 0;
   if (midFile) {
     const nl = buf.indexOf(0x0a);

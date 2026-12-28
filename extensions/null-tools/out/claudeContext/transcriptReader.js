@@ -33,6 +33,8 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.readRange = readRange;
+exports.linesOf = linesOf;
 exports.listSessions = listSessions;
 exports.advance = advance;
 const fs = __importStar(require("fs"));

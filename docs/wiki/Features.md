@@ -47,6 +47,7 @@ Everything below ships in the box as a built-in extension. For the extension lis
 | **Safe Mode** | `null --safe-mode` disables installed and Null-owned extensions without changing them. **Restart Normally** brings you back. Offered automatically after three failed starts in a row. |
 | **Crash recovery** | After an unexpected exit, offers to reopen the Claude Code conversations that were open. |
 | **Follow Along** | **Null: Toggle Follow Claude Code's Edits Live** reveals each file Claude Code edits. |
+| **Claude Commands** | A bottom-panel tab for the focused Claude Code tab: the running command in full, earlier commands with their output and whether they failed, and the workspace files that changed while each ran (marked unknown when that cannot be told). Read from the transcripts on your computer. Subagent commands and the Claude sidebar are not covered. |
 | **Discord Rich Presence** | Off until you give it a Discord application ID. File and workspace names can be hidden. |
 | **Music player** | Local-file player with folders, playlists, search and a status-bar display. `Ctrl+Alt+Space` plays or pauses. |
 | **Activity tracking** | Local-only coding time, projects, languages and sessions, with a dashboard. Nothing leaves your machine unless you publish a badge or enable sync yourself. |

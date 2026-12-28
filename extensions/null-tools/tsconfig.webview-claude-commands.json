@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "module": "preserve",
+    "lib": ["ES2017", "DOM", "DOM.Iterable"],
+    "rootDir": "./src",
+    "noEmit": true,
+    "strict": true,
+    "sourceMap": false,
+    "skipLibCheck": true
+  },
+  "include": ["src/webview/claudeCommands.ts"]
+}

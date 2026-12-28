@@ -22,6 +22,10 @@ const DEBOUNCE_MS = 250;
 export class ContextTracker implements vscode.Disposable {
   private readonly emitter = new vscode.EventEmitter<ContextModel | undefined>();
   readonly onDidChange = this.emitter.event;
+  // Fires on every refresh: the focused session's transcript may have grown.
+  private readonly refreshed = new vscode.EventEmitter<void>();
+  readonly onDidRefresh = this.refreshed.event;
+  private focused: SessionInfo | undefined;
 
   private readonly cache: SessionCache = new Map();
   private readonly watchers = new Map<string, fs.FSWatcher>();
@@ -38,6 +42,7 @@ export class ContextTracker implements vscode.Disposable {
     const schedule = () => this.schedule();
     this.disposables.push(
       this.emitter,
+      this.refreshed,
       vscode.window.tabGroups.onDidChangeTabs(schedule),
       vscode.window.tabGroups.onDidChangeTabGroups(schedule),
       vscode.workspace.onDidChangeWorkspaceFolders(schedule),
@@ -61,6 +66,11 @@ export class ContextTracker implements vscode.Disposable {
     return this.model;
   }
 
+  // The session of the focused Claude tab, else the newest one.
+  session(): { file: string; title: string } | undefined {
+    return this.focused && { file: this.focused.file, title: this.title ?? 'Claude Code' };
+  }
+
   snapshot(): ContextSnapshot {
     return { available: this.available, title: this.title, model: this.model };
   }
@@ -73,8 +83,8 @@ export class ContextTracker implements vscode.Disposable {
   }
 
   private schedule(): void {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.refresh(), DEBOUNCE_MS);
+    if (this.timer) return; // not reset: constant writes by other sessions must not hold it back
+    this.timer = setTimeout(() => { this.timer = undefined; this.refresh(); }, DEBOUNCE_MS);
   }
 
   private projectDirs(): string[] {
@@ -138,6 +148,8 @@ export class ContextTracker implements vscode.Disposable {
       this.model = model;
       this.emitter.fire(model);
     }
+    this.focused = picked;
+    this.refreshed.fire();
   }
 }
 

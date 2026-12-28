@@ -50,6 +50,10 @@ const DEBOUNCE_MS = 250;
 class ContextTracker {
     emitter = new vscode.EventEmitter();
     onDidChange = this.emitter.event;
+    // Fires on every refresh: the focused session's transcript may have grown.
+    refreshed = new vscode.EventEmitter();
+    onDidRefresh = this.refreshed.event;
+    focused;
     cache = new Map();
     watchers = new Map();
     disposables = [];
@@ -62,7 +66,7 @@ class ContextTracker {
     title;
     constructor() {
         const schedule = () => this.schedule();
-        this.disposables.push(this.emitter, vscode.window.tabGroups.onDidChangeTabs(schedule), vscode.window.tabGroups.onDidChangeTabGroups(schedule), vscode.workspace.onDidChangeWorkspaceFolders(schedule), vscode.workspace.onDidChangeConfiguration(e => {
+        this.disposables.push(this.emitter, this.refreshed, vscode.window.tabGroups.onDidChangeTabs(schedule), vscode.window.tabGroups.onDidChangeTabGroups(schedule), vscode.workspace.onDidChangeWorkspaceFolders(schedule), vscode.workspace.onDidChangeConfiguration(e => {
             if (e.affectsConfiguration('null.claude.context'))
                 this.refresh();
         }));
@@ -79,6 +83,10 @@ class ContextTracker {
     current() {
         return this.model;
     }
+    // The session of the focused Claude tab, else the newest one.
+    session() {
+        return this.focused && { file: this.focused.file, title: this.title ?? 'Claude Code' };
+    }
     snapshot() {
         return { available: this.available, title: this.title, model: this.model };
     }
@@ -92,8 +100,8 @@ class ContextTracker {
     }
     schedule() {
         if (this.timer)
-            clearTimeout(this.timer);
-        this.timer = setTimeout(() => this.refresh(), DEBOUNCE_MS);
+            return; // not reset: constant writes by other sessions must not hold it back
+        this.timer = setTimeout(() => { this.timer = undefined; this.refresh(); }, DEBOUNCE_MS);
     }
     projectDirs() {
         const root = path.join(os.homedir(), '.claude', 'projects');
@@ -158,6 +166,8 @@ class ContextTracker {
             this.model = model;
             this.emitter.fire(model);
         }
+        this.focused = picked;
+        this.refreshed.fire();
     }
 }
 exports.ContextTracker = ContextTracker;

@@ -18,13 +18,16 @@ const BANNED: Array<[string, RegExp]> = [
   ['http(s) URL or module', /https?:\/\/|from ['"]https?['"]|require\(['"]https?['"]\)/],
 ];
 
-test('src/claudeContext never spawns, writes files or uses the network', () => {
-  const dir = path.resolve(__dirname, '..', '..', 'src', 'claudeContext');
-  const sources = fs.readdirSync(dir).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'));
-  assert.ok(sources.length >= 6, 'expected to scan the claudeContext sources');
-  for (const file of sources) {
-    const text = fs.readFileSync(path.join(dir, file), 'utf8');
-    for (const [name, re] of BANNED) assert.ok(!re.test(text), `${file} contains ${name}`);
+test('src/claudeContext and src/claudeCommands never spawn, write files or use the network', () => {
+  const src = path.resolve(__dirname, '..', '..', 'src');
+  for (const folder of ['claudeContext', 'claudeCommands']) {
+    const dir = path.join(src, folder);
+    const sources = fs.readdirSync(dir).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'));
+    assert.ok(sources.length >= 5, 'expected to scan the sources in ' + folder);
+    for (const file of sources) {
+      const text = fs.readFileSync(path.join(dir, file), 'utf8');
+      for (const [name, re] of BANNED) assert.ok(!re.test(text), `${file} contains ${name}`);
+    }
   }
 });
 

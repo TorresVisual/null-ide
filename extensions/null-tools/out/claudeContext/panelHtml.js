@@ -1,5 +1,6 @@
 'use strict';
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.esc = esc;
 exports.renderPanelHtml = renderPanelHtml;
 const claudeContext_1 = require("./claudeContext");
 function esc(s) {

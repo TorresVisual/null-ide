@@ -2,7 +2,7 @@
 
 import { ContextModel, formatContext, formatTokens } from './claudeContext';
 
-function esc(s: string): string {
+export function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 

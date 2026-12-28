@@ -28,6 +28,7 @@ import { registerFollowAlongFeature } from './followAlongIntegration';
 import { registerWhyIsThisHereFeature } from './whyIsThisHereIntegration';
 import { registerRecoveryFeature } from './recovery/recoveryIntegration';
 import { registerClaudeContextFeature } from './claudeContext/claudeContextIntegration';
+import { registerClaudeCommandsFeature } from './claudeCommands/commandsIntegration';
 import { registerFirstRunFeature } from './firstRunIntegration';
 import { registerSetupFeature } from './setupIntegration';
 import { nullDataDir } from './dataDir';
@@ -150,7 +151,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerFollowAlongFeature(context);
   registerWhyIsThisHereFeature(context);
   registerRecoveryFeature(context);
-  registerClaudeContextFeature(context);
+  registerClaudeCommandsFeature(context, registerClaudeContextFeature(context));
 }
 
 export function deactivate(): void {}
