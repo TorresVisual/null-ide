@@ -47,6 +47,7 @@ dist/
 .claude/
 !.claude/
 .claude/settings.json
+!.claude/settings.json
 .workspace.json
 .*.tmp
 .superpowers/
