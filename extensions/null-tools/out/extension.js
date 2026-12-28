@@ -58,6 +58,7 @@ const nullNotes_1 = require("./nullNotes");
 const welcomePage_1 = require("./welcomePage");
 const dashboardIntegration_1 = require("./dashboardIntegration");
 const claudeTabIntegration_1 = require("./claudeTabIntegration");
+const claudeRequestIntegration_1 = require("./claudeRequestIntegration");
 const followAlongIntegration_1 = require("./followAlongIntegration");
 const whyIsThisHereIntegration_1 = require("./whyIsThisHereIntegration");
 const recoveryIntegration_1 = require("./recovery/recoveryIntegration");
@@ -185,6 +186,7 @@ function activate(context) {
     (0, discordPresenceIntegration_1.registerDiscordPresenceFeature)(context);
     (0, nullNotes_1.registerOpenInNullNotesFeature)(context);
     (0, claudeTabIntegration_1.registerClaudeTabFeature)(context);
+    (0, claudeRequestIntegration_1.registerClaudeRequestFeature)(context);
     (0, followAlongIntegration_1.registerFollowAlongFeature)(context);
     (0, whyIsThisHereIntegration_1.registerWhyIsThisHereFeature)(context);
     (0, recoveryIntegration_1.registerRecoveryFeature)(context);

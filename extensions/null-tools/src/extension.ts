@@ -23,6 +23,7 @@ import { registerOpenInNullNotesFeature } from './nullNotes';
 import { showWelcomePage } from './welcomePage';
 import { openDashboard, registerDashboardFeature } from './dashboardIntegration';
 import { registerClaudeTabFeature } from './claudeTabIntegration';
+import { registerClaudeRequestFeature } from './claudeRequestIntegration';
 import { registerFollowAlongFeature } from './followAlongIntegration';
 import { registerWhyIsThisHereFeature } from './whyIsThisHereIntegration';
 import { registerRecoveryFeature } from './recovery/recoveryIntegration';
@@ -145,6 +146,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerDiscordPresenceFeature(context);
   registerOpenInNullNotesFeature(context);
   registerClaudeTabFeature(context);
+  registerClaudeRequestFeature(context);
   registerFollowAlongFeature(context);
   registerWhyIsThisHereFeature(context);
   registerRecoveryFeature(context);

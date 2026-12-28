@@ -19,6 +19,7 @@ Everything below ships in the box as a built-in extension. For the extension lis
 | **GitHub Actions** | **Null: Show GitHub Actions** opens its own activity-bar view of a github.com repository's workflow runs, with jobs and steps under each run. Click a job or step to read its log in a tab; **Show Failure Log** jumps to the failing step, and `file:line` references in errors link to your files. Re-run, cancel, enable and run (dispatch) workflows from the context menu, and filter runs to the current branch, your own runs, failed runs only or one workflow. Runs refresh while any is in progress. The checks in a pull request tab link to their run and failure log. Sign in first; not available in remote windows. |
 | **Commit graph** | **Null: Open Commit Graph**, with checkout, branch, cherry-pick, revert, reset and **Null: Pull** from the toolbar and context menu. |
 | **Git worktrees** | Create (including one per issue), open in a new window, merge back, prune. |
+| **Claude tab for a local tool** | A program on your computer can open a project with a Claude Code tab that already holds a short prompt. The prompt is not sent until you press `Enter`. Needs the Claude Code extension. |
 | **Accounts** | GitHub, GitLab and SSH identities. Bind a folder to an account and its repo-local Git config, credentials and SSH keys are wired up. Tokens live in SecretStorage, never in settings. |
 | **Auto-gitignore** | **Null: Auto-Scan & Update .gitignore** adds build artifacts it finds. |
 
