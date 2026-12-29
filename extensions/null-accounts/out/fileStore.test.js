@@ -107,9 +107,11 @@ class RevertingMemento extends testFakes_1.FakeMeta {
     const store = (0, fileStore_1.fileStore)(dir, meta);
     store.get('accounts'); // picks the profile's folder
     const folder = folderOf(dir, meta);
-    fs.mkdirSync(path.join(folder, 'accounts.json'), { recursive: true }); // a folder where the file belongs
+    fs.mkdirSync(folder, { recursive: true });
+    const nodeFs = require('node:fs');
+    t.mock.method(nodeFs, 'renameSync', () => { throw Object.assign(new Error('full'), { code: 'ENOSPC' }); });
     await node_assert_1.default.rejects(Promise.resolve(store.update('accounts', [])));
-    node_assert_1.default.deepStrictEqual(fs.readdirSync(folder), ['accounts.json']);
+    node_assert_1.default.deepStrictEqual(fs.readdirSync(folder), []);
 });
 (0, node_test_1.test)('fileStore keeps profiles apart: they share the storage folder but not globalState', async (t) => {
     const root = tempDir(t);
@@ -133,5 +135,20 @@ class RevertingMemento extends testFakes_1.FakeMeta {
     });
     await store.update('accounts', ['saved']);
     node_assert_1.default.deepStrictEqual(store.get('accounts'), ['saved']);
+});
+(0, node_test_1.test)('fileStore names a damaged file and refuses to write over it', async (t) => {
+    const dir = tempDir(t);
+    const meta = new testFakes_1.FakeMeta();
+    const store = (0, fileStore_1.fileStore)(dir, meta);
+    await store.update('accounts', ['kept']);
+    await store.update('bindings', { a: 'b' });
+    const file = path.join(folderOf(dir, meta), 'accounts.json');
+    fs.writeFileSync(file, '{"value": [');
+    node_assert_1.default.deepStrictEqual(store.damagedFiles(), [file]);
+    await node_assert_1.default.rejects(Promise.resolve(store.update('accounts', [])), SyntaxError);
+    node_assert_1.default.strictEqual(fs.readFileSync(file, 'utf8'), '{"value": [');
+});
+(0, node_test_1.test)('fileStore has no damaged files before anything was written', t => {
+    node_assert_1.default.deepStrictEqual((0, fileStore_1.fileStore)(tempDir(t), new testFakes_1.FakeMeta()).damagedFiles(), []);
 });
 //# sourceMappingURL=fileStore.test.js.map

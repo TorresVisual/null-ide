@@ -61,23 +61,14 @@ function fileStore(root, legacy) {
     const fileOf = (key) => path.join(folder(), `${key}.json`);
     return {
         get(key) {
-            let text;
-            try {
-                text = fs.readFileSync(fileOf(key), 'utf8');
-            }
-            catch (err) {
-                if (err.code === 'ENOENT') {
-                    return legacy.get(key);
-                }
-                throw err;
-            }
-            // A cleared key is `{}`: the file has to stay, or the old value would answer again.
-            return JSON.parse(text).value;
+            const stored = read(fileOf(key));
+            return stored ? stored.value : legacy.get(key);
         },
         // Synchronous, so within one window a caller's read-then-write can't be split by another one. Two windows
         // writing the same key at the same moment still keep only the later write.
         async update(key, value) {
             const file = fileOf(key);
+            read(file); // throws on a damaged file, which is the user's to repair: never written over
             fs.mkdirSync(path.dirname(file), { recursive: true });
             // Flushed to disk, then renamed over the target: a reader, or a start after a power cut, never sees half a file.
             const temp = `${file}.${process.pid}.tmp`;
@@ -89,7 +80,44 @@ function fileStore(root, legacy) {
                 fs.rmSync(temp, { force: true });
             }
         },
+        damagedFiles() {
+            const dir = folder();
+            let names;
+            try {
+                names = fs.readdirSync(dir);
+            }
+            catch (err) {
+                if (err.code === 'ENOENT') {
+                    return [];
+                }
+                return [dir];
+            }
+            return names.filter(n => n.endsWith('.json')).map(n => path.join(dir, n)).filter(file => {
+                try {
+                    read(file);
+                    return false;
+                }
+                catch {
+                    return true;
+                }
+            });
+        },
     };
+}
+/** What a key's file holds; `undefined` if there is no file. Throws on one that can't be read or parsed. */
+function read(file) {
+    let text;
+    try {
+        text = fs.readFileSync(file, 'utf8');
+    }
+    catch (err) {
+        if (err.code === 'ENOENT') {
+            return undefined;
+        }
+        throw err;
+    }
+    // A cleared key is `{}`: the file has to stay, or the old value would answer again.
+    return { value: JSON.parse(text).value };
 }
 const LOCKED = new Set(['EPERM', 'EACCES', 'EBUSY']);
 /** `renameSync`, waiting out the moment in which Windows refuses because the target is open elsewhere. */

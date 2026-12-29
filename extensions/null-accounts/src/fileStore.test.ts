@@ -78,9 +78,11 @@ test('fileStore: a failed write rejects and leaves no partial file behind', asyn
   const store = fileStore(dir, meta);
   store.get('accounts'); // picks the profile's folder
   const folder = folderOf(dir, meta);
-  fs.mkdirSync(path.join(folder, 'accounts.json'), { recursive: true }); // a folder where the file belongs
+  fs.mkdirSync(folder, { recursive: true });
+  const nodeFs = require('node:fs') as typeof fs;
+  t.mock.method(nodeFs, 'renameSync', () => { throw Object.assign(new Error('full'), { code: 'ENOSPC' }); });
   await assert.rejects(Promise.resolve(store.update('accounts', [])));
-  assert.deepStrictEqual(fs.readdirSync(folder), ['accounts.json']);
+  assert.deepStrictEqual(fs.readdirSync(folder), []);
 });
 
 test('fileStore keeps profiles apart: they share the storage folder but not globalState', async t => {
@@ -104,4 +106,21 @@ test('fileStore retries a rename that Windows refuses while another process has 
   });
   await store.update('accounts', ['saved']);
   assert.deepStrictEqual(store.get('accounts'), ['saved']);
+});
+
+test('fileStore names a damaged file and refuses to write over it', async t => {
+  const dir = tempDir(t);
+  const meta = new FakeMeta();
+  const store = fileStore(dir, meta);
+  await store.update('accounts', ['kept']);
+  await store.update('bindings', { a: 'b' });
+  const file = path.join(folderOf(dir, meta), 'accounts.json');
+  fs.writeFileSync(file, '{"value": [');
+  assert.deepStrictEqual(store.damagedFiles(), [file]);
+  await assert.rejects(Promise.resolve(store.update('accounts', [])), SyntaxError);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), '{"value": [');
+});
+
+test('fileStore has no damaged files before anything was written', t => {
+  assert.deepStrictEqual(fileStore(tempDir(t), new FakeMeta()).damagedFiles(), []);
 });

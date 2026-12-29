@@ -70,6 +70,10 @@ const IMPORT_OFFERED_KEY = 'null-accounts.importOffered';
 const GIT_SYNC_INTERVAL_MS = 5 * 60_000;
 function activate(context) {
     const meta = (0, fileStore_1.fileStore)(context.globalStorageUri.fsPath, context.globalState);
+    const damaged = meta.damagedFiles();
+    if (damaged.length > 0) {
+        return startPaused(context, damaged);
+    }
     const store = new accountStore_1.AccountStore(meta, context.secrets);
     const bindings = new projectBinding_1.ProjectBinding(meta);
     const github = new github_1.GithubProvider({
@@ -170,6 +174,25 @@ function activate(context) {
     registerGitSync(context, meta, store, bindings, changed, api);
     void offerImport(meta, store, bindings, github).catch(() => { });
     return api;
+}
+/**
+ * The start when a data file is damaged: says which, and offers no accounts. Nothing else runs, because git and
+ * SSH sync would read "no accounts" as "remove what you wrote". Dependents still get an API.
+ */
+function startPaused(context, damaged) {
+    const explain = () => {
+        void vscode.window.showErrorMessage(`Null Accounts is paused: it can't read ${damaged.join(', ')}. Repair or delete the file, then reload the window.`);
+    };
+    explain();
+    context.subscriptions.push(...['null-accounts.open', statusBarController_1.SWITCH_COMMAND, accountsMenuModel_1.ADD_ACCOUNT_COMMAND, accountsMenuModel_1.BIND_COMMAND]
+        .map(id => vscode.commands.registerCommand(id, explain)));
+    return {
+        getAccounts: () => [],
+        getAccountForFolder: () => undefined,
+        ensureAccountForFolder: async () => { explain(); return undefined; },
+        getToken: async () => undefined,
+        onDidChange: new changeEmitter_1.ChangeEmitter().event,
+    };
 }
 /** Binds each open folder that has never had an account to the default one (see defaultAccount.ts). */
 function registerDefaultAccount(context, store, bindings) {
