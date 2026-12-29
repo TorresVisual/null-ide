@@ -17,17 +17,26 @@ export function stampIcon(exePath, icoPath) {
         throw new Error(`${exePath} has no icon to replace`);
     }
     const icons = ResEdit.Data.IconFile.from(fs.readFileSync(icoPath)).icons;
+    // A file that is no .ico parses as one without images.
+    if (icons.length === 0) {
+        throw new Error(`${icoPath} holds no images`);
+    }
     ResEdit.Resource.IconGroupEntry.replaceIconsForResource(
         res.entries, group.id, group.lang, icons.map((icon) => icon.data));
     res.outputResource(exe);
 
     // Written beside the exe first, so that a failed write leaves the exe whole.
     const next = `${exePath}.tmp`;
-    fs.writeFileSync(next, Buffer.from(exe.generate()));
-    fs.renameSync(next, exePath);
+    try {
+        fs.writeFileSync(next, Buffer.from(exe.generate()));
+        fs.renameSync(next, exePath);
+    } finally {
+        fs.rmSync(next, { force: true });
+    }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Node resolves links in import.meta.url but not in argv[1].
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
     const [exePath, icoPath] = process.argv.slice(2);
     if (!exePath || !icoPath) {
         console.error('usage: node stamp-icon.mjs <app.exe> <icon.ico>');

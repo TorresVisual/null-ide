@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { NtExecutable, NtExecutableResource } from './stamp-icon/node_modules/pe-library/dist/index.js';
 import * as ResEdit from './stamp-icon/node_modules/resedit/dist/index.js';
 import { stampIcon } from './stamp-icon/stamp-icon.mjs';
@@ -91,6 +93,37 @@ test('other resources survive and no temporary file is left', (t) => {
     const kept = resources(exePath).entries.find((e) => e.id === 'KEEP');
     assert.equal(Buffer.from(kept.bin).toString(), 'keep me');
     assert.deepEqual(fs.readdirSync(dir).sort(), ['app.exe', 'icon.ico']);
+});
+
+test('a file that is not an icon is an error and the exe stays as it was', (t) => {
+    const { exePath, icoPath } = fixture(t);
+    fs.writeFileSync(icoPath, 'version https://git-lfs.github.com/spec/v1\n');
+    const before = fs.readFileSync(exePath);
+
+    assert.throws(() => stampIcon(exePath, icoPath), /no images/);
+
+    assert.deepEqual(fs.readFileSync(exePath), before);
+});
+
+test('a failed replace leaves no temporary file', (t) => {
+    const { dir, exePath, icoPath } = fixture(t);
+    t.mock.method(fs, 'renameSync', () => { throw new Error('exe is locked'); });
+
+    assert.throws(() => stampIcon(exePath, icoPath), /exe is locked/);
+
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['app.exe', 'icon.ico']);
+});
+
+test('the command line runs when its folder is reached through a link', (t) => {
+    const { dir } = fixture(t);
+    const link = path.join(dir, 'link');
+    fs.symlinkSync(fileURLToPath(new URL('./stamp-icon', import.meta.url)), link, 'junction');
+
+    // The cleanup of `dir` removes the link itself and does not follow it.
+    const run = spawnSync(process.execPath, [path.join(link, 'stamp-icon.mjs')], { encoding: 'utf8' });
+
+    assert.equal(run.status, 2, run.stderr);
+    assert.match(run.stderr, /usage/);
 });
 
 test('an exe without an icon group is an error and stays as it was', (t) => {
