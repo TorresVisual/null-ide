@@ -177,7 +177,7 @@
     "test": "tsc -p tsconfig.json && node --test out/extension.test.js out/documentSync.test.js out/editBuffer.test.js out/paths.test.js out/messages.test.js out/page.test.js out/assets.test.js out/diagrams.test.js out/sidecarBackend.test.js out/workspaceNotes.test.js out/pdf.test.js"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^24.19.5",
     "@types/vscode": "^1.93.0",
     "typescript": "^7.1.2"
   }

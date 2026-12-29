@@ -20,7 +20,7 @@
     "test": "tsc -p tsconfig.json && node --test out/symbolTree.test.js out/pairRegistry.test.js out/scaffoldNaming.test.js out/wslPath.test.js out/toolchainRegistry.test.js out/presetsModel.test.js out/cmakeReply.test.js out/clangdConfigText.test.js out/buildDiagnostics.test.js out/projectDetection.test.js out/debugConfigSynth.test.js out/cmakeScaffold.test.js out/makeScaffold.test.js out/makefileParser.test.js out/singleFileCompile.test.js"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^24.19.5",
     "@types/vscode": "^1.85.0",
     "typescript": "^7.1.2"
   },
