@@ -4,7 +4,7 @@ Null IDE builds on VSCodium, which trails VS Code by several releases. This list
 catches VS Code features early so we can backport or adapt them now instead of
 waiting for the VSCodium bump (#115).
 
-**Last reviewed: 1.148** (backfilled 1.129–1.135, already in the 1.135 build, so those rows are ticked as reconciled)
+**Last reviewed: 1.149** (backfilled 1.129–1.135, already in the 1.135 build, so those rows are ticked as reconciled)
 
 The `upstream-check` workflow opens a *Review VS Code 1.x release notes* issue for
 every stable release after the version above; `/vscode-watch` works through them
@@ -28,6 +28,13 @@ tick **Reconciled**.
 
 | Feature | VS Code | Status | Null issue | Reconciled |
 |---|---:|---|---|---|
+| Security fixes: code execution through terminal completion labels and the shell-reported environment, HTML injection in the Markdown preview's missing-file page | 1.149.1 | Backport | #230 | |
+| PDF preview: read-only viewer with search, outline, zoom and Source Control diffs | 1.149 | Wait | — | |
+| Faster, lighter syntax highlighting with WebAssembly (experimental `editor.textMateWebAssembly`) | 1.149 | Wait | — | |
+| GPU-accelerated editor rendering (experimental `editor.experimentalGpuAcceleration`) | 1.149 | Wait | — | |
+| Integrated browser: **Duplicate Tab** | 1.149 | Wait | — | |
+| `Ctrl+K =` makes editor groups the same size | 1.149 | Wait | — | |
+| N/A: agents in Dev Containers, Branch Changes base branch, session grid shortcuts, PR comments and test-file grouping in the Agents window, model router editor, `/security-review` secret detection, chat response statistics, Wayland keyboard layouts (Linux only), 1.149.1 fixes in agent tools (task creation, network filter) | 1.149 | N/A | — | |
 | New-tab button in the editor tab bar (experimental `workbench.editor.newTabButton`) | 1.148 | Wait | — | |
 | Centered action list in empty untitled files (experimental `workbench.editor.experimental.emptyEditorHintActions`) | 1.148 | Wait | — | |
 | Rust/WebAssembly diff algorithm (`diffEditor.diffAlgorithm: advanced-wasm`), more than 2× faster at the median | 1.148 | Wait | — | |
