@@ -62,7 +62,7 @@ Not in scope: registering Null IDE for *every* file type (that's already covered
 
 ## Component 1: Icon generation
 
-Script `scripts/generate-file-assoc-icons.js`, run manually by a developer (not part of CI, same as `scripts/convert-icons.js`), using the `sharp` / `to-ico` deps already declared in `scripts/package.json`.
+Script `scripts/generate-file-assoc-icons.js`, run manually by a developer (not part of CI, same as `scripts/convert-icons.js`), using the `sharp` / `png-to-ico` deps already declared in `scripts/package.json`.
 
 - Input: the source SVGs listed above (one entry in the script's `ICONS` map per icon key).
 - Output: one multi-size ICO per icon key (16/32/48/256px, same sizing as `convert-icons.js`), written to `icons/file-assoc/<key>.ico`.
