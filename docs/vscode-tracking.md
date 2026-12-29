@@ -4,7 +4,7 @@ Null IDE builds on VSCodium, which trails VS Code by several releases. This list
 catches VS Code features early so we can backport or adapt them now instead of
 waiting for the VSCodium bump (#115).
 
-**Last reviewed: 1.149** (backfilled 1.129–1.135, already in the 1.135 build, so those rows are ticked as reconciled)
+**Last reviewed: 1.150** (backfilled 1.129–1.135, already in the 1.135 build, so those rows are ticked as reconciled)
 
 The `upstream-check` workflow opens a *Review VS Code 1.x release notes* issue for
 every stable release after the version above; `/vscode-watch` works through them
@@ -28,6 +28,12 @@ tick **Reconciled**.
 
 | Feature | VS Code | Status | Null issue | Reconciled |
 |---|---:|---|---|---|
+| SHA-256 Git repositories (64-character commit hashes): the commit graph and PR diffs in `null-tools` accept only 40; built-in Git's support arrives with the bump | 1.150 | Adapt | #232 | |
+| Multi diff editor shows each file in its own card (`multiDiffEditor.experimental.variant`; `noCards` restores the old layout) | 1.150 | Wait | — | |
+| Action list in new untitled files is now on by default (`workbench.editor.experimental.emptyEditorHintActions`, continues the 1.148 row); on reconcile, check that it offers no Copilot-only actions in Null | 1.150 | Wait | — | |
+| GPU renderer on Windows: ClearType text, no drift at 125% / 175% scaling, notebook cells (experimental `editor.experimentalGpuAcceleration`) | 1.150 | Wait | — | |
+| Icon pickers search aliases, tags, categories and descriptions | 1.150 | Wait | — | |
+| N/A: multi-root Agents window sessions, resuming agent sessions after restart, BYOK keys and model routers on remote agent hosts, continue on web / phone, inbox follow-up and priority features, sandbox dependency repair and profiles, Modern color file icons (`null-icons` provides file icons), debug session context in chat, `workspace.isAgentManaged` | 1.150 | N/A | — | |
 | Security fixes: code execution through terminal completion labels and the shell-reported environment, HTML injection in the Markdown preview's missing-file page | 1.149.1 | Backport | #230 | |
 | PDF preview: read-only viewer with search, outline, zoom and Source Control diffs | 1.149 | Wait | — | |
 | Faster, lighter syntax highlighting with WebAssembly (experimental `editor.textMateWebAssembly`) | 1.149 | Wait | — | |
