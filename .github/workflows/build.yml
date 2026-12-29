@@ -591,9 +591,9 @@ jobs:
           $outDir = "VSCode-win32-x64"
           $exe = Get-ChildItem $outDir -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Write-Warning "No .exe found in $outDir — skipping"; exit 0 }
-          npm install rcedit --prefix ./rcedit-tool --silent
-          $rcedit = ".\rcedit-tool\node_modules\rcedit\bin\rcedit.exe"
-          & $rcedit $exe.FullName --set-icon ide-overlay/icons/icon.ico
+          npm ci --prefix ide-overlay/scripts/stamp-icon --silent
+          node ide-overlay/scripts/stamp-icon/stamp-icon.mjs $exe.FullName ide-overlay/icons/icon.ico
+          if ($LASTEXITCODE -ne 0) { throw "Stamping the icon onto $($exe.Name) failed" }
           Write-Host "Stamped icon onto $($exe.Name)"
           # product.json applicationName is "null"; ensure the on-disk binary matches AppxManifest.xml
           $nullExe = Join-Path $outDir "null.exe"

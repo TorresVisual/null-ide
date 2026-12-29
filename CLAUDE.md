@@ -32,7 +32,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 │   └── AppxManifest.xml       # Sparse APPX manifest (ExternalLocation install)
 ├── icons/                     # Source icons used by the build (icon.svg is the master); also Null.VisualElementsManifest.xml (Win10 tile metadata)
 ├── patches/                   # Git-format patches applied against the VS Code source tree
-├── scripts/                   # check-widgets.ps1 (manual run for the desktop widgets), fake-release.mjs, gen-builtins.mjs, merge-json.js, convert-icons.js, linux-deb-metadata.mjs (Debian template rewrite), linux-smoke.sh (Linux artifact smoke test), windows-smoke.mjs (starts the packaged Windows zip in CI), build-local.ps1 (CI mirror), sync-local.ps1 + reload-local.ps1 (fast local iteration)
+├── scripts/                   # check-widgets.ps1 (manual run for the desktop widgets), fake-release.mjs, gen-builtins.mjs, merge-json.js, convert-icons.js, stamp-icon/ (icon into `null.exe`; own lockfile, so `npm ci` there before its test), linux-deb-metadata.mjs (Debian template rewrite), linux-smoke.sh (Linux artifact smoke test), windows-smoke.mjs (starts the packaged Windows zip in CI), build-local.ps1 (CI mirror), sync-local.ps1 + reload-local.ps1 (fast local iteration)
 ├── workbench/
 │   ├── custom.css             # Injected as null-custom.css into workbench.html
 │   ├── splash.js              # Runs in <head> before the workbench (no Node/AMD)

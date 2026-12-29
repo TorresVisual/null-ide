@@ -661,9 +661,9 @@ Copy-Item $ptySrc $ptyDest -Recurse -Force
 Write-Step "Stamping icon into executable"
 $exe = Get-ChildItem $OutDir -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($exe) {
-    Invoke-Native "npm install rcedit" { npm install rcedit --prefix (Join-Path $WorkspaceDir "rcedit-tool") --silent }
-    $rcedit = Join-Path $WorkspaceDir "rcedit-tool/node_modules/rcedit/bin/rcedit.exe"
-    Invoke-Native "rcedit --set-icon" { & $rcedit $exe.FullName --set-icon (Join-Path $RepoRoot "icons/icon.ico") }
+    $stampDir = Join-Path $RepoRoot "scripts/stamp-icon"
+    Invoke-Native "npm ci stamp-icon" { npm ci --prefix $stampDir --silent }
+    Invoke-Native "stamp-icon" { node (Join-Path $stampDir "stamp-icon.mjs") $exe.FullName (Join-Path $RepoRoot "icons/icon.ico") }
 
     $nullExe = Join-Path $OutDir "null.exe"
     if ($exe.Name -ne "null.exe") {

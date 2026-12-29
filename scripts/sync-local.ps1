@@ -160,8 +160,8 @@ $extensionsSrc = Join-Path $repoRoot "extensions"
 $nullSetupExe =
     Join-Path $repoRoot "setup\target\release\null-setup.exe"
 
-$rcedit =
-    Join-Path $PSScriptRoot "rcedit-tool\node_modules\rcedit\bin\rcedit.exe"
+$stampIconDir =
+    Join-Path $PSScriptRoot "stamp-icon"
 
 # ============================================================
 # INSTALL TARGETS
@@ -899,13 +899,13 @@ foreach ($installFullPath in $targets) {
             } |
             Select-Object -First 1
 
-        if (-not (Test-Path $rcedit)) {
+        if (-not (Test-Path (Join-Path $stampIconDir "node_modules\resedit"))) {
 
             Write-Warning `
-                "rcedit not found at '$rcedit'."
+                "Icon stamping tool is not installed."
 
             Write-Warning `
-                "Run 'npm install rcedit --prefix scripts\rcedit-tool' first."
+                "Run 'npm ci --prefix scripts\stamp-icon' first."
 
         }
         elseif (-not $exe) {
@@ -926,13 +926,19 @@ foreach ($installFullPath in $targets) {
         }
         else {
 
-            & $rcedit `
+            & node `
+                (Join-Path $stampIconDir "stamp-icon.mjs") `
                 $exe.FullName `
-                --set-icon (Join-Path $repoRoot "icons\icon.ico") |
-                Out-Null
+                (Join-Path $repoRoot "icons\icon.ico")
 
-            Write-Host `
-                "  [ok] exe icon stamped ($($exe.Name))"
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning `
+                    "Stamping $($exe.Name) failed."
+            }
+            else {
+                Write-Host `
+                    "  [ok] exe icon stamped ($($exe.Name))"
+            }
         }
     }
 
