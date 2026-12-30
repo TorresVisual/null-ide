@@ -4,10 +4,24 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { ContextTracker } from './claudeContext/claudeContextIntegration';
 import { issueOf } from './claudeContext/transcriptReader';
-import { captureIdea, ideaText, type CaptureResult } from './quickCapture';
+import { requestJson } from './github/githubApi';
+import { getAccountsApi } from './github/githubAuth';
+import { getWorkspaceGithubRepo } from './github/githubRemote';
+import { resolveGithubSession } from './github/githubSession';
+import { captureIdea, ideaText, issueTitle, type CaptureResult } from './quickCapture';
 import { getNotesDir } from './scratchNotesStorage';
 
 const isFile = (uri: vscode.Uri): boolean => uri.scheme === 'file' || uri.scheme === 'vscode-remote';
+
+// From the folder's GitHub repo, with its bound account if it has one (a public repo needs none).
+function lookUpIssue(folder: vscode.Uri, issue: number): Promise<string | undefined> {
+  return issueTitle(async () => {
+    const repo = getWorkspaceGithubRepo(folder.fsPath);
+    if (!repo) return undefined;
+    const session = await resolveGithubSession(getAccountsApi(), folder, false);
+    return requestJson(`/repos/${repo.owner}/${repo.repo}/issues/${issue}`, session?.accessToken ?? null);
+  });
+}
 
 export function registerQuickCaptureFeature(context: vscode.ExtensionContext, claude: ContextTracker): void {
   let lastEditor = vscode.window.activeTextEditor;
@@ -28,6 +42,9 @@ export function registerQuickCaptureFeature(context: vscode.ExtensionContext, cl
     const file = openFile();
     const session = claude.focusedSession();
     const folder = (file && vscode.workspace.getWorkspaceFolder(file)) ?? vscode.workspace.workspaceFolders?.[0];
+    const issue = session.file ? issueOf(session.file) : undefined;
+    // asked while the line is typed, so saving does not wait for it
+    const title = issue && folder?.uri.scheme === 'file' ? lookUpIssue(folder.uri, issue) : undefined;
 
     const line = await vscode.window.showInputBox({
       prompt: 'Idea (Enter saves it to the Hub, Escape cancels)',
@@ -40,7 +57,8 @@ export function registerQuickCaptureFeature(context: vscode.ExtensionContext, cl
       line,
       file && vscode.workspace.asRelativePath(file, false),
       session.title,
-      session.file ? issueOf(session.file) : undefined,
+      issue,
+      await title,
     );
     let result: CaptureResult;
     try {

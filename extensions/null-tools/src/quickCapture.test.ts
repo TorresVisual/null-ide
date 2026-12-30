@@ -6,7 +6,7 @@ import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { captureIdea, ideaText, loopbackHub } from './quickCapture';
+import { captureIdea, ideaText, issueTitle, loopbackHub } from './quickCapture';
 
 test('the note is the typed line, then the open file and the Claude session', () => {
   assert.equal(
@@ -28,6 +28,17 @@ test('only loopback http addresses are accepted as the Hub', () => {
   ]) {
     assert.equal(loopbackHub(bad), undefined, bad);
   }
+});
+
+test('the issue line carries the title when GitHub gave one', () => {
+  assert.equal(ideaText('x', undefined, undefined, 206, 'Quick capture'), 'x\n\nIssue: #206 Quick capture');
+});
+
+test('an issue title is one line, and a failed or slow lookup gives none', async () => {
+  assert.equal(await issueTitle(async () => ({ title: ' Quick\r\ncapture ' })), 'Quick capture');
+  assert.equal(await issueTitle(async () => ({ message: 'Not Found' })), undefined);
+  assert.equal(await issueTitle(async () => { throw new Error('offline'); }), undefined);
+  assert.equal(await issueTitle(() => new Promise(() => {}), 10), undefined);
 });
 
 const EMPTY_VERSION = 'da39a3ee5e6b4b0d3255bfef95601890afd80709'; // sha1 of ''

@@ -37,14 +37,15 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ideaText = ideaText;
 exports.loopbackHub = loopbackHub;
+exports.issueTitle = issueTitle;
 exports.captureIdea = captureIdea;
 const node_crypto_1 = require("node:crypto");
 const fs = __importStar(require("node:fs"));
 const path = __importStar(require("node:path"));
 const scratchNotesStorage_1 = require("./scratchNotesStorage");
 // The first line is the idea's title in the Hub, so the typed line goes first.
-function ideaText(line, file, sessionTitle, issue) {
-    const context = [file && `File: ${file}`, sessionTitle && `Claude session: ${sessionTitle}`, issue && `Issue: #${issue}`].filter(Boolean);
+function ideaText(line, file, sessionTitle, issue, title) {
+    const context = [file && `File: ${file}`, sessionTitle && `Claude session: ${sessionTitle}`, issue && ['Issue:', `#${issue}`, title].filter(Boolean).join(' ')].filter(Boolean);
     return [line.trim(), context.join('\n')].filter(Boolean).join('\n\n');
 }
 // The origin of a loopback http address, else undefined. URL has already normalised the host (127.1 -> 127.0.0.1).
@@ -58,6 +59,21 @@ function loopbackHub(address) {
     }
     const loopback = /^(localhost|\[::1\]|127\.\d+\.\d+\.\d+)$/.test(url.hostname);
     return url.protocol === 'http:' && loopback && !url.username && !url.password ? url.origin : undefined;
+}
+// `get` answers like GitHub's issue route. The note must not wait long for it or fail with it.
+async function issueTitle(get, timeoutMs = 3000) {
+    let timer;
+    try {
+        const late = new Promise(ok => { timer = setTimeout(ok, timeoutMs, undefined); });
+        const title = (await Promise.race([get(), late]))?.title;
+        return typeof title === 'string' ? title.replace(/\s+/g, ' ').trim() || undefined : undefined;
+    }
+    catch {
+        return undefined;
+    }
+    finally {
+        clearTimeout(timer);
+    }
 }
 class Refused extends Error {
 }

@@ -60,6 +60,15 @@ const quickCapture_1 = require("./quickCapture");
         node_assert_1.default.equal((0, quickCapture_1.loopbackHub)(bad), undefined, bad);
     }
 });
+(0, node_test_1.test)('the issue line carries the title when GitHub gave one', () => {
+    node_assert_1.default.equal((0, quickCapture_1.ideaText)('x', undefined, undefined, 206, 'Quick capture'), 'x\n\nIssue: #206 Quick capture');
+});
+(0, node_test_1.test)('an issue title is one line, and a failed or slow lookup gives none', async () => {
+    node_assert_1.default.equal(await (0, quickCapture_1.issueTitle)(async () => ({ title: ' Quick\r\ncapture ' })), 'Quick capture');
+    node_assert_1.default.equal(await (0, quickCapture_1.issueTitle)(async () => ({ message: 'Not Found' })), undefined);
+    node_assert_1.default.equal(await (0, quickCapture_1.issueTitle)(async () => { throw new Error('offline'); }), undefined);
+    node_assert_1.default.equal(await (0, quickCapture_1.issueTitle)(() => new Promise(() => { }), 10), undefined);
+});
 const EMPTY_VERSION = 'da39a3ee5e6b4b0d3255bfef95601890afd80709'; // sha1 of ''
 // Answers like the Hub's /api/state and /api/ideas routes and records what arrived.
 async function fakeHub(t, answers = {}) {

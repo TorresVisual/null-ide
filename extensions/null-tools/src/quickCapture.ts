@@ -7,8 +7,8 @@ import * as path from 'node:path';
 import { buildNoteFilename, ensureDir, ensureGitignoreEntry } from './scratchNotesStorage';
 
 // The first line is the idea's title in the Hub, so the typed line goes first.
-export function ideaText(line: string, file?: string, sessionTitle?: string, issue?: number): string {
-  const context = [file && `File: ${file}`, sessionTitle && `Claude session: ${sessionTitle}`, issue && `Issue: #${issue}`].filter(Boolean);
+export function ideaText(line: string, file?: string, sessionTitle?: string, issue?: number, title?: string): string {
+  const context = [file && `File: ${file}`, sessionTitle && `Claude session: ${sessionTitle}`, issue && ['Issue:', `#${issue}`, title].filter(Boolean).join(' ')].filter(Boolean);
   return [line.trim(), context.join('\n')].filter(Boolean).join('\n\n');
 }
 
@@ -18,6 +18,20 @@ export function loopbackHub(address: string): string | undefined {
   try { url = new URL(address); } catch { return undefined; }
   const loopback = /^(localhost|\[::1\]|127\.\d+\.\d+\.\d+)$/.test(url.hostname);
   return url.protocol === 'http:' && loopback && !url.username && !url.password ? url.origin : undefined;
+}
+
+// `get` answers like GitHub's issue route. The note must not wait long for it or fail with it.
+export async function issueTitle(get: () => Promise<unknown>, timeoutMs = 3000): Promise<string | undefined> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const late = new Promise<undefined>(ok => { timer = setTimeout(ok, timeoutMs, undefined); });
+    const title = (await Promise.race([get(), late]) as { title?: unknown } | undefined)?.title;
+    return typeof title === 'string' ? title.replace(/\s+/g, ' ').trim() || undefined : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export interface Capture {
