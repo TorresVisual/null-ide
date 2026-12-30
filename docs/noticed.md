@@ -13,3 +13,4 @@
 - 2026-12-29: a new Claude Code tab with no transcript yet makes the context meter and the Claude Commands panel show the newest other session (`claudeContextIntegration.ts`), told apart only by its title.
 - 2026-12-29: the mesh viewer's Skeleton button likely draws nothing: `webview/mesh.ts` passes the skinned mesh to `SkeletonHelper`, which only finds bones below it, and glTF puts them beside it (nothing showed on a test model, old and new three).
 - 2026-12-30: VS Code 1.150.0 (microsoft/vscode#334881, read tool across sessions on remote hosts) and 1.151.0 (#352400, credentials in Linux packaging) each have a security issue that no release review has judged; Null may lack the first.
+- 2026-12-30: `null-notes` `note-read` checks the note extension on the name, not on where a link leads (`workspaceNotes.ts` `openablePath`), so an `x.md` link in a workspace to `.env` is returned to page script.
