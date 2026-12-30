@@ -4,7 +4,7 @@ Null IDE builds on VSCodium, which trails VS Code by several releases. This list
 catches VS Code features early so we can backport or adapt them now instead of
 waiting for the VSCodium bump (#115).
 
-**Last reviewed: 1.150** (backfilled 1.129–1.135, already in the 1.135 build, so those rows are ticked as reconciled)
+**Last reviewed: 1.151** (backfilled 1.129–1.135, already in the 1.135 build, so those rows are ticked as reconciled)
 
 The `upstream-check` workflow opens a *Review VS Code 1.x release notes* issue for
 every stable release after the version above; `/vscode-watch` works through them
@@ -28,6 +28,12 @@ tick **Reconciled**.
 
 | Feature | VS Code | Status | Null issue | Reconciled |
 |---|---:|---|---|---|
+| Security fix: V8 memory corruption in `JSON.parse` (CVE-2026-143945). Upstream patched its own Electron build; Null moves to a stock Electron that has it (43.10.1 or later) | 1.151.1 | Backport | #233 | |
+| Rust/WebAssembly diff algorithm is now the default (continues the 1.148 row) | 1.151 | Wait | — | |
+| Markdown editor: Alt+click opens a file link to the side (the notes editor opens links without regard to modifiers); middle-click opens it in a modal editor (`workbench.editor.openLinksInModalOnMiddleClick`) | 1.151 | Adapt | on hold | |
+| Markdown editor: edit Mermaid flowcharts on the diagram (experimental `markdown-mermaid.interactiveEditing.enabled`); the notes editor edits their source, revisit once it leaves experimental | 1.151 | Wait | — | |
+| JavaScript debugger: attach through `edge://inspect` / `chrome://inspect`, about 45% less startup overhead | 1.151 | Wait | — | |
+| N/A: GitHub environments and automations, Mark All as Done for quick chats, cloud-session computer use and port forwarding, Apple container, agent handoffs, programmatic tool calling, image generation, agent-assisted testing, Markdown editor gutter insert menu (the notes editor's `/` menu already inserts tables, code blocks and Mermaid), end of macOS Ventura / Sonoma and armhf support, Local harness removal | 1.151 | N/A | — | |
 | SHA-256 Git repositories (64-character commit hashes): the commit graph and PR diffs in `null-tools` accept only 40; built-in Git's support arrives with the bump | 1.150 | Adapt | #232 | |
 | Multi diff editor shows each file in its own card (`multiDiffEditor.experimental.variant`; `noCards` restores the old layout) | 1.150 | Wait | — | |
 | Action list in new untitled files is now on by default (`workbench.editor.experimental.emptyEditorHintActions`, continues the 1.148 row); on reconcile, check that it offers no Copilot-only actions in Null | 1.150 | Wait | — | |
