@@ -13,7 +13,7 @@ Status: issue exists (#90). Cross-device sync shipped as null-sync, but migratio
 from another editor is still missing.
 
 ### Package managers / updater
-Status: winget #13 open; scoop/choco closed not planned. Updater #120 closed
+Status: winget (#13), scoop and choco closed not planned. Updater #120 closed
 (completed); #12 closed not planned. Extension updater: #135 (empty body).
 Linux build shipped (#119).
 

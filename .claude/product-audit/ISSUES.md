@@ -37,6 +37,6 @@ proposals to larger, workflow-level items.
 | #34 | Secret scan on staged diff | open | git | 2026-10-23 |
 | #33 | Auto-open browser for dev server port | open | run | 2026-10-23 |
 | #30 #22 | Low-memory mode, large-file performance | open | performance | 2026-10-23 |
-| #13 | Winget package | open | install | 2026-10-23 |
+| #13 | Winget package | closed NOT_PLANNED by the maintainer 2026-12-30 (do not re-file) | install | 2026-12-30 |
 
 | #7 | Interactive hunk-level staging UI | open | git | 2026-10-23 |

@@ -5,7 +5,7 @@
 | Capability | Status | Location | Notes |
 |---|---|---|---|
 | Installer (null-setup wizard + portable ZIP) | Implemented | setup/ | per-user, no elevation |
-| Package managers | Missing | — | winget #13 open; scoop/choco not planned |
+| Package managers | Missing | — | winget (#13), scoop and choco not planned |
 | In-app updater | Implemented (Windows) | null-tools/src/updater.ts, setup/ | #120 closed; Linux build links to the release page instead |
 | Explorer context menu (Win11) | Implemented | shell-ext/ | sparse APPX |
 | File associations + preview handler | Implemented | setup/core/src/shell/ | |
