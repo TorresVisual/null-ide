@@ -15,6 +15,7 @@ test('the note is the typed line, then the open file and the Claude session', ()
   );
   assert.equal(ideaText('  cache the logos  ', undefined, 'Fix'), 'cache the logos\n\nClaude session: Fix');
   assert.equal(ideaText('cache the logos'), 'cache the logos');
+  assert.equal(ideaText('x', 'a.ts', 'Fix', 206), 'x\n\nFile: a.ts\nClaude session: Fix\nIssue: #206');
 });
 
 test('only loopback http addresses are accepted as the Hub', () => {

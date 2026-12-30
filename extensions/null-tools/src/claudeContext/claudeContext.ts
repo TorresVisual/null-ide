@@ -7,7 +7,7 @@ export interface ContextUsage { sessionId: string; model: string; tokens: number
 export type Bucket = 'ok' | 'warn' | 'high';
 export interface ContextSettings { windowSize: 'auto' | number; warnTokens: number; highTokens: number }
 export interface ContextModel { title: string; tokens: number; window: number; pct: number; bucket: Bucket; model: string }
-export interface SessionInfo { sessionId: string; file: string; title?: string; mtimeMs: number }
+export interface SessionInfo { sessionId: string; file: string; title?: string; prompt?: string; mtimeMs: number }
 
 const UNTITLED_LABEL = 'Claude Code';
 
@@ -100,10 +100,39 @@ function tabLabel(title: string | undefined): string {
   return t.length > 25 ? t.substring(0, 24) + '…' : t;
 }
 
+// Claude Code names a tab without a title after the latest prompt.
+export function latestPrompt(records: unknown[]): string | undefined {
+  let prompt: string | undefined;
+  for (const raw of records) {
+    const r = asRecord(raw);
+    if (r?.type === 'last-prompt' && typeof r.lastPrompt === 'string') prompt = r.lastPrompt;
+  }
+  return prompt;
+}
+
+// The issue the owner last named in a prompt of their own, as "#12".
+export function latestIssue(records: unknown[]): number | undefined {
+  let issue: number | undefined;
+  for (const raw of records) {
+    const r = asRecord(raw);
+    if (r?.type !== 'user' || r.isMeta === true || r.isSidechain === true) continue;
+    const origin = asRecord(r.origin)?.kind;
+    if (origin !== undefined && origin !== 'human') continue;
+    const content = asRecord(r.message)?.content;
+    const blocks: unknown[] = Array.isArray(content) ? content : [{ type: 'text', text: content }];
+    for (const block of blocks) {
+      const b = asRecord(block);
+      if (b?.type !== 'text' || typeof b.text !== 'string') continue;
+      for (const m of b.text.matchAll(/(?<![\w&#])#(\d{1,6})(?!\w)/g)) issue = Number(m[1]);
+    }
+  }
+  return issue;
+}
+
 export function matchSession(label: string, sessions: SessionInfo[]): SessionInfo | undefined {
   let best: SessionInfo | undefined;
   for (const s of sessions) {
-    if (tabLabel(s.title) === label && (!best || s.mtimeMs > best.mtimeMs)) best = s;
+    if (tabLabel(s.title ?? s.prompt) === label && (!best || s.mtimeMs > best.mtimeMs)) best = s;
   }
   return best;
 }

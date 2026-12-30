@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerQuickCaptureFeature = registerQuickCaptureFeature;
 const path = __importStar(require("node:path"));
 const vscode = __importStar(require("vscode"));
+const transcriptReader_1 = require("./claudeContext/transcriptReader");
 const quickCapture_1 = require("./quickCapture");
 const scratchNotesStorage_1 = require("./scratchNotesStorage");
 const isFile = (uri) => uri.scheme === 'file' || uri.scheme === 'vscode-remote';
@@ -55,7 +56,7 @@ function registerQuickCaptureFeature(context, claude) {
     context.subscriptions.push(vscode.commands.registerCommand('null.quickCaptureIdea', async () => {
         // read before the input opens: this is the work the idea came up in
         const file = openFile();
-        const session = claude.session()?.title;
+        const session = claude.focusedSession();
         const folder = (file && vscode.workspace.getWorkspaceFolder(file)) ?? vscode.workspace.workspaceFolders?.[0];
         const line = await vscode.window.showInputBox({
             prompt: 'Idea (Enter saves it to the Hub, Escape cancels)',
@@ -64,7 +65,7 @@ function registerQuickCaptureFeature(context, claude) {
         if (!line?.trim())
             return;
         const local = folder?.uri.scheme === 'file' ? folder.uri.fsPath : undefined;
-        const text = (0, quickCapture_1.ideaText)(line, file && vscode.workspace.asRelativePath(file, false), session === 'Claude Code' ? undefined : session);
+        const text = (0, quickCapture_1.ideaText)(line, file && vscode.workspace.asRelativePath(file, false), session.title, session.file ? (0, transcriptReader_1.issueOf)(session.file) : undefined);
         let result;
         try {
             result = await (0, quickCapture_1.captureIdea)({

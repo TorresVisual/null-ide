@@ -38,6 +38,7 @@ const assert = __importStar(require("node:assert/strict"));
 const fs = __importStar(require("fs"));
 const os = __importStar(require("os"));
 const path = __importStar(require("path"));
+const claudeContext_1 = require("./claudeContext");
 const transcriptReader_1 = require("./transcriptReader");
 function tmp() {
     return fs.mkdtempSync(path.join(os.tmpdir(), 'ctx-reader-'));
@@ -125,5 +126,29 @@ function reply(tokens, extra = {}) {
     const st = (0, transcriptReader_1.advance)(path.join(os.tmpdir(), 'ctx-nope-xyz.jsonl'), undefined);
     assert.equal(st.usage, undefined);
     assert.equal(st.offset, 0);
+});
+(0, node_test_1.test)('an untitled session is found by the latest prompt its tab is named after', () => {
+    const dir = tmp();
+    write(dir, 'untitled', [{ type: 'last-prompt', lastPrompt: '#205' }, { type: 'last-prompt', lastPrompt: 'it does not tell me which chat it was' }], 1000);
+    write(dir, 'newer', [{ type: 'ai-title', aiTitle: 'Something else' }, { type: 'last-prompt', lastPrompt: 'go on' }], 9000);
+    const sessions = (0, transcriptReader_1.listSessions)(dir, new Map());
+    assert.equal((0, claudeContext_1.matchSession)('it does not tell me whic…', sessions)?.sessionId, 'untitled');
+    assert.equal((0, claudeContext_1.matchSession)('go on', sessions), undefined); // a titled tab never carries its prompt
+});
+(0, node_test_1.test)('issueOf takes the issue from the latest prompt of the owner that names one', () => {
+    const user = (content, extra = {}) => ({ type: 'user', message: { role: 'user', content }, ...extra });
+    const dir = tmp();
+    const file = write(dir, 'a', [
+        user([{ type: 'text', text: '#206' }], { origin: { kind: 'human' } }),
+        user('skill text about #1', { isMeta: true }),
+        user([{ type: 'tool_result', content: 'closed #999' }]),
+        user('task finished for #7', { origin: { kind: 'task-notification' } }),
+        user('subagent on #8', { isSidechain: true }),
+        user('it still fails, see the colour #fff and a&#39;s'),
+    ]);
+    assert.equal((0, transcriptReader_1.issueOf)(file), 206);
+    assert.equal((0, transcriptReader_1.issueOf)(write(dir, 'b', [user('work on #12'), user('now do #15 please')])), 15);
+    assert.equal((0, transcriptReader_1.issueOf)(write(dir, 'c', [user('no number here')])), undefined);
+    assert.equal((0, transcriptReader_1.issueOf)(path.join(dir, 'missing.jsonl')), undefined);
 });
 //# sourceMappingURL=transcriptReader.test.js.map

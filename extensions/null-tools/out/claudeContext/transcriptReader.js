@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.readRange = readRange;
 exports.linesOf = linesOf;
+exports.issueOf = issueOf;
 exports.listSessions = listSessions;
 exports.advance = advance;
 const fs = __importStar(require("fs"));
@@ -86,6 +87,24 @@ function titleOf(file, size) {
     }
     return (0, claudeContext_1.latestTitle)(records);
 }
+// Reads the whole transcript: only for a user action, never on refresh.
+function issueOf(file) {
+    const records = [];
+    try {
+        for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+            if (!line.includes('"type":"user"') || !line.includes('#'))
+                continue;
+            try {
+                records.push(JSON.parse(line));
+            }
+            catch { /* skip */ }
+        }
+    }
+    catch {
+        return undefined;
+    }
+    return (0, claudeContext_1.latestIssue)(records);
+}
 function listSessions(projectDir, cache) {
     let entries;
     try {
@@ -110,7 +129,8 @@ function listSessions(projectDir, cache) {
             }
             const tailTitle = linesOf(readRange(file, Math.max(0, st.size - TITLE_TAIL), st.size), st.size > TITLE_TAIL).records;
             const title = (0, claudeContext_1.latestTitle)(tailTitle) ?? (hit ? hit.info.title : titleOf(file, st.size));
-            const info = { sessionId: name.slice(0, -'.jsonl'.length), file, title, mtimeMs: st.mtimeMs };
+            const prompt = title === undefined ? (0, claudeContext_1.latestPrompt)(tailTitle) : undefined;
+            const info = { sessionId: name.slice(0, -'.jsonl'.length), file, title, prompt, mtimeMs: st.mtimeMs };
             cache.set(file, { mtimeMs: st.mtimeMs, size: st.size, info });
             out.push(info);
         }

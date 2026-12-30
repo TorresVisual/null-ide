@@ -5,7 +5,8 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { listSessions, advance, SessionCache } from './transcriptReader';
+import { matchSession } from './claudeContext';
+import { listSessions, advance, issueOf, SessionCache } from './transcriptReader';
 
 function tmp(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'ctx-reader-'));
@@ -103,4 +104,30 @@ test('advance does not throw for a missing file', () => {
   const st = advance(path.join(os.tmpdir(), 'ctx-nope-xyz.jsonl'), undefined);
   assert.equal(st.usage, undefined);
   assert.equal(st.offset, 0);
+});
+
+test('an untitled session is found by the latest prompt its tab is named after', () => {
+  const dir = tmp();
+  write(dir, 'untitled', [{ type: 'last-prompt', lastPrompt: '#205' }, { type: 'last-prompt', lastPrompt: 'it does not tell me which chat it was' }], 1000);
+  write(dir, 'newer', [{ type: 'ai-title', aiTitle: 'Something else' }, { type: 'last-prompt', lastPrompt: 'go on' }], 9000);
+  const sessions = listSessions(dir, new Map());
+  assert.equal(matchSession('it does not tell me whic…', sessions)?.sessionId, 'untitled');
+  assert.equal(matchSession('go on', sessions), undefined); // a titled tab never carries its prompt
+});
+
+test('issueOf takes the issue from the latest prompt of the owner that names one', () => {
+  const user = (content: unknown, extra = {}) => ({ type: 'user', message: { role: 'user', content }, ...extra });
+  const dir = tmp();
+  const file = write(dir, 'a', [
+    user([{ type: 'text', text: '#206' }], { origin: { kind: 'human' } }),
+    user('skill text about #1', { isMeta: true }),
+    user([{ type: 'tool_result', content: 'closed #999' }]),
+    user('task finished for #7', { origin: { kind: 'task-notification' } }),
+    user('subagent on #8', { isSidechain: true }),
+    user('it still fails, see the colour #fff and a&#39;s'),
+  ]);
+  assert.equal(issueOf(file), 206);
+  assert.equal(issueOf(write(dir, 'b', [user('work on #12'), user('now do #15 please')])), 15);
+  assert.equal(issueOf(write(dir, 'c', [user('no number here')])), undefined);
+  assert.equal(issueOf(path.join(dir, 'missing.jsonl')), undefined);
 });

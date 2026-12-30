@@ -71,6 +71,15 @@ export class ContextTracker implements vscode.Disposable {
     return this.focused && { file: this.focused.file, title: this.title ?? 'Claude Code' };
   }
 
+  // The focused Claude tab only: a tab that matches no transcript keeps its own label and gets no
+  // other session's data. With no Claude tab focused yet, the session the meter shows.
+  focusedSession(): { title?: string; file?: string } {
+    const label = this.focusedLabel();
+    const own = label === undefined || (this.focused !== undefined && matchSession(label, [this.focused]) !== undefined);
+    const title = own ? this.title : label;
+    return { title: title === 'Claude Code' ? undefined : title, file: own ? this.focused?.file : undefined };
+  }
+
   snapshot(): ContextSnapshot {
     return { available: this.available, title: this.title, model: this.model };
   }
@@ -131,7 +140,7 @@ export class ContextTracker implements vscode.Disposable {
     if (picked) {
       if (this.follow?.file !== picked.file) this.follow = undefined;
       this.follow = advance(picked.file, this.follow);
-      this.title = picked.title ?? this.follow.title ?? 'Claude Code';
+      this.title = picked.title ?? this.follow.title ?? picked.prompt ?? 'Claude Code';
       model = buildModel(this.follow.usage, this.title, this.settings());
     } else {
       this.follow = undefined;

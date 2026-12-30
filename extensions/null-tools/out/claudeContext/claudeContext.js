@@ -9,6 +9,8 @@ exports.barGlyphs = barGlyphs;
 exports.buildModel = buildModel;
 exports.iconKey = iconKey;
 exports.formatContext = formatContext;
+exports.latestPrompt = latestPrompt;
+exports.latestIssue = latestIssue;
 exports.matchSession = matchSession;
 const UNTITLED_LABEL = 'Claude Code';
 function asRecord(x) {
@@ -99,10 +101,42 @@ function tabLabel(title) {
         return UNTITLED_LABEL;
     return t.length > 25 ? t.substring(0, 24) + '…' : t;
 }
+// Claude Code names a tab without a title after the latest prompt.
+function latestPrompt(records) {
+    let prompt;
+    for (const raw of records) {
+        const r = asRecord(raw);
+        if (r?.type === 'last-prompt' && typeof r.lastPrompt === 'string')
+            prompt = r.lastPrompt;
+    }
+    return prompt;
+}
+// The issue the owner last named in a prompt of their own, as "#12".
+function latestIssue(records) {
+    let issue;
+    for (const raw of records) {
+        const r = asRecord(raw);
+        if (r?.type !== 'user' || r.isMeta === true || r.isSidechain === true)
+            continue;
+        const origin = asRecord(r.origin)?.kind;
+        if (origin !== undefined && origin !== 'human')
+            continue;
+        const content = asRecord(r.message)?.content;
+        const blocks = Array.isArray(content) ? content : [{ type: 'text', text: content }];
+        for (const block of blocks) {
+            const b = asRecord(block);
+            if (b?.type !== 'text' || typeof b.text !== 'string')
+                continue;
+            for (const m of b.text.matchAll(/(?<![\w&#])#(\d{1,6})(?!\w)/g))
+                issue = Number(m[1]);
+        }
+    }
+    return issue;
+}
 function matchSession(label, sessions) {
     let best;
     for (const s of sessions) {
-        if (tabLabel(s.title) === label && (!best || s.mtimeMs > best.mtimeMs))
+        if (tabLabel(s.title ?? s.prompt) === label && (!best || s.mtimeMs > best.mtimeMs))
             best = s;
     }
     return best;

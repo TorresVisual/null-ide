@@ -43,8 +43,8 @@ const fs = __importStar(require("node:fs"));
 const path = __importStar(require("node:path"));
 const scratchNotesStorage_1 = require("./scratchNotesStorage");
 // The first line is the idea's title in the Hub, so the typed line goes first.
-function ideaText(line, file, sessionTitle) {
-    const context = [file && `File: ${file}`, sessionTitle && `Claude session: ${sessionTitle}`].filter(Boolean);
+function ideaText(line, file, sessionTitle, issue) {
+    const context = [file && `File: ${file}`, sessionTitle && `Claude session: ${sessionTitle}`, issue && `Issue: #${issue}`].filter(Boolean);
     return [line.trim(), context.join('\n')].filter(Boolean).join('\n\n');
 }
 // The origin of a loopback http address, else undefined. URL has already normalised the host (127.1 -> 127.0.0.1).

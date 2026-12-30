@@ -3,6 +3,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { ContextTracker } from './claudeContext/claudeContextIntegration';
+import { issueOf } from './claudeContext/transcriptReader';
 import { captureIdea, ideaText, type CaptureResult } from './quickCapture';
 import { getNotesDir } from './scratchNotesStorage';
 
@@ -25,7 +26,7 @@ export function registerQuickCaptureFeature(context: vscode.ExtensionContext, cl
   context.subscriptions.push(vscode.commands.registerCommand('null.quickCaptureIdea', async () => {
     // read before the input opens: this is the work the idea came up in
     const file = openFile();
-    const session = claude.session()?.title;
+    const session = claude.focusedSession();
     const folder = (file && vscode.workspace.getWorkspaceFolder(file)) ?? vscode.workspace.workspaceFolders?.[0];
 
     const line = await vscode.window.showInputBox({
@@ -38,7 +39,8 @@ export function registerQuickCaptureFeature(context: vscode.ExtensionContext, cl
     const text = ideaText(
       line,
       file && vscode.workspace.asRelativePath(file, false),
-      session === 'Claude Code' ? undefined : session, // the placeholder for a session without a title
+      session.title,
+      session.file ? issueOf(session.file) : undefined,
     );
     let result: CaptureResult;
     try {

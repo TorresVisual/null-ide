@@ -47,6 +47,7 @@ const quickCapture_1 = require("./quickCapture");
     node_assert_1.default.equal((0, quickCapture_1.ideaText)('cache the logos', 'src/foo.ts', 'Fix the updater'), 'cache the logos\n\nFile: src/foo.ts\nClaude session: Fix the updater');
     node_assert_1.default.equal((0, quickCapture_1.ideaText)('  cache the logos  ', undefined, 'Fix'), 'cache the logos\n\nClaude session: Fix');
     node_assert_1.default.equal((0, quickCapture_1.ideaText)('cache the logos'), 'cache the logos');
+    node_assert_1.default.equal((0, quickCapture_1.ideaText)('x', 'a.ts', 'Fix', 206), 'x\n\nFile: a.ts\nClaude session: Fix\nIssue: #206');
 });
 (0, node_test_1.test)('only loopback http addresses are accepted as the Hub', () => {
     node_assert_1.default.equal((0, quickCapture_1.loopbackHub)('http://127.0.0.1:4747'), 'http://127.0.0.1:4747');

@@ -87,6 +87,14 @@ class ContextTracker {
     session() {
         return this.focused && { file: this.focused.file, title: this.title ?? 'Claude Code' };
     }
+    // The focused Claude tab only: a tab that matches no transcript keeps its own label and gets no
+    // other session's data. With no Claude tab focused yet, the session the meter shows.
+    focusedSession() {
+        const label = this.focusedLabel();
+        const own = label === undefined || (this.focused !== undefined && (0, claudeContext_1.matchSession)(label, [this.focused]) !== undefined);
+        const title = own ? this.title : label;
+        return { title: title === 'Claude Code' ? undefined : title, file: own ? this.focused?.file : undefined };
+    }
     snapshot() {
         return { available: this.available, title: this.title, model: this.model };
     }
@@ -149,7 +157,7 @@ class ContextTracker {
             if (this.follow?.file !== picked.file)
                 this.follow = undefined;
             this.follow = (0, transcriptReader_1.advance)(picked.file, this.follow);
-            this.title = picked.title ?? this.follow.title ?? 'Claude Code';
+            this.title = picked.title ?? this.follow.title ?? picked.prompt ?? 'Claude Code';
             model = (0, claudeContext_1.buildModel)(this.follow.usage, this.title, this.settings());
         }
         else {

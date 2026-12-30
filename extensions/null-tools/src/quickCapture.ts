@@ -7,8 +7,8 @@ import * as path from 'node:path';
 import { buildNoteFilename, ensureDir, ensureGitignoreEntry } from './scratchNotesStorage';
 
 // The first line is the idea's title in the Hub, so the typed line goes first.
-export function ideaText(line: string, file?: string, sessionTitle?: string): string {
-  const context = [file && `File: ${file}`, sessionTitle && `Claude session: ${sessionTitle}`].filter(Boolean);
+export function ideaText(line: string, file?: string, sessionTitle?: string, issue?: number): string {
+  const context = [file && `File: ${file}`, sessionTitle && `Claude session: ${sessionTitle}`, issue && `Issue: #${issue}`].filter(Boolean);
   return [line.trim(), context.join('\n')].filter(Boolean).join('\n\n');
 }
 

@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { parseAppendedLines } from '../followAlong';
-import { ContextUsage, SessionInfo, latestTitle, readUsage } from './claudeContext';
+import { ContextUsage, SessionInfo, latestTitle, readUsage, latestIssue, latestPrompt } from './claudeContext';
 
 // Read-only transcript access. Every fs error becomes "no data"; nothing here writes.
 
@@ -52,6 +52,20 @@ function titleOf(file: string, size: number): string | undefined {
   return latestTitle(records);
 }
 
+// Reads the whole transcript: only for a user action, never on refresh.
+export function issueOf(file: string): number | undefined {
+  const records: unknown[] = [];
+  try {
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      if (!line.includes('"type":"user"') || !line.includes('#')) continue;
+      try { records.push(JSON.parse(line)); } catch { /* skip */ }
+    }
+  } catch {
+    return undefined;
+  }
+  return latestIssue(records);
+}
+
 export function listSessions(projectDir: string, cache: SessionCache): SessionInfo[] {
   let entries: string[];
   try {
@@ -73,7 +87,8 @@ export function listSessions(projectDir: string, cache: SessionCache): SessionIn
       }
       const tailTitle = linesOf(readRange(file, Math.max(0, st.size - TITLE_TAIL), st.size), st.size > TITLE_TAIL).records;
       const title = latestTitle(tailTitle) ?? (hit ? hit.info.title : titleOf(file, st.size));
-      const info: SessionInfo = { sessionId: name.slice(0, -'.jsonl'.length), file, title, mtimeMs: st.mtimeMs };
+      const prompt = title === undefined ? latestPrompt(tailTitle) : undefined;
+      const info: SessionInfo = { sessionId: name.slice(0, -'.jsonl'.length), file, title, prompt, mtimeMs: st.mtimeMs };
       cache.set(file, { mtimeMs: st.mtimeMs, size: st.size, info });
       out.push(info);
     } catch {
