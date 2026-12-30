@@ -135,7 +135,7 @@ jobs:
             vscode-src/test/*/node_modules
             vscode-src/test/integration/browser/node_modules
             vscode-src/.vscode/extensions/*/node_modules
-          key: ${{ runner.os }}-vscode-node-modules-v2-${{ steps.tag.outputs.tag }}-${{ steps.ms-tag.outputs.ms_tag }}-${{ hashFiles('vscode-src/package-lock.json') }}
+          key: ${{ runner.os }}-vscode-node-modules-v3-${{ steps.tag.outputs.tag }}-${{ steps.ms-tag.outputs.ms_tag }}-${{ hashFiles('vscode-src/package-lock.json') }}
 
       - name: Enable long paths
         run: git config --system core.longpaths true
@@ -945,7 +945,7 @@ jobs:
             vscode-src/test/integration/browser/node_modules
             vscode-src/.vscode/extensions/*/node_modules
             vscode-src/.build/sysroots
-          key: ${{ runner.os }}-vscode-node-modules-linux-v1-${{ steps.tag.outputs.tag }}-${{ env.MS_TAG }}-${{ hashFiles('vscode-src/package-lock.json') }}
+          key: ${{ runner.os }}-vscode-node-modules-linux-v2-${{ steps.tag.outputs.tag }}-${{ env.MS_TAG }}-${{ hashFiles('vscode-src/package-lock.json') }}
 
       # VSCodium also changes the source through patches/*.json; its *.patch files assume this ran first.
       - name: Apply VSCodium file removals
