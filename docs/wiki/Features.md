@@ -34,6 +34,7 @@ Everything below ships in the box as a built-in extension. For the extension lis
 | **Action buttons** | Status-bar buttons that run a shell command or a VS Code command. **Null Actions: Open Settings** opens a panel to add, reorder and edit them; unsaved changes are marked in the panel title. |
 | **Color picker** | Color pickers in the editor (hover on a color, **Show or Focus Standalone Color Picker**) use a hue ring with a saturation/lightness triangle instead of the stock square and strip. The opacity strip is unchanged. |
 | **Scratch files and notes** | **Null: New Scratch File**, **Null: New Note**, **Null: Run Scratch File**. |
+| **Quick capture** | `Ctrl+Shift+Alt+I` (**Null: Quick Capture Idea**) takes one line and saves it to the Notes page of the exec plugin's Hub, under the open project, with the open file and the Claude session title. The Hub must already be running; if it cannot take the note, it is kept in the project's `.null/notes/` (outside a local folder, in the extension's storage) and you are told where. `null.quickCapture.hubUrl` sets the address; only loopback addresses are used. |
 | **Ports** | A panel of listening dev-server ports, with open in browser, copy URL and kill process. |
 | **Environment check** | Finds missing companion extensions and CLI tools per project and fixes them in one click. |
 
@@ -61,6 +62,7 @@ Everything below ships in the box as a built-in extension. For the extension lis
 |---|---|
 | `Alt+O` | Switch header/source (C/C++) |
 | `Ctrl+Shift+Alt+G` | Generate commit message |
+| `Ctrl+Shift+Alt+I` | Quick capture an idea |
 | `Ctrl+Shift+V` / `Ctrl+K V` | Markdown preview (VS Code's own) |
 | `Ctrl+Shift+Alt+P` | Export Markdown to PDF (notes editor, local only) |
 | `Ctrl+Alt+Space`, `Ctrl+Alt+Left/Right` | Music: play/pause, previous, next |
