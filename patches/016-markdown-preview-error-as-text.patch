@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Henning Dieterichs <hdieterichs@microsoft.com>
+Date: Fri, 4 Dec 2026 11:56:53 +0100
+Subject: [PATCH] Render Markdown preview error messages as text
+
+Msrc-Case-Id: 152800
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+Upstream: microsoft/vscode 7db79df81d8c8d86e8f17e34275bda23e26cd8f3
+---
+ .../src/preview/documentRenderer.ts                           | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/extensions/markdown-language-features/src/preview/documentRenderer.ts b/extensions/markdown-language-features/src/preview/documentRenderer.ts
+index e29e37ed..16840264 100644
+--- a/extensions/markdown-language-features/src/preview/documentRenderer.ts
++++ b/extensions/markdown-language-features/src/preview/documentRenderer.ts
+@@ -8,7 +8,7 @@ import * as uri from 'vscode-uri';
+ import { ILogger } from '../logging';
+ import { MarkdownItEngine } from '../markdownEngine';
+ import { MarkdownContributionProvider } from '../markdownExtensions';
+-import { escapeAttribute } from '../util/dom';
++import { escapeAttribute, escapeHtml } from '../util/dom';
+ import { WebviewResourceProvider } from '../util/resources';
+ import { generateUuid } from '../util/uuid';
+ import { MarkdownPreviewConfiguration, MarkdownPreviewConfigurationManager } from './previewConfig';
+@@ -160,7 +160,7 @@ export class MdDocumentRenderer {
+ 		return `<!DOCTYPE html>
+ 			<html>
+ 			<body class="vscode-body">
+-				${body}
++				${escapeHtml(body)}
+ 			</body>
+ 			</html>`;
+ 	}

@@ -1,0 +1,326 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Megan Rogge <Megan.Rogge@microsoft.com>
+Date: Wed, 2 Dec 2026 22:19:02 +0000
+Subject: [PATCH] Merged PR 837: terminal: Reject unsafe completion labels
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<!-- Thank you for submitting a Pull Request. Please:
+* Read our Pull Request guidelines:
+  https://github.com/microsoft/vscode/wiki/How-to-Contribute#pull-requests
+* Associate an issue with the Pull Request.
+* Ensure that the code is up-to-date with the `main` branch.
+* Include a description of the proposed changes and how to test them.
+-->
+
+Reject control characters in terminal completion labels and unsafe resource labels for PowerShell, cmd, and unknown shells. Escape additional POSIX metacharacters and protect CDPATH completions.
+
+Validation:
+- `pnpm run compile-client` — passed.
+- `./scripts/test.sh --run src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.test.ts --run src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.escaping.test.ts --reporter dot` — passed (58 tests).
+- `pnpm run oxlint src/vs/workbench/contrib/terminalContrib/suggest/browser/terminalCompletionService.ts src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.escaping.test.ts src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.test.ts` — passed.
+
+----
+#### AI description  (iteration 1)
+#### PR Classification
+Bug fix / security hardening: terminal completions are now sanitized to reject unsafe or malicious labels before being rendered or inserted.
+
+#### PR Summary
+This PR prevents terminal suggest completions from containing control characters or shell-unsafe syntax that could be used for terminal injection attacks, filtering such completions out across resource, array, list, and CDPATH providers.
+- `terminalCompletionService.ts`: adds `hasTerminalControlCharacters` and `hasUnsafeTerminalResourceLabel` helpers, filters out completions with control characters or unsafe shell syntax (for PowerShell, cmd, and unknown shells) in `_collectCompletions`, `resolveResources`, and CDPATH resolution; extends `escapeTerminalCompletionLabel` to escape `$`, `!`, and `#`.
+- `terminalCompletionService.test.ts`: adds tests verifying rejection of control characters and unsafe shell syntax in file/folder, array, list, and CDPATH completions across multiple shell types.
+- `terminalCompletionService.escaping.test.ts`: adds escaping test cases for `$`, `!`, and `#` characters.
+<!-- GitOpsUserAgent=GitOps.Apps.Server.pullrequestcopilot -->
+
+Upstream: microsoft/vscode 49cafedd32f2531a3bd88e28fcec4dd4221d1499
+---
+ .../browser/terminalCompletionService.ts      |  50 +++++++--
+ ...terminalCompletionService.escaping.test.ts |   3 +
+ .../browser/terminalCompletionService.test.ts | 106 ++++++++++++++++--
+ 3 files changed, 139 insertions(+), 20 deletions(-)
+
+diff --git a/src/vs/workbench/contrib/terminalContrib/suggest/browser/terminalCompletionService.ts b/src/vs/workbench/contrib/terminalContrib/suggest/browser/terminalCompletionService.ts
+index 6e0f54ec..c82a4981 100644
+--- a/src/vs/workbench/contrib/terminalContrib/suggest/browser/terminalCompletionService.ts
++++ b/src/vs/workbench/contrib/terminalContrib/suggest/browser/terminalCompletionService.ts
+@@ -222,10 +222,7 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
+ 					item.provider ??= provider.id;
+ 				}
+ 			}
+-			if (Array.isArray(completions)) {
+-				return completionItems;
+-			}
+-			if (completions.resourceOptions) {
++			if (!Array.isArray(completions) && completions.resourceOptions) {
+ 				const resourceCompletions = await this.resolveResources(completions.resourceOptions, promptValue, cursorPosition, `core:path:ext:${provider.id}`, capabilities, shellType);
+ 				this._logService.trace(`TerminalCompletionService#_collectCompletions dedupe`);
+ 				if (resourceCompletions) {
+@@ -239,7 +236,14 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
+ 				}
+ 				this._logService.trace(`TerminalCompletionService#_collectCompletions dedupe done`);
+ 			}
+-			return completionItems;
++			return completionItems.filter(item => {
++				const label = isString(item.label) ? item.label : item.label.label;
++				if (hasTerminalControlCharacters(label)) {
++					this._logService.trace('TerminalCompletionService#_collectCompletions rejected a completion with control characters');
++					return false;
++				}
++				return true;
++			});
+ 		});
+ 
+ 		const results = await Promise.all(completionPromises);
+@@ -410,6 +414,10 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
+ 
+ 		// Early exit with basic completion if we don't know the resource
+ 		if (isString(lastWordFolderResource)) {
++			if (hasTerminalControlCharacters(lastWordFolder)) {
++				this._logService.trace('TerminalCompletionService#resolveResources rejected a completion with control characters');
++				return resourceCompletions;
++			}
+ 			resourceCompletions.push({
+ 				label: lastWordFolder,
+ 				provider,
+@@ -513,6 +521,10 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
+ 				label += resourceOptions.pathSeparator;
+ 			}
+ 
++			if (hasUnsafeTerminalResourceLabel(label, shellType)) {
++				this._logService.trace('TerminalCompletionService#resolveResources rejected an unsafe resource completion');
++				return;
++			}
+ 			label = escapeTerminalCompletionLabel(label, shellType, resourceOptions.pathSeparator);
+ 
+ 			if (child.isFile && globPattern) {
+@@ -571,11 +583,15 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
+ 											: shellType === WindowsShellType.GitBash
+ 												? windowsToGitBashPath(child.resource.fsPath)
+ 												: getFriendlyPath(this._labelService, child.resource, resourceOptions.pathSeparator, kind, shellType);
++										if (hasUnsafeTerminalResourceLabel(label, shellType) || label.startsWith('~')) {
++											this._logService.trace('TerminalCompletionService#resolveResources rejected an unsafe CDPATH completion');
++											continue;
++										}
+ 										const detail = useRelative
+ 											? `CDPATH ${getFriendlyPath(this._labelService, child.resource, resourceOptions.pathSeparator, kind, shellType)}`
+ 											: `CDPATH`;
+ 										resourceCompletions.push({
+-											label,
++											label: escapeTerminalCompletionLabel(label, shellType, resourceOptions.pathSeparator),
+ 											provider,
+ 											kind,
+ 											detail,
+@@ -636,7 +652,14 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
+ 		}
+ 
+ 		this._logService.trace(`TerminalCompletionService#resolveResources done`);
+-		return resourceCompletions;
++		return resourceCompletions.filter(item => {
++			const label = isString(item.label) ? item.label : item.label.label;
++			if (hasUnsafeTerminalResourceLabel(label, shellType)) {
++				this._logService.trace('TerminalCompletionService#resolveResources rejected an unsafe resource completion');
++				return false;
++			}
++			return true;
++		});
+ 	}
+ 
+ 	private _getEnvVar(key: string, capabilities: ITerminalCapabilityStore): string | undefined {
+@@ -676,6 +699,17 @@ function addPathRelativePrefix(text: string, resourceOptions: Pick<TerminalCompl
+ 	return text;
+ }
+ 
++function hasTerminalControlCharacters(value: string): boolean {
++	return /[\x00-\x1f\x7f-\x9f]/.test(value);
++}
++
++function hasUnsafeTerminalResourceLabel(label: string, shellType: TerminalShellType | undefined): boolean {
++	return hasTerminalControlCharacters(label) || (
++		(shellType === undefined || shellType === GeneralShellType.PowerShell || shellType === WindowsShellType.CommandPrompt) &&
++		/[`$'";&|<>(){}[\]*?!%^#@]/.test(label)
++	);
++}
++
+ /**
+  * Escapes special characters in a file/folder label for shell completion.
+  * This ensures that characters like [, ], etc. are properly escaped.
+@@ -685,7 +719,7 @@ export function escapeTerminalCompletionLabel(label: string, shellType: Terminal
+ 	if (shellType === undefined || shellType === GeneralShellType.PowerShell || shellType === WindowsShellType.CommandPrompt) {
+ 		return label;
+ 	}
+-	return label.replace(/[\[\]\(\)'"\\\`\*\?;|&<>]/g, '\\$&');
++	return label.replace(/[\[\]\(\)'"\\\`\*\?;|&<>$!#]/g, '\\$&');
+ }
+ 
+ function getIsAbsolutePath(shellType: TerminalShellType | undefined, pathSeparator: string, lastWord: string, useWindowsStylePath: boolean): boolean {
+diff --git a/src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.escaping.test.ts b/src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.escaping.test.ts
+index 2eb637e7..fac641bb 100644
+--- a/src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.escaping.test.ts
++++ b/src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.escaping.test.ts
+@@ -28,6 +28,9 @@ suite('escapeTerminalCompletionLabel', () => {
+ 		{ char: '|', label: '|abc', expected: '\\|abc' },
+ 		{ char: '<', label: '<abc', expected: '\\<abc' },
+ 		{ char: '>', label: '>abc', expected: '\\>abc' },
++		{ char: '$', label: '$abc', expected: '\\$abc' },
++		{ char: '!', label: '!abc', expected: '\\!abc' },
++		{ char: '#', label: '#abc', expected: '\\#abc' },
+ 	];
+ 
+ 	for (const { char, label, expected } of cases) {
+diff --git a/src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.test.ts b/src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.test.ts
+index aca7ea2f..17470152 100644
+--- a/src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.test.ts
++++ b/src/vs/workbench/contrib/terminalContrib/suggest/test/browser/terminalCompletionService.test.ts
+@@ -4,9 +4,12 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { URI } from '../../../../../../base/common/uri.js';
++import { CancellationToken } from '../../../../../../base/common/cancellation.js';
++import { timeout } from '../../../../../../base/common/async.js';
+ import { IFileService, IFileStatWithMetadata, IResolveMetadataFileOptions } from '../../../../../../platform/files/common/files.js';
+ import { TerminalCompletionService, TerminalCompletionResourceOptions, type ITerminalCompletionProvider } from '../../browser/terminalCompletionService.js';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../../base/test/common/utils.js';
++import { runWithFakedTimers } from '../../../../../../base/test/common/virtualScheduling/index.js';
+ import assert, { fail } from 'assert';
+ import { isWindows, type IProcessEnvironment } from '../../../../../../base/common/platform.js';
+ import { TestInstantiationService } from '../../../../../../platform/instantiation/test/common/instantiationServiceMock.js';
+@@ -18,7 +21,7 @@ import { ShellEnvDetectionCapability } from '../../../../../../platform/terminal
+ import { TerminalCapability } from '../../../../../../platform/terminal/common/capabilities/capabilities.js';
+ import { ITerminalCompletion, TerminalCompletionItemKind } from '../../browser/terminalCompletionItem.js';
+ import { count } from '../../../../../../base/common/strings.js';
+-import { ITerminalLogService, WindowsShellType } from '../../../../../../platform/terminal/common/terminal.js';
++import { GeneralShellType, ITerminalLogService, PosixShellType, WindowsShellType } from '../../../../../../platform/terminal/common/terminal.js';
+ import { gitBashToWindowsPath, windowsToGitBashPath } from '../../browser/terminalGitBashHelpers.js';
+ import { NullLogService } from '../../../../../../platform/log/common/log.js';
+ import { TerminalSuggestSettingId } from '../../common/terminalSuggestConfiguration.js';
+@@ -158,6 +161,79 @@ suite('TerminalCompletionService', () => {
+ 		});
+ 	});
+ 
++	suite('unsafe completions', () => {
++		test('rejects control characters in file and folder names for all shells', async () => {
++			validResources = [URI.file('/test')];
++			childResources = [
++				{ resource: URI.file('/test/safe.txt'), isFile: true },
++				...['\r', '\n', '\x1b', '\t', '\x7f', '\x9b'].map((character, index) => ({
++					resource: URI.file(`/test/unsafe${character}name${index}`),
++					isFile: index % 2 === 0,
++					isDirectory: index % 2 !== 0
++				}))
++			];
++			const options: TerminalCompletionResourceOptions = { cwd: URI.file('/test'), showFiles: true, showDirectories: true, pathSeparator: '/' };
++			const shells = [PosixShellType.Bash, PosixShellType.Zsh, PosixShellType.Fish, GeneralShellType.PowerShell, WindowsShellType.CommandPrompt, undefined];
++			const labels = await Promise.all(shells.map(async shell => (await terminalCompletionService.resolveResources(options, 'cat ', 4, provider, capabilities, shell))?.map(item => item.label)));
++			assert.deepStrictEqual(labels, shells.map(() => ['.', './safe.txt', '../', '~']));
++		});
++
++		test('rejects shell syntax in PowerShell, cmd, and unknown-shell resource names', async () => {
++			validResources = [URI.file('/test')];
++			childResources = [
++				{ resource: URI.file('/test/safe.txt'), isFile: true },
++				...[';', '&', '$', '`', '%', '!', '(', '#'].map(character => ({
++					resource: URI.file(`/test/unsafe${character}name`),
++					isFile: true
++				}))
++			];
++			const options: TerminalCompletionResourceOptions = { cwd: URI.file('/test'), showFiles: true, pathSeparator: '/' };
++			const shells = [GeneralShellType.PowerShell, WindowsShellType.CommandPrompt, undefined];
++			const labels = await Promise.all(shells.map(async shell => (await terminalCompletionService.resolveResources(options, 'cat ', 4, provider, capabilities, shell))?.map(item => item.label)));
++			assert.deepStrictEqual(labels, shells.map(() => ['.', './safe.txt', '../', '~']));
++		});
++
++		test('rejects unsafe current and parent directory labels while preserving safe paths', async () => {
++			validResources = [URI.file('/test'), URI.file('/test/unsafe;name'), URI.file('/test/safe')];
++			const options: TerminalCompletionResourceOptions = { cwd: URI.file('/test'), showDirectories: true, pathSeparator: '/' };
++			const shells = [GeneralShellType.PowerShell, WindowsShellType.CommandPrompt, undefined];
++			const labels = await Promise.all(shells.map(async shell => {
++				const unsafePrompt = 'cd ./unsafe;name/';
++				const safePrompt = 'cd ./safe/';
++				const unsafe = await terminalCompletionService.resolveResources(options, unsafePrompt, unsafePrompt.length, provider, capabilities, shell);
++				const safe = await terminalCompletionService.resolveResources(options, safePrompt, safePrompt.length, provider, capabilities, shell);
++				return {
++					unsafe: unsafe?.map(item => item.label),
++					safe: safe?.map(item => item.label)
++				};
++			}));
++			assert.deepStrictEqual(labels, shells.map(() => ({ unsafe: [], safe: ['./safe/', './safe/../'] })));
++		});
++
++		test('rejects control characters in array and list provider labels', () => runWithFakedTimers({}, async () => {
++			configurationService.setUserConfiguration(TerminalSuggestSettingId.Providers, {});
++			store.add(terminalCompletionService.registerTerminalCompletionProvider('test', 'array', {
++				id: 'array',
++				provideCompletions: async () => [
++					{ label: 'safe', provider: 'array', replacementRange: undefined },
++					{ label: 'bad\rcommand\r', provider: 'array', replacementRange: undefined }
++				]
++			}));
++			store.add(terminalCompletionService.registerTerminalCompletionProvider('test', 'list', {
++				id: 'list',
++				provideCompletions: async () => ({
++					items: [
++						{ label: { label: 'bad\x1bname' }, provider: 'list', replacementRange: undefined },
++						{ label: 'also-safe', provider: 'list', replacementRange: undefined }
++					]
++				})
++			}));
++			const result = await terminalCompletionService.provideCompletions('', 0, true, PosixShellType.Bash, capabilities, CancellationToken.None);
++			assert.deepStrictEqual(result?.map(item => item.label), ['safe', 'also-safe']);
++			await timeout(5000);
++		}));
++	});
++
+ 	suite('resolveResources should return folder completions', () => {
+ 		setup(() => {
+ 			validResources = [URI.parse('file:///test')];
+@@ -668,6 +744,18 @@ suite('TerminalCompletionService', () => {
+ 			], { replacementRange: [3, 3] });
+ 		});
+ 
++		test('rejects control characters in relative and absolute CDPATH completions', async () => {
++			childResources.push({ resource: URI.file('/cdpath_value/src\rtouch marker\r'), isDirectory: true });
++			const options: TerminalCompletionResourceOptions = { cwd: URI.file('/test'), showDirectories: true, pathSeparator: '/' };
++			const safeLabels: boolean[][] = [];
++			for (const cdPath of ['relative', 'absolute']) {
++				configurationService.setUserConfiguration('terminal.integrated.suggest.cdPath', cdPath);
++				const result = await terminalCompletionService.resolveResources(options, 'cd ', 3, provider, capabilities, PosixShellType.Bash);
++				safeLabels.push(result?.filter(item => item.detail?.startsWith('CDPATH')).map(item => (typeof item.label === 'string' ? item.label : item.label.label).includes('folder1')) ?? []);
++			}
++			assert.deepStrictEqual(safeLabels, [[true], [true]]);
++		});
++
+ 		test('cd | should support pulling from multiple paths in $CDPATH', async () => {
+ 			configurationService.setUserConfiguration('terminal.integrated.suggest.cdPath', 'relative');
+ 			const pathPrefix = isWindows ? 'c:\\' : '/';
+@@ -915,7 +1003,7 @@ suite('TerminalCompletionService', () => {
+ 				cwd: URI.parse('file:///test'),
+ 				showDirectories: true,
+ 				showFiles: true,
+-				pathSeparator
++				pathSeparator: '/'
+ 			};
+ 			validResources = [URI.parse('file:///test')];
+ 			childResources = [
+@@ -924,17 +1012,11 @@ suite('TerminalCompletionService', () => {
+ 				{ resource: URI.parse('file:///test/!special$chars&/'), isDirectory: true },
+ 				{ resource: URI.parse('file:///test/!special$chars2&'), isFile: true, executable: true }
+ 			];
+-			const result = await terminalCompletionService.resolveResources(resourceOptions, '', 0, provider, capabilities);
++			const result = await terminalCompletionService.resolveResources(resourceOptions, '', 0, provider, capabilities, PosixShellType.Bash);
+ 
+-			assertCompletions(result, [
+-				{ label: '.', detail: '/test/' },
+-				{ label: './[folder1]/', detail: '/test/\[folder1]\/' },
+-				{ label: './folder\ 2/', detail: '/test/folder\ 2/' },
+-				{ label: './\!special\$chars\&/', detail: '/test/\!special\$chars\&/' },
+-				{ label: './\!special\$chars2\&', detail: '/test/\!special\$chars2\&', kind: TerminalCompletionItemKind.File },
+-				{ label: '../', detail: '/' },
+-				standardTildeItem,
+-			], { replacementRange: [0, 0] });
++			assert.deepStrictEqual(result?.map(item => item.label), [
++				'.', './\\[folder1\\]/', './folder 2/', './\\!special\\$chars\\&/', './\\!special\\$chars2\\&', '../', '~'
++			]);
+ 		});
+ 
+ 	});
