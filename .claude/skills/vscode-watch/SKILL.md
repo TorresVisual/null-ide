@@ -36,17 +36,33 @@ GitHub issues.
      `configurationDefaults` that turn it off). Build it the Null way.
    - **Wait**: good, but fine to arrive with the VSCodium bump.
    - **N/A**: doesn't fit Null.
-5. **File issues** for Backport and Adapt rows through the `exec:file-issue` skill, after
+   Security fixes follow step 5 instead of steps 3 and 4.
+5. **Check security fixes**, on every run, also when there is no new minor version.
+   Point releases (`1.N.1`, `1.N.3`) carry most of them, have no release notes of
+   their own and can appear after `1.N+1`, so ask GitHub:
+   `gh api "search/issues?q=repo:microsoft/vscode+is:issue+is:closed+label:security+closed:>YYYY-MM-DD&per_page=100" --jq '.items[] | "\(.milestone.title) #\(.number) \(.title)"'`
+   with the release date of `MS_TAG` (`upstream/stable.json` in VSCodium at
+   `VSCODIUM_TAG`). Page through if `total_count` exceeds 100.
+   - An issue without a milestone (`null`): read it to find the fixed version.
+   - Give each issue of a version newer than `MS_TAG` one verdict with its reason:
+     **backport** (the code is in Null's build), **already fixed** (it is in
+     `MS_TAG` or in a patch in `patches/`) or **not affected** (the code is not
+     shipped). Code reachable only through agent or MCP features still ships.
+   - The fix commit is linked in the issue body, or sits on `release/1.N`.
+   - A fix to a bundled extension, or to code the WSL/SSH server runs, also has to
+     reach the server tarballs (`patches/CLAUDE.md`).
+   - Done when every such version has a tracker row and every backport has an issue.
+6. **File issues** for Backport and Adapt rows through the `exec:file-issue` skill, after
    checking for duplicates (`gh issue list --search`). Each issue covers: what VS Code
    introduced (version + release-notes link), why it helps, what the Null version
    should do, how it differs from upstream, acceptance criteria, and a
    *Reconcile when VSCodium reaches 1.<minor>* note. Add `Part of #115.`
-6. **Update the tracker:** add one row per non-N/A feature (`Reconciled` empty),
+7. **Update the tracker:** add one row per non-N/A feature (`Reconciled` empty),
    group N/A ones into a single `N/A: ...` row per version only if useful, and set
    `Last reviewed` to the newest version reviewed.
-7. **Close the review issues** for each finished version:
+8. **Close the review issues** for each finished version:
    `gh issue close <n> --comment "Reviewed; see docs/vscode-tracking.md"`.
-8. **Commit** the tracker: `docs(vscode-tracking): review VS Code 1.<from>–1.<to>`.
+9. **Commit** the tracker: `docs(vscode-tracking): review VS Code 1.<from>–1.<to>`.
 
 ## Reconciling on a VSCodium bump
 
@@ -57,5 +73,5 @@ upstream feature (drop duplicates, keep deliberate differences), then tick
 
 ## Report
 
-List per version: features triaged by status, issues filed (`#123 — title`), review
+List per version: features triaged by status, security fixes by verdict, issues filed (`#123 — title`), review
 issues closed, and the new `Last reviewed`.
