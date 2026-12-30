@@ -15,3 +15,4 @@
 - 2026-12-30: VS Code 1.150.0 (microsoft/vscode#334881, read tool across sessions on remote hosts) and 1.151.0 (#352400, credentials in Linux packaging) each have a security issue that no release review has judged; Null may lack the first.
 - 2026-12-30: `null-notes` `note-read` checks the note extension on the name, not on where a link leads (`workspaceNotes.ts` `openablePath`), so an `x.md` link in a workspace to `.env` is returned to page script.
 - 2026-12-30: `encodeProjectPath` (`extensions/null-tools/src/followAlong.ts`) keeps `.`, `_` and spaces, but Claude Code names its transcript folder with `-` for them. In such a project the context meter, Claude Commands and the session title of quick capture find no sessions.
+- 2026-12-31: two windows starting together before `<extension>.storeId` exists can each pick a folder (`fileStore.ts`), so what one window writes in that moment is lost. Only on the first start after the store is introduced.
