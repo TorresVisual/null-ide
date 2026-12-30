@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Connor Peet <connor@xbox.com>
+Date: Thu, 5 Nov 2026 23:54:20 +0000
+Subject: [PATCH 29/36] Merged PR 803: mcp: preserve elicitation notification
+ text
+
+Backport of microsoft/vscode 305e2483c2aea24ffe21eb085e9fb6025e542d18 (1.145.3), without its tests.
+
+diff --git a/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts b/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts
+index 0e64866b..6f4e9b8c 100644
+--- a/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts
++++ b/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts
+@@ -15,6 +15,7 @@ import { URI } from '../../../../base/common/uri.js';
+ import { generateUuid } from '../../../../base/common/uuid.js';
+ import { localize } from '../../../../nls.js';
+ import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
++import { NotificationText } from '../../../../platform/notification/common/notificationMessage.js';
+ import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+ import { IQuickInputService, IQuickPick, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
+ import { ChatElicitationRequestPart } from '../../chat/common/model/chatProgressTypes/chatElicitationRequestPart.js';
+@@ -125,7 +126,7 @@ export class McpElicitationService implements IMcpElicitationService {
+ 
+ 			// Fallback: no chat session → notification + quickpick
+ 			const handle = this._notificationService.notify({
+-				message: elicitation.message,
++				message: NotificationText.concat(elicitation.message),
+ 				source: localize('mcp.elicit.source', 'MCP Server ({0})', server.definition.label),
+ 				severity: Severity.Info,
+ 				actions: {
+@@ -192,7 +193,7 @@ export class McpElicitationService implements IMcpElicitationService {
+ 				}
+ 			} else {
+ 				const handle = this._notificationService.notify({
+-					message: elicitation.message + ' ' + localize('mcp.elicit.url.instruction2', 'This will open {0}', elicitation.url),
++					message: NotificationText.concat(elicitation.message, ' ', localize('mcp.elicit.url.instruction2', 'This will open {0}', elicitation.url)),
+ 					source: localize('mcp.elicit.source', 'MCP Server ({0})', server.definition.label),
+ 					severity: Severity.Info,
+ 					actions: {

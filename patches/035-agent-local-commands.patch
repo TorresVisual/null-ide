@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Connor Peet <connor@xbox.com>
+Date: Sat, 7 Nov 2026 00:27:55 +0000
+Subject: [PATCH 35/36] Merged PR 804: agent host: restrict local commands to
+ user messages
+
+Backport of microsoft/vscode 0b7cb30553712c2e385ade16a2e2e9aae0979b77 (1.145.3), without its tests.
+
+diff --git a/src/vs/platform/agentHost/node/chatContributions/localCommand/localCommandContribution.ts b/src/vs/platform/agentHost/node/chatContributions/localCommand/localCommandContribution.ts
+index 62e2525d..de270d7d 100644
+--- a/src/vs/platform/agentHost/node/chatContributions/localCommand/localCommandContribution.ts
++++ b/src/vs/platform/agentHost/node/chatContributions/localCommand/localCommandContribution.ts
+@@ -29,6 +29,7 @@ export class LocalCommandContribution extends Disposable implements IAgentHostCh
+ 		const handled = this._localCommands.tryHandle({
+ 			turnChannel: request.turnChannel,
+ 			turnId: request.turnId,
++			origin: request.message.origin,
+ 			text: request.message.text,
+ 		});
+ 		if (!handled) {
+diff --git a/src/vs/platform/agentHost/node/localCommands/bangLocalCommand.ts b/src/vs/platform/agentHost/node/localCommands/bangLocalCommand.ts
+index 0b5ebdb7..52c60bb6 100644
+--- a/src/vs/platform/agentHost/node/localCommands/bangLocalCommand.ts
++++ b/src/vs/platform/agentHost/node/localCommands/bangLocalCommand.ts
+@@ -10,7 +10,7 @@ import { localize } from '../../../../nls.js';
+ import type { CreateTerminalParams } from '../../common/state/protocol/commands.js';
+ import { TerminalClaimKind, type TerminalSessionClaim } from '../../common/state/protocol/state.js';
+ import { ActionType } from '../../common/state/sessionActions.js';
+-import { ToolCallConfirmationReason, ToolResultContentType, type ToolResultContent, type URI as ProtocolURI } from '../../common/state/sessionState.js';
++import { MessageKind, ToolCallConfirmationReason, ToolResultContentType, type ToolResultContent, type URI as ProtocolURI } from '../../common/state/sessionState.js';
+ import { parseBangCommand } from '../agentHostBangCommand.js';
+ import { DEFAULT_SHELL_COMMAND_TIMEOUT_MS, executeShellCommand, shellTypeForExecutable, type IShellCommandResult } from '../shared/shellCommandExecution.js';
+ import { ILocalChatCommand, ILocalChatCommandContext, ILocalChatCommandHandling, ILocalChatCommandRequest, LocalChatCommandRegistry } from './localChatCommand.js';
+@@ -40,6 +40,9 @@ export class BangLocalCommand extends Disposable implements ILocalChatCommand {
+ 	}
+ 
+ 	tryHandle(request: ILocalChatCommandRequest): ILocalChatCommandHandling | undefined {
++		if (request.origin.kind !== MessageKind.User) {
++			return undefined;
++		}
+ 		const command = parseBangCommand(request.text);
+ 		if (command === undefined) {
+ 			return undefined;
+diff --git a/src/vs/platform/agentHost/node/localCommands/localChatCommand.ts b/src/vs/platform/agentHost/node/localCommands/localChatCommand.ts
+index d38e28c4..2691ed62 100644
+--- a/src/vs/platform/agentHost/node/localCommands/localChatCommand.ts
++++ b/src/vs/platform/agentHost/node/localCommands/localChatCommand.ts
+@@ -10,7 +10,7 @@ import { createDecorator } from '../../../instantiation/common/instantiation.js'
+ import { ILogService } from '../../../log/common/log.js';
+ import { IAgentHostChatContributions } from '../../common/agentHostChatContributionsService.js';
+ import { ActionType, StateAction } from '../../common/state/sessionActions.js';
+-import { isAhpChatChannel, ResponsePartKind, ToolCallStatus, ToolResultContentType, type ISessionWithDefaultChat, type Turn, type URI as ProtocolURI } from '../../common/state/sessionState.js';
++import { isAhpChatChannel, ResponsePartKind, ToolCallStatus, ToolResultContentType, type ISessionWithDefaultChat, type Message, type Turn, type URI as ProtocolURI } from '../../common/state/sessionState.js';
+ import { IAgentHostLocalTurns } from '../agentHostLocalTurns.js';
+ import { IAgentHostPeerChatPersistenceService } from '../agentHostPeerChatStore.js';
+ import { IAgentHostSessionTitleController } from '../agentHostSessionTitleController.js';
+@@ -27,7 +27,9 @@ export interface ILocalChatCommandRequest {
+ 	readonly turnChannel: ProtocolURI;
+ 	/** The turn identifier opened by the reducer for this message. */
+ 	readonly turnId: string;
+-	/** The raw user message text. */
++	/** The actor that produced the message. */
++	readonly origin: Message['origin'];
++	/** The raw message text. */
+ 	readonly text: string;
+ }
+ 

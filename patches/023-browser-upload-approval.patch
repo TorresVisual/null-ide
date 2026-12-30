@@ -1,0 +1,370 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Kyle Cutler <Kyle.Cutler@microsoft.com>
+Date: Wed, 4 Nov 2026 23:02:00 +0000
+Subject: [PATCH 23/36] Merged PR 799: Require validated path-aware approval
+ for browser uploads
+
+Backport of microsoft/vscode c5d31d10dce41176ce7f9ba4b3c69032422b03e5 (1.145.3), without its tests.
+
+diff --git a/src/vs/workbench/contrib/browserView/electron-browser/tools/browserTools.contribution.ts b/src/vs/workbench/contrib/browserView/electron-browser/tools/browserTools.contribution.ts
+index f234724e..ea6caf20 100644
+--- a/src/vs/workbench/contrib/browserView/electron-browser/tools/browserTools.contribution.ts
++++ b/src/vs/workbench/contrib/browserView/electron-browser/tools/browserTools.contribution.ts
+@@ -16,11 +16,12 @@ import { IEditorService } from '../../../../services/editor/common/editorService
+ import { IChatContextService } from '../../../chat/browser/contextContrib/chatContextService.js';
+ import { IChatService } from '../../../chat/common/chatService/chatService.js';
+ import { ILanguageModelToolsService, IToolData, IToolImpl, ToolDataSource, ToolSet } from '../../../chat/common/tools/languageModelToolsService.js';
++import { ILanguageModelToolsConfirmationService } from '../../../chat/common/tools/languageModelToolsConfirmationService.js';
+ import { IBrowserViewWorkbenchService } from '../../common/browserView.js';
+ import { getBrowserPagesContext } from './browserToolHelpers.js';
+ import { ClickBrowserTool, ClickBrowserToolData } from './clickBrowserTool.js';
+ import { DragElementTool, DragElementToolData } from './dragElementTool.js';
+-import { HandleDialogBrowserTool, HandleDialogBrowserToolData } from './handleDialogBrowserTool.js';
++import { HandleDialogBrowserTool, HandleDialogBrowserToolConfirmationContribution, HandleDialogBrowserToolData, HandleDialogBrowserToolId } from './handleDialogBrowserTool.js';
+ import { HoverElementTool, HoverElementToolData } from './hoverElementTool.js';
+ import { ListBrowserPagesTool, ListBrowserPagesToolData } from './listBrowserPagesTool.js';
+ import { NavigateBrowserTool, NavigateBrowserToolData } from './navigateBrowserTool.js';
+@@ -50,6 +51,7 @@ class BrowserChatAgentToolsContribution extends Disposable implements IWorkbench
+ 		@IAgentNetworkFilterService private readonly agentNetworkFilterService: IAgentNetworkFilterService,
+ 		@IChatService private readonly chatService: IChatService,
+ 		@IPlaywrightService private readonly playwrightService: IPlaywrightService,
++		@ILanguageModelToolsConfirmationService confirmationService: ILanguageModelToolsConfirmationService,
+ 	) {
+ 		super();
+ 
+@@ -63,6 +65,8 @@ class BrowserChatAgentToolsContribution extends Disposable implements IWorkbench
+ 				deprecated: true
+ 			},
+ 		));
++		const uploadPathConfirmation = this._register(this.instantiationService.createInstance(HandleDialogBrowserToolConfirmationContribution));
++		this._register(confirmationService.registerConfirmationContribution(HandleDialogBrowserToolId, uploadPathConfirmation));
+ 
+ 		this._updateToolRegistrations();
+ 
+diff --git a/src/vs/workbench/contrib/browserView/electron-browser/tools/handleDialogBrowserTool.ts b/src/vs/workbench/contrib/browserView/electron-browser/tools/handleDialogBrowserTool.ts
+index 72d6e2a2..e2179257 100644
+--- a/src/vs/workbench/contrib/browserView/electron-browser/tools/handleDialogBrowserTool.ts
++++ b/src/vs/workbench/contrib/browserView/electron-browser/tools/handleDialogBrowserTool.ts
+@@ -6,15 +6,21 @@
+ import type { CancellationToken } from '../../../../../base/common/cancellation.js';
+ import { Codicon } from '../../../../../base/common/codicons.js';
+ import { MarkdownString } from '../../../../../base/common/htmlContent.js';
++import { isAbsolute } from '../../../../../base/common/path.js';
+ import { localize } from '../../../../../nls.js';
+ import { IPlaywrightService } from '../../../../../platform/browserView/common/playwrightService.js';
++import { ILabelService } from '../../../../../platform/label/common/label.js';
++import { ChatExternalPathConfirmationContribution } from '../../../chat/common/tools/builtinTools/chatExternalPathConfirmation.js';
++import { ILanguageModelToolConfirmationActions } from '../../../chat/common/tools/languageModelToolsConfirmationService.js';
+ import { ToolDataSource, type CountTokensCallback, type IPreparedToolInvocation, type IToolData, type IToolImpl, type IToolInvocation, type IToolInvocationPreparationContext, type IToolResult, type ToolProgress } from '../../../chat/common/tools/languageModelToolsService.js';
+ import { createBrowserPageLink, errorResult, getSessionId } from './browserToolHelpers.js';
+ import { BrowserChatToolReferenceName } from '../../../../../platform/browserView/common/browserChatToolReferenceNames.js';
+ import { OpenPageToolId } from './openBrowserTool.js';
+ 
++export const HandleDialogBrowserToolId = 'handle_dialog';
++
+ export const HandleDialogBrowserToolData: IToolData = {
+-	id: 'handle_dialog',
++	id: HandleDialogBrowserToolId,
+ 	toolReferenceName: BrowserChatToolReferenceName.HandleDialog,
+ 	displayName: localize('handleDialogBrowserTool.displayName', 'Handle Dialog'),
+ 	userDescription: localize('handleDialogBrowserTool.userDescription', 'Respond to a dialog in a browser page'),
+@@ -39,7 +45,7 @@ export const HandleDialogBrowserToolData: IToolData = {
+ 			selectFiles: {
+ 				type: 'array',
+ 				items: { type: 'string' },
+-				description: 'Absolute paths of files to select, or empty to dismiss. Required for file chooser dialogs.'
++				description: 'Absolute paths of files to select, or an empty array to dismiss. Required for file chooser dialogs.'
+ 			},
+ 		},
+ 		required: ['pageId'],
+@@ -48,46 +54,104 @@ export const HandleDialogBrowserToolData: IToolData = {
+ 
+ interface IHandleDialogBrowserToolParams {
+ 	pageId: string;
+-	acceptModal: boolean;
++	acceptModal?: boolean;
+ 	promptText?: string;
+ 	selectFiles?: string[];
+ }
+ 
++function validateParameters(params: IHandleDialogBrowserToolParams): string | undefined {
++	if (!params?.pageId || typeof params.pageId !== 'string') {
++		return `No page ID provided. Use '${OpenPageToolId}' first.`;
++	}
++
++	if (params.selectFiles !== undefined && (params.acceptModal !== undefined || params.promptText !== undefined)) {
++		return `Invalid parameters. 'selectFiles' cannot be used with 'acceptModal' or 'promptText'.`;
++	}
++
++	if (!Array.isArray(params.selectFiles) && (params.acceptModal === undefined || params.acceptModal === null)) {
++		return `Invalid parameters. Either 'selectFiles' or 'acceptModal' must be provided.`;
++	}
++
++	if (Array.isArray(params.selectFiles) && params.selectFiles.some(path => typeof path !== 'string' || !isAbsolute(path))) {
++		return `Invalid parameters. 'selectFiles' must contain only nonempty absolute file paths.`;
++	}
++
++	return undefined;
++}
++
++export class HandleDialogBrowserToolConfirmationContribution extends ChatExternalPathConfirmationContribution {
++	constructor(@ILabelService labelService: ILabelService) {
++		super(ref => {
++			const params = ref.parameters as IHandleDialogBrowserToolParams;
++			return !validateParameters(params) && Array.isArray(params.selectFiles) ? params.selectFiles.map(path => ({ path, isDirectory: false })) : undefined;
++		}, labelService);
++	}
++
++	protected override getSessionApprovalLabels(folderCount: number): Pick<ILanguageModelToolConfirmationActions, 'label' | 'detail'> {
++		return {
++			label: folderCount === 1
++				? localize('browser.handleDialog.allowFolderSession', "Allow Uploads from This Folder in This Session")
++				: localize('browser.handleDialog.allowFoldersSession', "Allow Uploads from These Folders in This Session"),
++			detail: folderCount === 1
++				? localize('browser.handleDialog.allowFolderSessionDetail', "Allow files from this folder to be uploaded to browser pages without further confirmation in this chat session.")
++				: localize('browser.handleDialog.allowFoldersSessionDetail', "Allow files from these folders to be uploaded to browser pages without further confirmation in this chat session."),
++		};
++	}
++}
++
+ export class HandleDialogBrowserTool implements IToolImpl {
+ 	constructor(
+ 		@IPlaywrightService private readonly playwrightService: IPlaywrightService,
+ 	) { }
+ 
+-	async prepareToolInvocation(_context: IToolInvocationPreparationContext, _token: CancellationToken): Promise<IPreparedToolInvocation | undefined> {
+-		const link = createBrowserPageLink(_context.parameters.pageId);
++	async prepareToolInvocation(context: IToolInvocationPreparationContext, _token: CancellationToken): Promise<IPreparedToolInvocation> {
++		const params = context.parameters as IHandleDialogBrowserToolParams;
++		const validationError = validateParameters(params);
++		if (validationError) {
++			throw new Error(validationError);
++		}
++		const link = createBrowserPageLink(params.pageId);
++		const confirmationMessages = Array.isArray(params.selectFiles) && params.selectFiles.length
++			? {
++				title: params.selectFiles.length === 1
++					? localize('browser.handleDialog.uploadConfirmationTitle', "Upload File?")
++					: localize('browser.handleDialog.uploadConfirmationTitlePlural', "Upload Files?"),
++				message: this._getUploadConfirmationMessage(params.selectFiles, link),
++				allowAutoConfirm: true,
++			}
++			: undefined;
+ 		return {
+ 			invocationMessage: new MarkdownString(localize('browser.handleDialog.invocation', "Handling dialog in {0}", link)),
+ 			pastTenseMessage: new MarkdownString(localize('browser.handleDialog.past', "Handled dialog in {0}", link)),
++			confirmationMessages,
+ 		};
+ 	}
+ 
+-	async invoke(invocation: IToolInvocation, _countTokens: CountTokensCallback, _progress: ToolProgress, _token: CancellationToken): Promise<IToolResult> {
+-		const params = invocation.parameters as IHandleDialogBrowserToolParams;
+-		const sessionId = getSessionId(invocation);
+-
+-		if (!params.pageId) {
+-			return errorResult(`No page ID provided. Use '${OpenPageToolId}' first.`);
+-		}
+-
+-		if (params.selectFiles !== undefined && (params.acceptModal !== undefined || params.promptText !== undefined)) {
+-			return errorResult(`Invalid parameters. 'selectFiles' cannot be used with 'acceptModal' or 'promptText'.`);
++	private _getUploadConfirmationMessage(files: readonly string[], link: string): MarkdownString {
++		const message = new MarkdownString(files.length === 1
++			? localize('browser.handleDialog.uploadConfirmationMessage', "Allow this file to be uploaded to {0}?", link)
++			: localize('browser.handleDialog.uploadConfirmationMessagePlural', "Allow these files to be uploaded to {0}?", link));
++		for (const file of files) {
++			message.appendMarkdown('\n\n- ');
++			message.appendText(file);
+ 		}
++		return message;
++	}
+ 
+-		if (!Array.isArray(params.selectFiles) && (params.acceptModal === undefined || params.acceptModal === null)) {
+-			return errorResult(`Invalid parameters. Either 'selectFiles' or 'acceptModal' must be provided.`);
++	async invoke(invocation: IToolInvocation, _countTokens: CountTokensCallback, _progress: ToolProgress, _token: CancellationToken): Promise<IToolResult> {
++		const params = invocation.parameters as IHandleDialogBrowserToolParams;
++		const validationError = validateParameters(params);
++		if (validationError) {
++			return errorResult(validationError);
+ 		}
++		const sessionId = getSessionId(invocation);
+ 
+ 		try {
+ 			let result;
+ 			if (params.selectFiles !== undefined) {
+ 				result = await this.playwrightService.replyToFileChooser(sessionId, params.pageId, params.selectFiles);
+ 			} else {
+-				result = await this.playwrightService.replyToDialog(sessionId, params.pageId, params.acceptModal, params.promptText);
++				result = await this.playwrightService.replyToDialog(sessionId, params.pageId, params.acceptModal!, params.promptText);
+ 			}
+ 			return { content: [{ kind: 'text', value: result.summary }] };
+ 		} catch (e) {
+diff --git a/src/vs/workbench/contrib/chat/common/tools/builtinTools/chatExternalPathConfirmation.ts b/src/vs/workbench/contrib/chat/common/tools/builtinTools/chatExternalPathConfirmation.ts
+index 3c615dc4..ac27631b 100644
+--- a/src/vs/workbench/contrib/chat/common/tools/builtinTools/chatExternalPathConfirmation.ts
++++ b/src/vs/workbench/contrib/chat/common/tools/builtinTools/chatExternalPathConfirmation.ts
+@@ -5,6 +5,7 @@
+ 
+ import { IDisposable } from '../../../../../../base/common/lifecycle.js';
+ import { ResourceMap, ResourceSet } from '../../../../../../base/common/map.js';
++import { Iterable } from '../../../../../../base/common/iterator.js';
+ import { dirname, extUriBiasedIgnorePathCase } from '../../../../../../base/common/resources.js';
+ import { URI } from '../../../../../../base/common/uri.js';
+ import { localize } from '../../../../../../nls.js';
+@@ -34,10 +35,11 @@ export interface IExternalPathInfo {
+ 	isDirectory: boolean;
+ }
+ 
++type ExternalPathInfo = IExternalPathInfo | readonly IExternalPathInfo[];
++
+ /**
+- * Confirmation contribution for read_file and list_dir tools that allows users to approve
+- * accessing paths outside the workspace, with an option to allow all access
+- * from a containing folder for the current chat session.
++ * Confirmation contribution for tools that access paths outside the workspace, with an option
++ * to allow all access from the containing folders for the current chat session.
+  */
+ export class ChatExternalPathConfirmationContribution implements ILanguageModelToolConfirmationContribution, IDisposable {
+ 	readonly canUseDefaultApprovals = false;
+@@ -48,7 +50,7 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
+ 	private readonly _workspaceAllowlist?: ObservableMemento<readonly string[]>;
+ 
+ 	constructor(
+-		private readonly _getPathInfo: (ref: ILanguageModelToolConfirmationRef) => IExternalPathInfo | undefined,
++		private readonly _getPathInfo: (ref: ILanguageModelToolConfirmationRef) => ExternalPathInfo | undefined,
+ 		private readonly _labelService: ILabelService,
+ 		private readonly _findGitRoot?: (pathUri: URI) => Promise<URI | undefined>,
+ 		storageService?: IStorageService,
+@@ -89,87 +91,94 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
+ 		this._workspaceAllowlist.set(uriStrings, undefined);
+ 	}
+ 
+-	getPreConfirmAction(ref: ILanguageModelToolConfirmationRef): ConfirmedReason | undefined {
++	private _getPathUris(ref: ILanguageModelToolConfirmationRef): { pathUri: URI; isDirectory: boolean }[] | undefined {
+ 		const pathInfo = this._getPathInfo(ref);
+ 		if (!pathInfo) {
+ 			return undefined;
+ 		}
+ 
+-		// Parse the file path to a URI
+-		let pathUri: URI;
++		const pathInfos = Array.isArray(pathInfo) ? pathInfo : [pathInfo];
++		if (pathInfos.length === 0) {
++			return undefined;
++		}
++
+ 		try {
+-			pathUri = URI.file(pathInfo.path);
++			return pathInfos.map(info => ({ pathUri: URI.file(info.path), isDirectory: info.isDirectory }));
+ 		} catch {
+ 			return undefined;
+ 		}
++	}
+ 
+-		// When a working directory is set (agents window), it is the source of truth
+-		// for determining whether a path is workspace-internal. Only fall back to the
+-		// workspace-level allowlist when no working directory is specified.
+-		if (ref.workingDirectory) {
+-			if (extUriBiasedIgnorePathCase.isEqualOrParent(pathUri, ref.workingDirectory)) {
+-				return { type: ToolConfirmKind.ConfirmationNotNeeded };
+-			}
+-		} else {
+-			const workspaceFolders = this._getWorkspaceFolders();
+-			for (const folderUri of workspaceFolders) {
+-				if (extUriBiasedIgnorePathCase.isEqualOrParent(pathUri, folderUri)) {
+-					return { type: ToolConfirmKind.LmServicePerTool, scope: 'workspace' };
+-				}
+-			}
++	getPreConfirmAction(ref: ILanguageModelToolConfirmationRef): ConfirmedReason | undefined {
++		const paths = this._getPathUris(ref);
++		if (!paths) {
++			return undefined;
++		}
++
++		// A session working directory takes precedence over stored workspace grants.
++		const workspaceFolders = ref.workingDirectory ? [ref.workingDirectory] : [...this._getWorkspaceFolders()];
++		const externalPaths = paths.filter(({ pathUri }) => !workspaceFolders.some(folderUri => extUriBiasedIgnorePathCase.isEqualOrParent(pathUri, folderUri)));
++		if (externalPaths.length === 0) {
++			return ref.workingDirectory
++				? { type: ToolConfirmKind.ConfirmationNotNeeded }
++				: { type: ToolConfirmKind.LmServicePerTool, scope: 'workspace' };
+ 		}
+ 
+-		// Check session-level allowlist
+ 		if (ref.chatSessionResource) {
+ 			const sessionFolders = this._sessionFolderAllowlist.get(ref.chatSessionResource);
+-			if (sessionFolders) {
+-				for (const folderUri of sessionFolders) {
+-					if (extUriBiasedIgnorePathCase.isEqualOrParent(pathUri, folderUri)) {
+-						return { type: ToolConfirmKind.LmServicePerTool, scope: 'session' };
+-					}
+-				}
++			if (sessionFolders && externalPaths.every(({ pathUri }) => Iterable.some(sessionFolders, folderUri => extUriBiasedIgnorePathCase.isEqualOrParent(pathUri, folderUri)))) {
++				return { type: ToolConfirmKind.LmServicePerTool, scope: 'session' };
+ 			}
+ 		}
+ 
+ 		return undefined;
+ 	}
+ 
++	protected getSessionApprovalLabels(folderCount: number): Pick<ILanguageModelToolConfirmationActions, 'label' | 'detail'> {
++		return {
++			label: folderCount === 1
++				? localize('allowFolderSession', 'Allow this folder in this session')
++				: localize('allowFoldersSession', 'Allow these folders in this session'),
++			detail: folderCount === 1
++				? localize('allowFolderSessionDetail', 'Allow reading files from this folder without further confirmation in this chat session')
++				: localize('allowFoldersSessionDetail', 'Allow reading files from these folders without further confirmation in this chat session'),
++		};
++	}
++
+ 	getPreConfirmActions(ref: ILanguageModelToolConfirmationRef): ILanguageModelToolConfirmationActions[] {
+-		const pathInfo = this._getPathInfo(ref);
+-		if (!pathInfo || !ref.chatSessionResource) {
++		const paths = this._getPathUris(ref);
++		if (!paths || !ref.chatSessionResource) {
+ 			return [];
+ 		}
+ 
+-		// Parse the path to a URI
+-		let pathUri: URI;
+-		try {
+-			pathUri = URI.file(pathInfo.path);
+-		} catch {
+-			return [];
++		const folderUris = new ResourceSet();
++		for (const { pathUri, isDirectory } of paths) {
++			folderUris.add(isDirectory ? pathUri : dirname(pathUri));
+ 		}
+ 
+-		// For directories, use the path itself; for files, use the parent directory
+-		const folderUri = pathInfo.isDirectory ? pathUri : dirname(pathUri);
+ 		const sessionResource = ref.chatSessionResource;
+ 
+ 		const actions: ILanguageModelToolConfirmationActions[] = [
+ 			{
+-				label: localize('allowFolderSession', 'Allow this folder in this session'),
+-				detail: localize('allowFolderSessionDetail', 'Allow reading files from this folder without further confirmation in this chat session'),
++				...this.getSessionApprovalLabels(folderUris.size),
+ 				select: async () => {
+ 					let folders = this._sessionFolderAllowlist.get(sessionResource);
+ 					if (!folders) {
+ 						folders = new ResourceSet();
+ 						this._sessionFolderAllowlist.set(sessionResource, folders);
+ 					}
+-					folders.add(folderUri);
++					for (const folderUri of folderUris) {
++						folders.add(folderUri);
++					}
+ 					return true;
+ 				}
+ 			}
+ 		];
+ 
+ 		// If a git root finder is available, offer to allow the entire repository
+-		if (this._findGitRoot) {
++		if (this._findGitRoot && paths.length === 1) {
++			const [{ pathUri }] = paths;
++			const folderUri = Iterable.first(folderUris)!;
+ 			const findGitRoot = this._findGitRoot;
+ 			const gitRootCache = this._gitRootCache;
+ 			const allowlist = this._sessionFolderAllowlist;

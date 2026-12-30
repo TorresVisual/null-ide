@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Connor Peet <connor@xbox.com>
+Date: Sat, 7 Nov 2026 00:56:09 +0000
+Subject: [PATCH 36/36] Merged PR 816: mcp: harden install link review
+
+Backport of microsoft/vscode dcd3ad6e368fbe19d03f37054a40dbaf40d676f4 (1.145.3), without its tests.
+
+diff --git a/src/vs/workbench/contrib/mcp/browser/mcpServerEditor.ts b/src/vs/workbench/contrib/mcp/browser/mcpServerEditor.ts
+index 3a2dcda8..6eb06b23 100644
+--- a/src/vs/workbench/contrib/mcp/browser/mcpServerEditor.ts
++++ b/src/vs/workbench/contrib/mcp/browser/mcpServerEditor.ts
+@@ -738,6 +738,15 @@ export class McpServerEditor extends EditorPane {
+ 				argsValue.textContent = config.args.join(' ');
+ 			}
+ 
++			// Working directory (if present)
++			if (config.cwd) {
++				const cwdSection = append(container, $('.config-section'));
++				const cwdLabel = append(cwdSection, $('.config-label'));
++				cwdLabel.textContent = localize('workingDirectory', "Working Directory:");
++				const cwdValue = append(cwdSection, $('code.config-value'));
++				cwdValue.textContent = config.cwd;
++			}
++
+ 			// Environment variables (if present)
+ 			if (config.env && Object.keys(config.env).length > 0) {
+ 				const envSection = append(container, $('.config-section'));
+diff --git a/src/vs/workbench/contrib/mcp/browser/mcpWorkbenchService.ts b/src/vs/workbench/contrib/mcp/browser/mcpWorkbenchService.ts
+index 81cd6e81..1e1de915 100644
+--- a/src/vs/workbench/contrib/mcp/browser/mcpWorkbenchService.ts
++++ b/src/vs/workbench/contrib/mcp/browser/mcpWorkbenchService.ts
+@@ -40,7 +40,7 @@ import { DidUninstallWorkbenchMcpServerEvent, IWorkbenchLocalMcpServer, IWorkben
+ import { IRemoteAgentService } from '../../../services/remote/common/remoteAgentService.js';
+ import { mcpConfigurationSection } from '../common/mcpConfiguration.js';
+ import { McpServerInstallData, McpServerInstallClassification } from '../common/mcpServer.js';
+-import { HasInstalledMcpServersContext, IEditableMcpServerConfiguration, IMcpConfigPath, IMcpService, IMcpWorkbenchService, IWorkbenchMcpServer, McpCollectionProvenance, McpCollectionSortOrder, McpServerEnablementState, McpServerInstallState, McpServerEnablementStatus, McpServersGalleryStatusContext } from '../common/mcpTypes.js';
++import { HasInstalledMcpServersContext, IEditableMcpServerConfiguration, IMcpConfigPath, IMcpService, IMcpWorkbenchService, IWorkbenchMcpServer, McpCollectionProvenance, McpCollectionSortOrder, McpServerEnablementState, McpServerInstallState, McpServerEnablementStatus, McpServerLaunch, McpServersGalleryStatusContext } from '../common/mcpTypes.js';
+ import { McpResourceFormat, WORKSPACE_ROOT_MCP_COLLECTION_ID_PREFIX, WORKSPACE_ROOT_MCP_CONFIG_FILE } from '../../../../platform/mcp/common/mcpWorkspaceConfiguration.js';
+ import { ContributionEnablementState } from '../../chat/common/enablement.js';
+ import { McpServerEditorInput } from './mcpServerEditorInput.js';
+@@ -89,7 +89,8 @@ function parseMcpInstallUriPayload(query: string): IMcpInstallUriPayload | undef
+ 	if (payload.inputs !== undefined && !inputs) {
+ 		return undefined;
+ 	}
+-	if (containsCommandVariable(config) || containsCommandVariable(inputs)) {
++	const launch = McpServerLaunch.fromServerConfiguration(config);
++	if (!launch || containsCommandVariable(config) || containsCommandVariable(inputs) || containsCommandVariable(McpServerLaunch.toSerialized(launch))) {
+ 		return undefined;
+ 	}
+ 

@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Henning Dieterichs <hdieterichs@microsoft.com>
+Date: Wed, 4 Nov 2026 17:53:55 +0000
+Subject: [PATCH 18/36] Merged PR 792: Fix MSRC 132971
+
+Backport of microsoft/vscode da88f7969dbfd1070b07bf6543580feda2e08b32 (1.145.3), without its tests.
+
+diff --git a/src/vs/base/node/unc.ts b/src/vs/base/node/unc.ts
+index 4076e601..8fd9f1f7 100644
+--- a/src/vs/base/node/unc.ts
++++ b/src/vs/base/node/unc.ts
+@@ -51,6 +51,32 @@ function toSafeStringArray(arg0: unknown): string[] {
+ 	return Array.from(allowedUNCHosts);
+ }
+ 
++/**
++ * Whether `path` is not a UNC path or refers to a UNC host in `allowedHosts`.
++ * Fails closed for paths that look like UNC paths without a host we understand.
++ */
++export function isPathAllowedByUNCHostAllowlist(path: string, allowedHosts: readonly string[]): boolean {
++	const host = getUNCHost(path)?.toLowerCase(); // UNC hosts are case-insensitive
++	if (host) {
++		return allowedHosts.some(allowedHost => allowedHost.toLowerCase() === host);
++	}
++
++	return !/^[\\/]{2}/.test(path);
++}
++
++/**
++ * Whether accessing `path` is permitted by the UNC host restrictions of this
++ * process. Use for accesses that do not go through node.js `fs`, which
++ * enforces these restrictions itself.
++ */
++export function isUNCAccessAllowed(path: string): boolean {
++	if (process.platform !== 'win32' || isUNCAccessRestrictionsDisabled()) {
++		return true;
++	}
++
++	return isPathAllowedByUNCHostAllowlist(path, getUNCHostAllowlist());
++}
++
+ export function getUNCHost(maybeUNCPath: string | undefined | null): string | undefined {
+ 	if (typeof maybeUNCPath !== 'string') {
+ 		return undefined; // require a valid string
+diff --git a/src/vs/platform/protocol/electron-main/protocolMainService.ts b/src/vs/platform/protocol/electron-main/protocolMainService.ts
+index 06898887..9b924852 100644
+--- a/src/vs/platform/protocol/electron-main/protocolMainService.ts
++++ b/src/vs/platform/protocol/electron-main/protocolMainService.ts
+@@ -13,6 +13,7 @@ import { TernarySearchTree } from '../../../base/common/ternarySearchTree.js';
+ import { URI } from '../../../base/common/uri.js';
+ import { generateUuid } from '../../../base/common/uuid.js';
+ import { validatedIpcMain } from '../../../base/parts/ipc/electron-main/ipcMain.js';
++import { isUNCAccessAllowed } from '../../../base/node/unc.js';
+ import { INativeEnvironmentService } from '../../environment/common/environment.js';
+ import { ILogService } from '../../log/common/log.js';
+ import { NodeRemoteResourceResponse } from '../../remote/common/electronRemoteResources.js';
+@@ -137,8 +138,10 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
+ 			return this.createFileResponse(request, path, headers);
+ 		}
+ 
+-		// then check by validExtensions
+-		if (this.validExtensions.has(extname(path).toLowerCase())) {
++		// then check by validExtensions, but only for UNC hosts the user allowed:
++		// UNC host restrictions only apply to node.js `fs` and Electron serves
++		// `vscode-file:` without going through it, so check the allowlist here
++		if (this.validExtensions.has(extname(path).toLowerCase()) && isUNCAccessAllowed(path)) {
+ 			return this.createFileResponse(request, path, headers);
+ 		}
+ 

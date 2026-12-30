@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Connor Peet <connor@xbox.com>
+Date: Thu, 5 Nov 2026 23:09:41 +0000
+Subject: [PATCH 28/36] Merged PR 801: mcp: validate SSE endpoints before
+ transport
+
+Backport of microsoft/vscode 4759c22db29cf2966e4422a0e5badcc8cb949524 (1.145.3), without its tests.
+
+diff --git a/src/vs/workbench/api/common/extHostMcp.ts b/src/vs/workbench/api/common/extHostMcp.ts
+index c9571c6b..56068bdc 100644
+--- a/src/vs/workbench/api/common/extHostMcp.ts
++++ b/src/vs/workbench/api/common/extHostMcp.ts
+@@ -699,7 +699,13 @@ export class McpHTTPHandle extends Disposable {
+ 			if (event.type === 'message') {
+ 				this._proxy.$onDidReceiveMessage(this._id, event.data);
+ 			} else if (event.type === 'endpoint') {
+-				postEndpoint.complete(new URL(event.data, this._launch.uri.toString(true)).toString());
++				try {
++					const endpoint = new URL(event.data, this._launch.uri.toString(true)).toString();
++					this._validateDestinationAndGetIsSameOrigin(endpoint);
++					postEndpoint.complete(endpoint);
++				} catch (error) {
++					postEndpoint.error(error);
++				}
+ 			}
+ 		});
+ 
+@@ -885,16 +891,7 @@ export class McpHTTPHandle extends Disposable {
+ 	}
+ 
+ 	private async _fetch(url: string, init: MinimalRequestInit, options: { isAuthMetadata?: boolean; transportHeaders?: Readonly<Record<string, string>> } = {}): Promise<CommonResponse> {
+-		const destination = new URL(url);
+-		const configuredUrl = this._launch.uri.toString(true);
+-		const isHttp = HTTP_PROTOCOLS.has(destination.protocol);
+-		const isSameOrigin = isHttp
+-			? destination.origin === new URL(configuredUrl).origin
+-			: isSameSocketEndpoint(url, configuredUrl);
+-		if (!isHttp && !isSameOrigin) {
+-			throw new Error(localize('mcpUnsupportedDestination', "MCP server selected a non-http(s) destination ({0}), which is not allowed", destination.protocol));
+-		}
+-
++		const isSameOrigin = this._validateDestinationAndGetIsSameOrigin(url);
+ 		const transportHeaders = { ...options.transportHeaders, 'user-agent': `${product.nameLong}/${product.version}` };
+ 		init = { ...init, headers: { ...init.headers } };
+ 		for (const [name, value] of Object.entries(transportHeaders)) {
+@@ -985,6 +982,20 @@ export class McpHTTPHandle extends Disposable {
+ 		return response;
+ 	}
+ 
++	private _validateDestinationAndGetIsSameOrigin(url: string): boolean {
++		const destination = new URL(url);
++		const configuredUrl = this._launch.uri.toString(true);
++		const isHttp = HTTP_PROTOCOLS.has(destination.protocol);
++		const isSameOrigin = isHttp
++			? destination.origin === new URL(configuredUrl).origin
++			: isSameSocketEndpoint(url, configuredUrl);
++		if (!isHttp && !isSameOrigin) {
++			throw new Error(localize('mcpUnsupportedDestination', "MCP server selected a non-http(s) destination ({0}), which is not allowed", destination.protocol));
++		}
++
++		return isSameOrigin;
++	}
++
+ 	private _stripCrossOriginHeaders(headers: Record<string, string>, transportHeaders: Readonly<Record<string, string>>): Record<string, string> {
+ 		const configuredNames = new Set(this._launch.headers.map(([name]) => name.toLowerCase()));
+ 		const filtered = Object.fromEntries(Object.entries(headers).filter(([name]) =>

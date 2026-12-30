@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Deepak Mohan <demohan@microsoft.com>
+Date: Fri, 6 Nov 2026 07:16:59 +0000
+Subject: [PATCH 31/36] Merged PR 813: chore: update ms-vscode.js-debug
+
+Backport of microsoft/vscode f25c662c6bfead64d1296c5e5d0669cbff91fa5c (1.145.3). Takes js-debug 1.140.1 from its public release (same code) instead of the vsix upstream committed.
+
+diff --git a/product.json b/product.json
+index 64e1c4d2..dfa7a76a 100644
+--- a/product.json
++++ b/product.json
+@@ -56,8 +56,8 @@
+ 		},
+ 		{
+ 			"name": "ms-vscode.js-debug",
+-			"version": "1.140.0",
+-			"sha256": "d535f02a47031671f8c988bb7e79d6fec1a881883d9c9fa15ff81f28eae98500",
++			"version": "1.140.1",
++			"sha256": "7accf7857ea4f4717b6211a2b75f5b434faf477033203a8919b6d26b6abc1897",
+ 			"repo": "https://github.com/microsoft/vscode-js-debug",
+ 			"metadata": {
+ 				"id": "25629058-ddac-4e17-abba-74678e126c5d",

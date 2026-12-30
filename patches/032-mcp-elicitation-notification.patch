@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Connor Peet <connor@xbox.com>
+Date: Fri, 6 Nov 2026 19:41:47 +0000
+Subject: [PATCH 32/36] Merged PR 815: mcp: harden elicitation notification
+ content
+
+Backport of microsoft/vscode 2fe6dcf64618cf9fcaf7c2beae42ea2846b4ed6c (1.145.3), without its tests.
+
+diff --git a/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts b/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts
+index 6f4e9b8c..01982dd1 100644
+--- a/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts
++++ b/src/vs/workbench/contrib/mcp/browser/mcpElicitationService.ts
+@@ -74,6 +74,10 @@ export class McpElicitationService implements IMcpElicitationService {
+ 	) { }
+ 
+ 	public elicit(server: IMcpServer, context: IMcpToolCallContext | undefined, elicitation: MCP.ElicitRequest['params'], token: CancellationToken): Promise<ElicitResult> {
++		if (typeof elicitation?.message !== 'string') {
++			return Promise.reject(new MpcResponseError('Elicitation message must be a string', MCP.INVALID_PARAMS, undefined));
++		}
++
+ 		if (isFormElicitation(elicitation)) {
+ 			return this._elicitForm(server, context, elicitation, token);
+ 		} else if (isUrlElicitation(elicitation)) {
+diff --git a/src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts b/src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts
+index 55c0519c..81d005a8 100644
+--- a/src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts
++++ b/src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts
+@@ -316,6 +316,10 @@ export class McpServerRequestHandler extends Disposable {
+ 					result = this._createMessageRequestHandler(request.params, token);
+ 				}
+ 			} else if (request.method === 'elicitation/create' && this._elicitationRequestHandler) {
++				if (typeof request.params?.message !== 'string') {
++					throw new McpError(MCP.INVALID_PARAMS, 'Elicitation message must be a string');
++				}
++
+ 				// Check if this is a task-augmented request
+ 				if (request.params.task) {
+ 					const taskResult = this._taskManager.createTask(

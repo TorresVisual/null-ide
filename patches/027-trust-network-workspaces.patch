@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Connor Peet <connor@xbox.com>
+Date: Thu, 5 Nov 2026 23:09:39 +0000
+Subject: [PATCH 27/36] Merged PR 806: workspace: require trust for network
+ workspaces
+
+Backport of microsoft/vscode 90a3b814a0fe0bad5e105f25e5cbedb1f31046e9 (1.145.3), without its tests.
+
+diff --git a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+index 2ea0eaa0..8d6bf97f 100644
+--- a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
++++ b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+@@ -49,6 +49,7 @@ import { securityConfigurationNodeBase } from '../../../common/configuration.js'
+ import { basename, dirname as uriDirname } from '../../../../base/common/resources.js';
+ import { URI } from '../../../../base/common/uri.js';
+ import { IFileService } from '../../../../platform/files/common/files.js';
++import { matchesSomeScheme, Schemas } from '../../../../base/common/network.js';
+ 
+ const BANNER_RESTRICTED_MODE = 'workbench.banner.restrictedMode';
+ const STARTUP_PROMPT_SHOWN_KEY = 'workspace.trust.startupPrompt.shown';
+@@ -497,7 +498,10 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 		}
+ 
+ 		// Don't show modal prompt for virtual workspaces by default
+-		if (isVirtualWorkspace(this.workspaceContextService.getWorkspace())) {
++		const workspace = this.workspaceContextService.getWorkspace();
++		const isNetworkWorkspace = workspace.folders.some(folder => matchesSomeScheme(folder.uri, Schemas.http, Schemas.https)) ||
++			!!workspace.configuration && matchesSomeScheme(workspace.configuration, Schemas.http, Schemas.https);
++		if (isVirtualWorkspace(workspace) && !isNetworkWorkspace) {
+ 			this.updateWorkbenchIndicators(false);
+ 			return;
+ 		}
+diff --git a/src/vs/workbench/services/workspaces/common/workspaceTrust.ts b/src/vs/workbench/services/workspaces/common/workspaceTrust.ts
+index 06d7f3ba..b8683aa3 100644
+--- a/src/vs/workbench/services/workspaces/common/workspaceTrust.ts
++++ b/src/vs/workbench/services/workspaces/common/workspaceTrust.ts
+@@ -7,7 +7,7 @@ import { Emitter, Event } from '../../../../base/common/event.js';
+ import { onUnexpectedError } from '../../../../base/common/errors.js';
+ import { Disposable, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
+ import { LinkedList } from '../../../../base/common/linkedList.js';
+-import { Schemas } from '../../../../base/common/network.js';
++import { matchesSomeScheme, Schemas } from '../../../../base/common/network.js';
+ import { URI } from '../../../../base/common/uri.js';
+ import { IPath } from '../../../../platform/window/common/window.js';
+ import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+@@ -451,11 +451,8 @@ export class WorkspaceTrustManagementService extends Disposable implements IWork
+ 	}
+ 
+ 	private isTrustedVirtualResource(uri: URI): boolean {
+-		// `vscode-vfs` (e.g. GitHub Repositories) and `vscode-agent-host`
+-		// (remote agent host folders) represent real, writable resources where
+-		// code can run or files can change, so they must go through normal
+-		// workspace trust rather than being auto-trusted as virtual resources.
+-		return isVirtualResource(uri) && uri.scheme !== 'vscode-vfs' && uri.scheme !== AGENT_HOST_SCHEME;
++		// Network, repository, and agent host resources can carry executable workspace configuration.
++		return isVirtualResource(uri) && !matchesSomeScheme(uri, Schemas.http, Schemas.https, 'vscode-vfs', AGENT_HOST_SCHEME);
+ 	}
+ 
+ 	private isTrustedByRemote(uri: URI): boolean {

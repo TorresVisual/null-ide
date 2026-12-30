@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Aiday Marlen Kyzy <amarlenkyzy@microsoft.com>
+Date: Wed, 4 Nov 2026 14:16:21 +0000
+Subject: [PATCH 17/36] Merged PR 791: Sanitize font family for inline
+ suggestions, textmate tokenization and notebooks
+
+Backport of microsoft/vscode bcfb213aac110676ca62712f8176295344de3272 (1.145.3), without its tests.
+
+diff --git a/src/vs/editor/common/config/editorOptions.ts b/src/vs/editor/common/config/editorOptions.ts
+index c89cdb4b..dcb48690 100644
+--- a/src/vs/editor/common/config/editorOptions.ts
++++ b/src/vs/editor/common/config/editorOptions.ts
+@@ -4698,6 +4698,7 @@ class InlineEditorSuggest extends BaseEditorOption<EditorOption.inlineSuggest, I
+ 				'editor.inlineSuggest.fontFamily': {
+ 					type: 'string',
+ 					default: defaults.fontFamily,
++					restricted: true,
+ 					description: nls.localize('inlineSuggest.fontFamily', "Controls the font family of the inline suggestions.")
+ 				},
+ 				'editor.inlineSuggest.edits.allowCodeShifting': {
+diff --git a/src/vs/editor/common/config/fontInfo.ts b/src/vs/editor/common/config/fontInfo.ts
+index fae3b625..32122bbd 100644
+--- a/src/vs/editor/common/config/fontInfo.ts
++++ b/src/vs/editor/common/config/fontInfo.ts
+@@ -242,3 +242,10 @@ export const EDITOR_FONT_DEFAULTS = {
+ 	lineHeight: 0,
+ 	letterSpacing: 0,
+ };
++
++// \p{L}, \p{M}, and \p{N} match any Unicode letter, combining mark, or number; the remaining characters are punctuation commonly used in CSS font-family lists.
++const allowedFontFamilyPattern = /^[\p{L}\p{M}\p{N} _+'",.-]+$/u;
++
++export function sanitizeFontFamily(fontFamily: string): string {
++	return allowedFontFamilyPattern.test(fontFamily) ? fontFamily : EDITOR_FONT_DEFAULTS.fontFamily;
++}
+diff --git a/src/vs/editor/common/languages/supports/tokenization.ts b/src/vs/editor/common/languages/supports/tokenization.ts
+index 0545b349..82831623 100644
+--- a/src/vs/editor/common/languages/supports/tokenization.ts
++++ b/src/vs/editor/common/languages/supports/tokenization.ts
+@@ -5,6 +5,7 @@
+ 
+ import { Color } from '../../../../base/common/color.js';
+ import { IFontTokenOptions } from '../../../../platform/theme/common/themeService.js';
++import { sanitizeFontFamily } from '../../config/fontInfo.js';
+ import { LanguageId, FontStyle, ColorId, StandardTokenType, MetadataConsts } from '../../encodedTokenAttributes.js';
+ 
+ export interface ITokenThemeRule {
+@@ -439,9 +440,9 @@ export function generateTokensCSSForFontMap(fontMap: readonly IFontTokenOptions[
+ 		fonts.add(className);
+ 		let rule = `.${className} {`;
+ 		if (font.fontFamily) {
+-			rule += `font-family: ${font.fontFamily};`;
++			rule += `font-family: ${sanitizeFontFamily(font.fontFamily)};`;
+ 		}
+-		if (font.fontSizeMultiplier) {
++		if (typeof font.fontSizeMultiplier === 'number' && Number.isFinite(font.fontSizeMultiplier) && font.fontSizeMultiplier > 0) {
+ 			rule += `font-size: calc(var(--editor-font-size)*${font.fontSizeMultiplier});`;
+ 		}
+ 		rule += `}`;
+diff --git a/src/vs/editor/contrib/inlineCompletions/browser/view/inlineSuggestionsView.ts b/src/vs/editor/contrib/inlineCompletions/browser/view/inlineSuggestionsView.ts
+index 0daa6be2..60591fed 100644
+--- a/src/vs/editor/contrib/inlineCompletions/browser/view/inlineSuggestionsView.ts
++++ b/src/vs/editor/contrib/inlineCompletions/browser/view/inlineSuggestionsView.ts
+@@ -11,6 +11,7 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
+ import { ICodeEditor } from '../../../../browser/editorBrowser.js';
+ import { observableCodeEditor } from '../../../../browser/observableCodeEditor.js';
+ import { EditorOption } from '../../../../common/config/editorOptions.js';
++import { sanitizeFontFamily } from '../../../../common/config/fontInfo.js';
+ import { LineRange } from '../../../../common/core/ranges/lineRange.js';
+ import { InlineCompletionsHintsWidget } from '../hintsWidget/inlineCompletionsHintsWidget.js';
+ import { GhostTextOrReplacement } from '../model/ghostText.js';
+@@ -80,7 +81,8 @@ export class InlineSuggestionsView extends Disposable {
+ 		this._fontFamily = this._editorObs.getOption(EditorOption.inlineSuggest).map(val => val.fontFamily);
+ 
+ 		this._register(createStyleSheetFromObservable(derived(reader => {
+-			const fontFamily = this._fontFamily.read(reader);
++			const configuredFontFamily = this._fontFamily.read(reader);
++			const fontFamily = sanitizeFontFamily(configuredFontFamily);
+ 			return `
+ .monaco-editor .ghost-text-decoration,
+ .monaco-editor .ghost-text-decoration-preview,
+diff --git a/src/vs/workbench/contrib/notebook/browser/notebookEditorWidget.ts b/src/vs/workbench/contrib/notebook/browser/notebookEditorWidget.ts
+index b1ad63cc..0140964e 100644
+--- a/src/vs/workbench/contrib/notebook/browser/notebookEditorWidget.ts
++++ b/src/vs/workbench/contrib/notebook/browser/notebookEditorWidget.ts
+@@ -38,7 +38,7 @@ import { generateUuid } from '../../../../base/common/uuid.js';
+ import { FontMeasurements } from '../../../../editor/browser/config/fontMeasurements.js';
+ import { ICodeEditor } from '../../../../editor/browser/editorBrowser.js';
+ import { IEditorOptions } from '../../../../editor/common/config/editorOptions.js';
+-import { FontInfo } from '../../../../editor/common/config/fontInfo.js';
++import { FontInfo, sanitizeFontFamily } from '../../../../editor/common/config/fontInfo.js';
+ import { createBareFontInfoFromRawSettings } from '../../../../editor/common/config/fontInfoFromSettings.js';
+ import { Range } from '../../../../editor/common/core/range.js';
+ import { Selection } from '../../../../editor/common/core/selection.js';
+@@ -675,7 +675,7 @@ export class NotebookEditorWidget extends Disposable implements INotebookEditorD
+ 			this._generateFontInfo();
+ 		}
+ 
+-		const fontFamily = this._generateFontFamily();
++		const fontFamily = sanitizeFontFamily(this._generateFontFamily());
+ 
+ 		styleSheets.push(`
+ 		.notebook-editor {

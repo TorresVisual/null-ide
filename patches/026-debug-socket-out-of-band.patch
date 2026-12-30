@@ -1,0 +1,367 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Connor Peet <connor@xbox.com>
+Date: Thu, 5 Nov 2026 23:09:28 +0000
+Subject: [PATCH 26/36] Merged PR 800: debug: hand the renderer debug socket
+ path to the debugger out of band
+
+Backport of microsoft/vscode a98270db97ba8eba98102dbb95ab1a05ee227486 (1.145.3), without its tests.
+
+diff --git a/src/vs/platform/debug/electron-main/extensionHostDebugIpc.ts b/src/vs/platform/debug/electron-main/extensionHostDebugIpc.ts
+index 40f86fea..5637d976 100644
+--- a/src/vs/platform/debug/electron-main/extensionHostDebugIpc.ts
++++ b/src/vs/platform/debug/electron-main/extensionHostDebugIpc.ts
+@@ -4,17 +4,14 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { BrowserWindow } from 'electron';
+-import type { Server } from 'http';
+-import { Socket } from 'net';
+ import { VSBuffer } from '../../../base/common/buffer.js';
+ import { DisposableStore, toDisposable } from '../../../base/common/lifecycle.js';
+ import { generateUuid } from '../../../base/common/uuid.js';
+-import { ISocket } from '../../../base/parts/ipc/common/ipc.net.js';
+-import { upgradeToISocket } from '../../../base/parts/ipc/node/ipc.net.js';
+ import { OPTIONS, parseArgs } from '../../environment/node/argv.js';
+ import { IWindowsMainService, OpenContext } from '../../windows/electron-main/windows.js';
+ import { IOpenExtensionWindowResult } from '../common/extensionHostDebug.js';
+ import { ExtensionHostDebugBroadcastChannel } from '../common/extensionHostDebugIpc.js';
++import { createRendererDebugBridge } from '../node/rendererDebugBridge.js';
+ 
+ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends ExtensionHostDebugBroadcastChannel<TContext> {
+ 
+@@ -71,66 +68,13 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
+ 		return this.openCdp(win, false);
+ 	}
+ 
+-	private async openCdpServer(ident: string, onSocket: (socket: ISocket) => void): Promise<{ server: Server; wsUrl: string; port: number }> {
+-		const { createServer } = await import('http'); // Lazy due to https://github.com/nodejs/node/issues/59686
+-		const server = createServer((req, res) => {
+-			if (req.url === '/json/list' || req.url === '/json') {
+-				res.setHeader('Content-Type', 'application/json');
+-				res.end(JSON.stringify([{
+-					description: 'VS Code Renderer',
+-					devtoolsFrontendUrl: '',
+-					id: ident,
+-					title: 'VS Code Renderer',
+-					type: 'page',
+-					url: 'vscode://renderer',
+-					webSocketDebuggerUrl: wsUrl
+-				}]));
+-				return;
+-			} else if (req.url === '/json/version') {
+-				res.setHeader('Content-Type', 'application/json');
+-				res.end(JSON.stringify({
+-					'Browser': 'VS Code Renderer',
+-					'Protocol-Version': '1.3',
+-					'webSocketDebuggerUrl': wsUrl
+-				}));
+-				return;
+-			}
+-
+-			res.statusCode = 404;
+-			res.end();
+-		});
+-
+-		await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
+-		const serverAddr = server.address();
+-		const port = typeof serverAddr === 'object' && serverAddr ? serverAddr.port : 0;
+-		const serverAddrBase = typeof serverAddr === 'string' ? serverAddr : `ws://127.0.0.1:${serverAddr?.port}`;
+-		const wsUrl = `${serverAddrBase}/${ident}`;
+-
+-		server.on('upgrade', (req, socket) => {
+-			if (!req.url?.includes(ident)) {
+-				socket.end();
+-				return;
+-			}
+-			const upgraded = upgradeToISocket(req, socket as Socket, {
+-				debugLabel: 'extension-host-cdp-' + generateUuid(),
+-				enableMessageSplitting: false,
+-			});
+-
+-			if (upgraded) {
+-				onSocket(upgraded);
+-			}
+-		});
+-
+-		return { server, wsUrl, port };
+-	}
+-
+ 	private async openCdp(win: BrowserWindow, debugRenderer: boolean): Promise<IOpenExtensionWindowResult> {
+ 		const debug = win.webContents.debugger;
+ 
+ 		let listeners = debug.isAttached() ? Infinity : 0;
+ 		const ident = generateUuid();
+ 		const pageSessionId = debugRenderer ? `page-${ident}` : undefined;
+-		const { server, wsUrl, port } = await this.openCdpServer(ident, listener => {
++		const { server, wsUrl, port } = await createRendererDebugBridge(ident, listener => {
+ 			if (listeners++ === 0) {
+ 				debug.attach();
+ 			}
+diff --git a/src/vs/platform/debug/node/rendererDebugBridge.ts b/src/vs/platform/debug/node/rendererDebugBridge.ts
+new file mode 100644
+index 00000000..15d00021
+--- /dev/null
++++ b/src/vs/platform/debug/node/rendererDebugBridge.ts
+@@ -0,0 +1,131 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++import { timingSafeEqual } from 'crypto';
++import type { IncomingMessage, Server } from 'http';
++import { Socket } from 'net';
++import { generateUuid } from '../../../base/common/uuid.js';
++import { ISocket } from '../../../base/parts/ipc/common/ipc.net.js';
++import { upgradeToISocket } from '../../../base/parts/ipc/node/ipc.net.js';
++
++/** Accepts only a literal loopback host, optionally with the bound port. */
++export function isAllowedRendererDebugHost(hostHeader: string | string[] | undefined, port: number): boolean {
++	if (typeof hostHeader !== 'string' || !Number.isInteger(port) || port <= 0 || port > 65535) {
++		return false;
++	}
++
++	const host = hostHeader.trim().toLowerCase();
++	return host === '127.0.0.1'
++		|| host === `127.0.0.1:${port}`
++		|| host === 'localhost'
++		|| host === `localhost:${port}`
++		|| host === '[::1]'
++		|| host === `[::1]:${port}`;
++}
++
++export function hasRequestOrigin(origin: string | string[] | undefined): boolean {
++	if (Array.isArray(origin)) {
++		return origin.some(value => value.length > 0);
++	}
++	return typeof origin === 'string' && origin.length > 0;
++}
++
++/** True when the request path is exactly `/${ident}`. */
++export function rendererDebugSocketPathMatches(requestUrl: string | undefined, ident: string): boolean {
++	if (!requestUrl || !ident) {
++		return false;
++	}
++
++	const queryIndex = requestUrl.indexOf('?');
++	const path = queryIndex === -1 ? requestUrl : requestUrl.slice(0, queryIndex);
++	const actual = Buffer.from(path);
++	const expected = Buffer.from(`/${ident}`);
++	if (actual.length !== expected.length) {
++		return false;
++	}
++
++	return timingSafeEqual(actual, expected);
++}
++
++export async function createRendererDebugBridge(ident: string, onSocket: (socket: ISocket) => void): Promise<{ server: Server; wsUrl: string; port: number }> {
++	if (!ident) {
++		throw new Error('Renderer debug bridge requires an ident');
++	}
++
++	const { createServer } = await import('http'); // Lazy due to https://github.com/nodejs/node/issues/59686
++	let port = 0;
++
++	const server = createServer((req, res) => {
++		if (!isAuthorizedBridgeRequest(req, port)) {
++			res.statusCode = 403;
++			res.end();
++			return;
++		}
++
++		// The real socket path is handed to the debugger out of band.
++		const webSocketDebuggerUrl = `ws://127.0.0.1:${port}/devtools`;
++		if (req.url === '/json/list' || req.url === '/json') {
++			res.setHeader('Content-Type', 'application/json');
++			res.end(JSON.stringify([{
++				description: 'VS Code Renderer',
++				devtoolsFrontendUrl: '',
++				id: 'renderer',
++				title: 'VS Code Renderer',
++				type: 'page',
++				url: 'vscode://renderer',
++				webSocketDebuggerUrl,
++			}]));
++			return;
++		} else if (req.url === '/json/version') {
++			res.setHeader('Content-Type', 'application/json');
++			res.end(JSON.stringify({
++				'Browser': 'VS Code Renderer',
++				'Protocol-Version': '1.3',
++				'webSocketDebuggerUrl': webSocketDebuggerUrl,
++			}));
++			return;
++		}
++
++		res.statusCode = 404;
++		res.end();
++	});
++
++	server.on('upgrade', (req, socket) => {
++		if (!isAuthorizedBridgeRequest(req, port) || !rendererDebugSocketPathMatches(req.url, ident)) {
++			socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
++			return;
++		}
++
++		const upgraded = upgradeToISocket(req, socket as Socket, {
++			debugLabel: 'extension-host-cdp-' + generateUuid(),
++			enableMessageSplitting: false,
++		});
++		if (upgraded) {
++			onSocket(upgraded);
++		}
++	});
++
++	await new Promise<void>((resolve, reject) => {
++		server.once('error', reject);
++		server.listen(0, '127.0.0.1', () => {
++			const address = server.address();
++			if (address && typeof address !== 'string') {
++				port = address.port;
++			}
++			resolve();
++		});
++	});
++
++	if (port === 0) {
++		server.close();
++		throw new Error('Renderer debug bridge did not bind a TCP port');
++	}
++
++	return { server, wsUrl: `ws://127.0.0.1:${port}/${ident}`, port };
++}
++
++function isAuthorizedBridgeRequest(req: IncomingMessage, port: number): boolean {
++	return isAllowedRendererDebugHost(req.headers.host, port) && !hasRequestOrigin(req.headers.origin);
++}
+diff --git a/src/vs/workbench/contrib/extensions/electron-browser/debugExtensionHostAction.ts b/src/vs/workbench/contrib/extensions/electron-browser/debugExtensionHostAction.ts
+index ec42257d..cd726dc9 100644
+--- a/src/vs/workbench/contrib/extensions/electron-browser/debugExtensionHostAction.ts
++++ b/src/vs/workbench/contrib/extensions/electron-browser/debugExtensionHostAction.ts
+@@ -55,12 +55,20 @@ async function getExtensionHostPort(
+ 	return inspectPorts[0].port;
+ }
+ 
+-async function getRendererDebugPort(
++interface IRendererDebugAttach {
++	readonly port: number;
++	readonly webSocketUrl: string;
++}
++
++async function getRendererDebugAttach(
+ 	extensionHostDebugService: IExtensionHostDebugService,
+ 	windowId: number,
+-): Promise<number | undefined> {
++): Promise<IRendererDebugAttach | undefined> {
+ 	const result = await extensionHostDebugService.attachToCurrentWindowRenderer(windowId);
+-	return result.success ? result.port : undefined;
++	if (!result.success || result.port === undefined || !result.rendererDebugAddr) {
++		return undefined;
++	}
++	return { port: result.port, webSocketUrl: result.rendererDebugAddr };
+ }
+ 
+ export class DebugExtensionHostInDevToolsAction extends Action2 {
+@@ -161,13 +169,13 @@ export class DebugRendererInNewWindowAction extends Action2 {
+ 		const instantiationService = accessor.get(IInstantiationService);
+ 		const hostService = accessor.get(IHostService);
+ 
+-		const port = await getRendererDebugPort(extensionHostDebugService, environmentService.window.id);
+-		if (port === undefined) {
++		const attach = await getRendererDebugAttach(extensionHostDebugService, environmentService.window.id);
++		if (!attach) {
+ 			return;
+ 		}
+ 
+ 		const storage = instantiationService.createInstance(Storage);
+-		storage.storeRendererDebugOnNewWindow(port);
++		storage.storeRendererDebugOnNewWindow(attach);
+ 		// Force local window since Chrome debugging only works locally
+ 		hostService.openWindow({ remoteAuthority: null });
+ 	}
+@@ -193,18 +201,18 @@ export class DebugExtensionHostAndRendererAction extends Action2 {
+ 		const instantiationService = accessor.get(IInstantiationService);
+ 		const hostService = accessor.get(IHostService);
+ 
+-		const [extHostPort, rendererPort] = await Promise.all([
++		const [extHostPort, rendererAttach] = await Promise.all([
+ 			getExtensionHostPort(extensionService, nativeHostService, dialogService, productService),
+-			getRendererDebugPort(extensionHostDebugService, environmentService.window.id)
++			getRendererDebugAttach(extensionHostDebugService, environmentService.window.id)
+ 		]);
+ 
+-		if (extHostPort === undefined || rendererPort === undefined) {
++		if (extHostPort === undefined || !rendererAttach) {
+ 			return;
+ 		}
+ 
+ 		const storage = instantiationService.createInstance(Storage);
+ 		storage.storeDebugOnNewWindow(extHostPort);
+-		storage.storeRendererDebugOnNewWindow(rendererPort);
++		storage.storeRendererDebugOnNewWindow(rendererAttach);
+ 		// Force local window since Chrome debugging only works locally
+ 		hostService.openWindow({ remoteAuthority: null });
+ 	}
+@@ -226,16 +234,24 @@ class Storage {
+ 		return port;
+ 	}
+ 
+-	storeRendererDebugOnNewWindow(targetPort: number) {
+-		this._storageService.store('debugRenderer.debugPort', targetPort, StorageScope.APPLICATION, StorageTarget.MACHINE);
++	storeRendererDebugOnNewWindow(attach: IRendererDebugAttach) {
++		this._storageService.store('debugRenderer.debugPort', attach.port, StorageScope.APPLICATION, StorageTarget.MACHINE);
++		this._storageService.store('debugRenderer.webSocketUrl', attach.webSocketUrl, StorageScope.APPLICATION, StorageTarget.MACHINE);
+ 	}
+ 
+-	getAndDeleteRendererDebugPortIfSet(): number | undefined {
++	getAndDeleteRendererDebugAttachIfSet(): IRendererDebugAttach | undefined {
+ 		const port = this._storageService.getNumber('debugRenderer.debugPort', StorageScope.APPLICATION);
++		const webSocketUrl = this._storageService.get('debugRenderer.webSocketUrl', StorageScope.APPLICATION);
+ 		if (port !== undefined) {
+ 			this._storageService.remove('debugRenderer.debugPort', StorageScope.APPLICATION);
+ 		}
+-		return port;
++		if (webSocketUrl) {
++			this._storageService.remove('debugRenderer.webSocketUrl', StorageScope.APPLICATION);
++		}
++		if (port === undefined || !webSocketUrl) {
++			return undefined;
++		}
++		return { port, webSocketUrl };
+ 	}
+ }
+ 
+@@ -259,7 +275,7 @@ export class DebugExtensionsContribution extends Disposable implements IWorkbenc
+ 
+ 		const storage = this._instantiationService.createInstance(Storage);
+ 		const extHostPort = storage.getAndDeleteDebugPortIfSet();
+-		const rendererPort = storage.getAndDeleteRendererDebugPortIfSet();
++		const rendererAttach = storage.getAndDeleteRendererDebugAttachIfSet();
+ 
+ 		// Start both debug sessions in parallel
+ 		const debugPromises: Promise<void>[] = [];
+@@ -280,18 +296,21 @@ export class DebugExtensionsContribution extends Disposable implements IWorkbenc
+ 			}));
+ 		}
+ 
+-		if (rendererPort !== undefined) {
++		if (rendererAttach) {
+ 			debugPromises.push(_progressService.withProgress({
+ 				location: ProgressLocation.Notification,
+ 				title: nls.localize('debugRenderer.progress', "Attaching Debugger To Renderer"),
+ 			}, async () => {
++				// js-debug discovers a placeholder URL, then connects with inspectUri.
++				// eslint-disable-next-line local/code-no-dangerous-type-assertions
+ 				await this._debugService.startDebugging(undefined, {
+ 					type: 'chrome',
+ 					name: nls.localize('debugRenderer.launch.name', "Attach Renderer"),
+ 					request: 'attach',
+-					port: rendererPort,
++					port: rendererAttach.port,
++					inspectUri: rendererAttach.webSocketUrl,
+ 					...defaultDebugConfig,
+-				});
++				} as IConfig);
+ 			}));
+ 		}
+ 

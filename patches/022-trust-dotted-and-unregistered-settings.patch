@@ -1,0 +1,178 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sandeep Somavarapu <sasomava@microsoft.com>
+Date: Wed, 4 Nov 2026 22:40:27 +0000
+Subject: [PATCH 22/36] Merged PR 795: configuration: apply registered ancestor
+ rules and skip unregistered settings in untrusted workspaces
+
+Backport of microsoft/vscode 7a1a8e46fff5f4b06dc830d61ed2988513035d48 (1.145.3), without its tests.
+
+diff --git a/src/vs/platform/configuration/common/configurationModels.ts b/src/vs/platform/configuration/common/configurationModels.ts
+index 1058e6bd..f7890ddb 100644
+--- a/src/vs/platform/configuration/common/configurationModels.ts
++++ b/src/vs/platform/configuration/common/configurationModels.ts
+@@ -464,7 +464,7 @@ export class ConfigurationModelParser {
+ 			return { included: this.shouldInclude(path, propertySchema, excludedPropertySchema, options), value, restricted: propertySchema.restricted ? [path] : [], hasExcludedProperties: false };
+ 		}
+ 		if (!types.isObject(value) || Array.isArray(value)) {
+-			return { included: this.shouldInclude(path, propertySchema, excludedPropertySchema, options), value, restricted: [], hasExcludedProperties: false };
++			return this.filterUnregisteredLeaf(path, value, excludedPropertySchema, configurationProperties, excludedConfigurationProperties, options);
+ 		}
+ 		// Excluded properties can themselves be object-typed (e.g. `mcp.enterpriseManagedAuth.idp`), so treat them as a leaf too.
+ 		if (excludedPropertySchema) {
+@@ -476,7 +476,7 @@ export class ConfigurationModelParser {
+ 		}
+ 		const keys = Object.keys(value);
+ 		if (keys.length === 0) {
+-			return { included: this.shouldInclude(path, propertySchema, excludedPropertySchema, options), value, restricted: [], hasExcludedProperties: false };
++			return this.filterUnregisteredLeaf(path, value, excludedPropertySchema, configurationProperties, excludedConfigurationProperties, options);
+ 		}
+ 		const nested: IStringDictionary<unknown> = {};
+ 		const restricted: string[] = [];
+@@ -498,6 +498,28 @@ export class ConfigurationModelParser {
+ 		return { included, value: nested, restricted, hasExcludedProperties };
+ 	}
+ 
++	private filterUnregisteredLeaf(path: string, value: unknown, excludedPropertySchema: IRegisteredConfigurationPropertySchema | undefined, configurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>, excludedConfigurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>, options: ConfigurationParseOptions): { included: boolean; value: unknown; restricted: string[]; hasExcludedProperties: boolean } {
++		const ancestor = excludedPropertySchema ? undefined : this.findRegisteredAncestor(path, configurationProperties, excludedConfigurationProperties);
++		if (ancestor) {
++			return { included: this.shouldInclude(ancestor.path, ancestor.schema, ancestor.excludedSchema, options), value, restricted: ancestor.schema?.restricted ? [ancestor.path] : [], hasExcludedProperties: false };
++		}
++		return { included: this.shouldInclude(path, undefined, excludedPropertySchema, options), value, restricted: [], hasExcludedProperties: false };
++	}
++
++	private findRegisteredAncestor(path: string, configurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>, excludedConfigurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>): { path: string; schema: IRegisteredConfigurationPropertySchema | undefined; excludedSchema: IRegisteredConfigurationPropertySchema | undefined } | undefined {
++		let index = path.lastIndexOf('.');
++		while (index > 0) {
++			const ancestorPath = path.substring(0, index);
++			const schema = Object.hasOwn(configurationProperties, ancestorPath) ? configurationProperties[ancestorPath] : undefined;
++			const excludedSchema = Object.hasOwn(excludedConfigurationProperties, ancestorPath) ? excludedConfigurationProperties[ancestorPath] : undefined;
++			if (schema || excludedSchema) {
++				return { path: ancestorPath, schema, excludedSchema };
++			}
++			index = path.lastIndexOf('.', index - 1);
++		}
++		return undefined;
++	}
++
+ 	private shouldInclude(key: string, propertySchema: IConfigurationPropertySchema | undefined, excludedPropertySchema: IRegisteredConfigurationPropertySchema | undefined, options: ConfigurationParseOptions): boolean {
+ 		if (options.exclude?.includes(key)) {
+ 			return false;
+diff --git a/src/vs/workbench/services/configuration/browser/configuration.ts b/src/vs/workbench/services/configuration/browser/configuration.ts
+index a83c04f4..83843c52 100644
+--- a/src/vs/workbench/services/configuration/browser/configuration.ts
++++ b/src/vs/workbench/services/configuration/browser/configuration.ts
+@@ -678,7 +678,7 @@ export class WorkspaceConfiguration extends Disposable {
+ 
+ 	async reload(): Promise<void> {
+ 		if (this._workspaceIdentifier) {
+-			await this._workspaceConfiguration.load(this._workspaceIdentifier, { scopes: WORKSPACE_SCOPES, skipRestricted: this.isUntrusted() });
++			await this._workspaceConfiguration.load(this._workspaceIdentifier, { scopes: WORKSPACE_SCOPES, skipRestricted: this.isUntrusted(), skipUnregistered: this.isUntrusted() });
+ 		}
+ 	}
+ 
+@@ -708,7 +708,7 @@ export class WorkspaceConfiguration extends Disposable {
+ 	}
+ 
+ 	reparseWorkspaceSettings(configurationParseOptions?: ConfigurationParseOptions): ConfigurationModel {
+-		this._workspaceConfiguration.reparseWorkspaceSettings({ scopes: WORKSPACE_SCOPES, skipRestricted: this.isUntrusted(), ...configurationParseOptions });
++		this._workspaceConfiguration.reparseWorkspaceSettings({ scopes: WORKSPACE_SCOPES, skipRestricted: this.isUntrusted(), skipUnregistered: this.isUntrusted(), ...configurationParseOptions });
+ 		return this.getConfiguration();
+ 	}
+ 
+@@ -720,7 +720,7 @@ export class WorkspaceConfiguration extends Disposable {
+ 		await whenProviderRegistered(workspaceIdentifier.configPath, this.fileService);
+ 		if (!(this._workspaceConfiguration instanceof FileServiceBasedWorkspaceConfiguration)) {
+ 			const fileServiceBasedWorkspaceConfiguration = this._register(new FileServiceBasedWorkspaceConfiguration(this.fileService, this.uriIdentityService, this.logService));
+-			await fileServiceBasedWorkspaceConfiguration.load(workspaceIdentifier, { scopes: WORKSPACE_SCOPES, skipRestricted: this.isUntrusted() });
++			await fileServiceBasedWorkspaceConfiguration.load(workspaceIdentifier, { scopes: WORKSPACE_SCOPES, skipRestricted: this.isUntrusted(), skipUnregistered: this.isUntrusted() });
+ 			this.doInitialize(fileServiceBasedWorkspaceConfiguration);
+ 			this.onDidWorkspaceConfigurationChange(false, true);
+ 		}
+@@ -1037,7 +1037,7 @@ export class FolderConfiguration extends Disposable {
+ 
+ 		this.scopes = WorkbenchState.WORKSPACE === this.workbenchState ? FOLDER_SCOPES : WORKSPACE_SCOPES;
+ 		this.configurationFolder = uriIdentityService.extUri.joinPath(workspaceFolder.uri, configFolderRelativePath);
+-		this.cachedFolderConfiguration = new CachedFolderConfiguration(workspaceFolder.uri, configFolderRelativePath, { scopes: this.scopes, skipRestricted: this.isUntrusted() }, configurationCache, logService);
++		this.cachedFolderConfiguration = new CachedFolderConfiguration(workspaceFolder.uri, configFolderRelativePath, { scopes: this.scopes, skipRestricted: this.isUntrusted(), skipUnregistered: this.isUntrusted() }, configurationCache, logService);
+ 		if (useCache && this.configurationCache.needsCaching(workspaceFolder.uri)) {
+ 			this.folderConfiguration = this.cachedFolderConfiguration;
+ 			whenProviderRegistered(workspaceFolder.uri, fileService)
+@@ -1062,7 +1062,7 @@ export class FolderConfiguration extends Disposable {
+ 	}
+ 
+ 	reparse(): ConfigurationModel {
+-		const configurationModel = this.folderConfiguration.reparse({ scopes: this.scopes, skipRestricted: this.isUntrusted() });
++		const configurationModel = this.folderConfiguration.reparse({ scopes: this.scopes, skipRestricted: this.isUntrusted(), skipUnregistered: this.isUntrusted() });
+ 		this.updateCache();
+ 		return configurationModel;
+ 	}
+@@ -1083,7 +1083,7 @@ export class FolderConfiguration extends Disposable {
+ 	private createFileServiceBasedConfiguration(fileService: IFileService, uriIdentityService: IUriIdentityService, logService: ILogService) {
+ 		const settingsResource = uriIdentityService.extUri.joinPath(this.configurationFolder, `${FOLDER_SETTINGS_NAME}.json`);
+ 		const standAloneConfigurationResources: [string, URI][] = [TASKS_CONFIGURATION_KEY, LAUNCH_CONFIGURATION_KEY, MCP_CONFIGURATION_KEY].map(name => ([name, uriIdentityService.extUri.joinPath(this.configurationFolder, `${name}.json`)]));
+-		return new FileServiceBasedConfiguration(this.configurationFolder.toString(), settingsResource, standAloneConfigurationResources, { scopes: this.scopes, skipRestricted: this.isUntrusted() }, fileService, uriIdentityService, logService);
++		return new FileServiceBasedConfiguration(this.configurationFolder.toString(), settingsResource, standAloneConfigurationResources, { scopes: this.scopes, skipRestricted: this.isUntrusted(), skipUnregistered: this.isUntrusted() }, fileService, uriIdentityService, logService);
+ 	}
+ 
+ 	private async updateCache(): Promise<void> {
+diff --git a/src/vs/workbench/services/configuration/browser/configurationService.ts b/src/vs/workbench/services/configuration/browser/configurationService.ts
+index 91253749..dff58559 100644
+--- a/src/vs/workbench/services/configuration/browser/configurationService.ts
++++ b/src/vs/workbench/services/configuration/browser/configurationService.ts
+@@ -460,26 +460,30 @@ export class WorkspaceService extends Disposable implements IWorkbenchConfigurat
+ 		if (this.isWorkspaceTrusted !== trusted) {
+ 			this.isWorkspaceTrusted = trusted;
+ 			const data = this._configuration.toData();
++			const keys: string[] = [];
+ 			const folderConfigurationModels: (ConfigurationModel | undefined)[] = [];
+ 			for (const folder of this.workspace.folders) {
+ 				const folderConfiguration = this.cachedFolderConfigs.get(folder.uri);
+ 				let configurationModel: ConfigurationModel | undefined;
+ 				if (folderConfiguration) {
+ 					configurationModel = folderConfiguration.updateWorkspaceTrust(this.isWorkspaceTrusted);
++					keys.push(...this.getChangedKeys(this._configuration.folderConfigurations.get(folder.uri), configurationModel));
+ 					this._configuration.updateFolderConfiguration(folder.uri, configurationModel);
+ 				}
+ 				folderConfigurationModels.push(configurationModel);
+ 			}
+ 			if (this.getWorkbenchState() === WorkbenchState.FOLDER) {
+ 				if (folderConfigurationModels[0]) {
++					keys.push(...this.getChangedKeys(this._configuration.workspaceConfiguration, folderConfigurationModels[0]));
+ 					this._configuration.updateWorkspaceConfiguration(folderConfigurationModels[0]);
+ 				}
+ 			} else {
+-				this._configuration.updateWorkspaceConfiguration(this.workspaceConfiguration.updateWorkspaceTrust(this.isWorkspaceTrusted));
++				const workspaceConfigurationModel = this.workspaceConfiguration.updateWorkspaceTrust(this.isWorkspaceTrusted);
++				keys.push(...this.getChangedKeys(this._configuration.workspaceConfiguration, workspaceConfigurationModel));
++				this._configuration.updateWorkspaceConfiguration(workspaceConfigurationModel);
+ 			}
+ 			this.updateRestrictedSettings();
+ 
+-			let keys: string[] = [];
+ 			if (this.restrictedSettings.userLocal) {
+ 				keys.push(...this.restrictedSettings.userLocal);
+ 			}
+@@ -490,13 +494,20 @@ export class WorkspaceService extends Disposable implements IWorkbenchConfigurat
+ 				keys.push(...this.restrictedSettings.workspace);
+ 			}
+ 			this.restrictedSettings.workspaceFolder?.forEach((value) => keys.push(...value));
+-			keys = distinct(keys);
+-			if (keys.length) {
+-				this.triggerConfigurationChange({ keys, overrides: [] }, { data, workspace: this.workspace }, ConfigurationTarget.WORKSPACE);
++			const changedKeys = distinct(keys);
++			if (changedKeys.length) {
++				this.triggerConfigurationChange({ keys: changedKeys, overrides: [] }, { data, workspace: this.workspace }, ConfigurationTarget.WORKSPACE);
+ 			}
+ 		}
+ 	}
+ 
++	private getChangedKeys(from: ConfigurationModel | undefined, to: ConfigurationModel): string[] {
++		const fromKeys = from?.keys ?? [];
++		const fromKeySet = new Set(fromKeys);
++		const toKeySet = new Set(to.keys);
++		return [...to.keys.filter(key => !fromKeySet.has(key)), ...fromKeys.filter(key => !toKeySet.has(key))];
++	}
++
+ 	acquireInstantiationService(instantiationService: IInstantiationService): void {
+ 		this.instantiationService = instantiationService;
+ 	}

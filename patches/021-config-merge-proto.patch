@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sandeep Somavarapu <sasomava@microsoft.com>
+Date: Wed, 4 Nov 2026 20:21:06 +0000
+Subject: [PATCH 21/36] Merged PR 796: Harden configuration merge against
+ __proto__ keys
+
+Backport of microsoft/vscode 0f9fbffbe15469faaee522ed37024b2e17b3158a (1.145.3), without its tests.
+
+diff --git a/src/vs/platform/configuration/common/configurationModels.ts b/src/vs/platform/configuration/common/configurationModels.ts
+index 8ed882c0..1058e6bd 100644
+--- a/src/vs/platform/configuration/common/configurationModels.ts
++++ b/src/vs/platform/configuration/common/configurationModels.ts
+@@ -210,7 +210,7 @@ export class ConfigurationModel implements IConfigurationModel {
+ 				}
+ 			}
+ 
+-			contents[key] = contentsForKey;
++			json.setObjectProperty(contents, key, contentsForKey);
+ 		}
+ 
+ 		return new ConfigurationModel(contents, this.keys, this.overrides, undefined, this.logService);
+@@ -218,13 +218,13 @@ export class ConfigurationModel implements IConfigurationModel {
+ 
+ 	private mergeContents(source: IStringDictionary<unknown>, target: IStringDictionary<unknown>): void {
+ 		for (const key of Object.keys(target)) {
+-			if (key in source) {
++			if (Object.hasOwn(source, key)) {
+ 				if (types.isObject(source[key]) && types.isObject(target[key])) {
+ 					this.mergeContents(source[key] as IStringDictionary<unknown>, target[key] as IStringDictionary<unknown>);
+ 					continue;
+ 				}
+ 			}
+-			source[key] = objects.deepClone(target[key]);
++			json.setObjectProperty(source, key, objects.deepClone(target[key]));
+ 		}
+ 	}
+ 

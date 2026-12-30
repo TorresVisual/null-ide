@@ -1,0 +1,148 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sandeep Somavarapu <sasomava@microsoft.com>
+Date: Thu, 5 Nov 2026 19:57:40 +0000
+Subject: [PATCH 25/36] Merged PR 797: Escape gallery text in the extension
+ status line and hover
+
+Backport of microsoft/vscode 6471d0d67349fe86bd56fe994d9c599684e76af8 (1.145.3), without its tests.
+
+diff --git a/src/vs/base/common/htmlContent.ts b/src/vs/base/common/htmlContent.ts
+index aa60d48a..28ccd084 100644
+--- a/src/vs/base/common/htmlContent.ts
++++ b/src/vs/base/common/htmlContent.ts
+@@ -157,6 +157,14 @@ export function escapeMarkdownSyntaxTokens(text: string): string {
+ 		.replace(/^([ \t]*)-/gm, '$1\\-'); // CodeQL [SM02383] Backslash is escaped in the character class
+ }
+ 
++/**
++ * Escapes text that does not come from the product, so that it renders as plain text when it is placed into markdown:
++ * no links (including autolinks and bare URLs), images, theme icons or block syntax. Whitespace is collapsed to single spaces.
++ */
++export function escapeUntrustedMarkdown(text: string): string {
++	return escapeMarkdownSyntaxTokens(escapeIcons(text.replace(/\s+/g, ' '))).replace(/[<>:.@]/g, '\\$&');
++}
++
+ /**
+  * Escapes only the characters that would break out of markdown link text
+  * (`[label](url)`) syntax: `\` and `]`. Use this when the escaped string is
+diff --git a/src/vs/platform/extensionManagement/common/abstractExtensionManagementService.ts b/src/vs/platform/extensionManagement/common/abstractExtensionManagementService.ts
+index 3670af74..8d86047b 100644
+--- a/src/vs/platform/extensionManagement/common/abstractExtensionManagementService.ts
++++ b/src/vs/platform/extensionManagement/common/abstractExtensionManagementService.ts
+@@ -31,7 +31,7 @@ import { IProductService } from '../../product/common/productService.js';
+ import { ITelemetryService } from '../../telemetry/common/telemetry.js';
+ import { IUriIdentityService } from '../../uriIdentity/common/uriIdentity.js';
+ import { IUserDataProfilesService } from '../../userDataProfile/common/userDataProfile.js';
+-import { IMarkdownString, MarkdownString } from '../../../base/common/htmlContent.js';
++import { escapeUntrustedMarkdown, IMarkdownString, MarkdownString } from '../../../base/common/htmlContent.js';
+ 
+ export type InstallableExtension = { readonly manifest: IExtensionManifest; extension: IGalleryExtension | URI; options: InstallOptions };
+ 
+@@ -83,8 +83,10 @@ export abstract class CommontExtensionManagementService extends Disposable imple
+ 
+ 		if (!(await this.isExtensionPlatformCompatible(extension))) {
+ 			const learnLink = isWeb ? 'https://aka.ms/vscode-web-extensions-guide' : 'https://aka.ms/vscode-platform-specific-extensions';
+-			return new MarkdownString(`${nls.localize('incompatible platform', "The '{0}' extension is not available in {1} for the {2} platform.",
+-				extension.displayName ?? extension.identifier.id, this.productService.nameLong, TargetPlatformToString(await this.getTargetPlatform()))} [${nls.localize('learn why', "Learn Why")}](${learnLink})`);
++			return new MarkdownString()
++				.appendMarkdown(nls.localize('incompatible platform', "The '{0}' extension is not available in {1} for the {2} platform.",
++					escapeUntrustedMarkdown(extension.displayName ?? extension.identifier.id), this.productService.nameLong, TargetPlatformToString(await this.getTargetPlatform())))
++				.appendMarkdown(` [${nls.localize('learn why', "Learn Why")}](${learnLink})`);
+ 		}
+ 
+ 		return true;
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts b/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
+index 3e3b71a4..0feb0fb8 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
+@@ -60,7 +60,7 @@ import { isIOS, isWeb, language } from '../../../../base/common/platform.js';
+ import { IExtensionManifestPropertiesService } from '../../../services/extensions/common/extensionManifestPropertiesService.js';
+ import { IWorkspaceTrustEnablementService, IWorkspaceTrustManagementService } from '../../../../platform/workspace/common/workspaceTrust.js';
+ import { isVirtualWorkspace } from '../../../../platform/workspace/common/virtualWorkspace.js';
+-import { createCommandUri, escapeMarkdownSyntaxTokens, IMarkdownString, MarkdownString } from '../../../../base/common/htmlContent.js';
++import { createCommandUri, escapeMarkdownSyntaxTokens, escapeUntrustedMarkdown, IMarkdownString, MarkdownString } from '../../../../base/common/htmlContent.js';
+ import { fromNow } from '../../../../base/common/date.js';
+ import { IPreferencesService } from '../../../services/preferences/common/preferences.js';
+ import { getLocale } from '../../../../platform/languagePacks/common/languagePacks.js';
+@@ -2850,7 +2850,7 @@ export class ExtensionStatusAction extends ExtensionAction {
+ 			if (message) {
+ 				hasConsentWarning = true;
+ 				const markdown = new MarkdownString();
+-				markdown.appendMarkdown(`${message} `);
++				markdown.appendMarkdown(`${escapeUntrustedMarkdown(message)} `);
+ 				markdown.appendMarkdown(
+ 					localize('auto update message', "Please [review the extension]({0}) and update it manually.",
+ 						this.extension.hasChangelog()
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsWidgets.ts b/src/vs/workbench/contrib/extensions/browser/extensionsWidgets.ts
+index 57c7a5c0..7adab1b1 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsWidgets.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsWidgets.ts
+@@ -26,7 +26,7 @@ import { activationTimeIcon, errorIcon, infoIcon, installCountIcon, preReleaseIc
+ import { registerColor, textLinkForeground } from '../../../../platform/theme/common/colorRegistry.js';
+ import { IHoverService } from '../../../../platform/hover/browser/hover.js';
+ import { HoverPosition } from '../../../../base/browser/ui/hover/hoverWidget.js';
+-import { createCommandUri, MarkdownString } from '../../../../base/common/htmlContent.js';
++import { createCommandUri, escapeUntrustedMarkdown, MarkdownString } from '../../../../base/common/htmlContent.js';
+ import { URI } from '../../../../base/common/uri.js';
+ import { IExtensionService } from '../../../services/extensions/common/extensions.js';
+ import { areSameExtensions } from '../../../../platform/extensionManagement/common/extensionManagementUtil.js';
+@@ -780,6 +780,10 @@ export class ExtensionRuntimeStatusWidget extends ExtensionWidget {
+ 
+ }
+ 
++function toHoverText(text: string): string {
++	return escapeUntrustedMarkdown(text).replace(/ /g, '&nbsp;');
++}
++
+ export type ExtensionHoverOptions = {
+ 	position: () => HoverPosition;
+ 	readonly target: HTMLElement;
+@@ -852,7 +856,7 @@ export class ExtensionHoverWidget extends ExtensionWidget {
+ 		}
+ 		const markdown = new MarkdownString('', { isTrusted: true, supportThemeIcons: true });
+ 
+-		markdown.appendMarkdown(`**`).appendText(this.extension.displayName).appendMarkdown(`**`);
++		markdown.appendMarkdown(`**`).appendMarkdown(toHoverText(this.extension.displayName)).appendMarkdown(`**`);
+ 		if (semver.valid(this.extension.version)) {
+ 			markdown.appendMarkdown(`&nbsp;<span style="background-color:#8080802B;">**&nbsp;_v${this.extension.version}${(this.extension.isPreReleaseVersion ? ' (pre-release)' : '')}_**&nbsp;</span>`);
+ 		}
+@@ -903,7 +907,7 @@ export class ExtensionHoverWidget extends ExtensionWidget {
+ 		}
+ 
+ 		if (this.extension.description) {
+-			markdown.appendText(this.extension.description);
++			markdown.appendMarkdown(toHoverText(this.extension.description));
+ 			markdown.appendText(`\n`);
+ 		}
+ 
+@@ -916,7 +920,7 @@ export class ExtensionHoverWidget extends ExtensionWidget {
+ 
+ 		if (this.extension.outdated) {
+ 			markdown.appendMarkdown(localize('updateRequired', "Latest version:"));
+-			markdown.appendMarkdown(`&nbsp;<span style="background-color:#8080802B;">**&nbsp;_v${this.extension.latestVersion}_**&nbsp;</span>`);
++			markdown.appendMarkdown(`&nbsp;<span style="background-color:#8080802B;">**&nbsp;_v${escapeUntrustedMarkdown(this.extension.latestVersion)}_**&nbsp;</span>`);
+ 			markdown.appendText(`\n`);
+ 		}
+ 
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts b/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
+index af410ee2..006c134e 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts
+@@ -71,7 +71,7 @@ import { IWorkspaceContextService } from '../../../../platform/workspace/common/
+ import { ShowCurrentReleaseNotesActionId } from '../../update/common/update.js';
+ import { IViewsService } from '../../../services/views/common/viewsService.js';
+ import { IQuickInputService } from '../../../../platform/quickinput/common/quickInput.js';
+-import { IMarkdownString, MarkdownString } from '../../../../base/common/htmlContent.js';
++import { escapeUntrustedMarkdown, IMarkdownString, MarkdownString } from '../../../../base/common/htmlContent.js';
+ import { ExtensionGalleryResourceType, ExtensionGalleryServiceUrlConfigKey, getExtensionGalleryManifestResourceUri, IExtensionGalleryManifest, IExtensionGalleryManifestService } from '../../../../platform/extensionManagement/common/extensionGalleryManifest.js';
+ import { fromNow } from '../../../../base/common/date.js';
+ import { hash } from '../../../../base/common/hash.js';
+@@ -2593,7 +2593,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
+ 				return true;
+ 			}
+ 
+-			return localResult ?? remoteResult ?? webResult ?? new MarkdownString().appendText(nls.localize('cannot be installed', "Cannot install the '{0}' extension because it is not available in this setup.", extension.displayName ?? extension.identifier.id));
++			return localResult ?? remoteResult ?? webResult ?? new MarkdownString().appendMarkdown(nls.localize('cannot be installed', "Cannot install the '{0}' extension because it is not available in this setup.", escapeUntrustedMarkdown(extension.displayName ?? extension.identifier.id)));
+ 		}
+ 
+ 		if (extension.resourceExtension && await this.extensionManagementService.canInstall(extension.resourceExtension) === true) {
