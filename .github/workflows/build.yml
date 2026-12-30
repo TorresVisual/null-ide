@@ -528,6 +528,11 @@ jobs:
           foreach ($e in 'null-env', 'null-cpp', 'null-format', 'null-actions', 'null-notes', 'code-spell-checker') {
             Copy-Item -Recurse -Force "vscode-src/extensions/$e" $stage
           }
+          # Built with patches 015/016 (VS Code 1.149.1 security fixes); appended after the stock
+          # entries, so they overwrite them on unpacking. Delete together with those patches.
+          foreach ($e in 'terminal-suggest', 'markdown-language-features') {
+            Copy-Item -Recurse -Force "VSCode-win32-x64/resources/app/extensions/$e" $stage
+          }
           foreach ($arch in 'x64', 'arm64') {
             $orig = "vscodium-reh-linux-$arch.tar.gz"
             Invoke-WebRequest "https://github.com/VSCodium/vscodium/releases/download/$tag/vscodium-reh-linux-$arch-$tag.tar.gz" -OutFile $orig -UseBasicParsing

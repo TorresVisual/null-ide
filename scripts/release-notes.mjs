@@ -109,8 +109,22 @@ export function groupCommits(commits) {
 const subjectLine = (subject, repo) =>
   subject.replace(/\(#(\d+)\)\s*$/, (_, n) => `([#${n}](https://github.com/${repo}/pull/${n}))`);
 
-export function renderNotes({ from, to, repo, highlights, commits }) {
+// A remote keeps its server in a folder named after the VSCodium commit, so without a VSCodium bump it
+// is not downloaded again. The kill matters: a running server is reused even after its folder is replaced.
+const STALE_SERVER_NOTE = [
+  '## WSL and SSH: delete the cached remote server',
+  '',
+  'This release keeps the VSCodium version of the previous one, so a remote that already has a Null server keeps the old files, including old security fixes. Close all remote windows, run this on each remote, then reconnect:',
+  '',
+  '```sh',
+  "pkill -f '[.]null-server/bin/'; rm -rf ~/.null-server/bin",
+  '```',
+  '',
+];
+
+export function renderNotes({ from, to, repo, highlights, commits, vscodium }) {
   const out = [];
+  if (vscodium?.from && vscodium.from === vscodium.to) out.push(...STALE_SERVER_NOTE);
   if (highlights.length) {
     out.push('## Highlights', '');
     for (const h of highlights) {
@@ -152,7 +166,8 @@ function main(argv) {
     md: git('show', `${to}:${path}`),
   }));
   const commits = parseCommits(git('log', '--no-merges', '--format=%h%x1f%s', range(from, to)));
-  const md = renderNotes({ from, to, repo: REPO, highlights: groupDocs(docs), commits });
+  const vscodium = { from: from && git('show', `${from}:VSCODIUM_TAG`), to: git('show', `${to}:VSCODIUM_TAG`) };
+  const md = renderNotes({ from, to, repo: REPO, highlights: groupDocs(docs), commits, vscodium });
   if (out) writeFileSync(out, md);
   else process.stdout.write(md);
 }

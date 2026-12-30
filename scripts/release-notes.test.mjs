@@ -40,3 +40,10 @@ test('renderNotes links PR numbers and omits empty sections', () => {
   assert.doesNotMatch(md, /## Highlights/);
   assert.match(md, /compare\/v1\.0\.19\.\.\.v1\.0\.20/);
 });
+
+test('renderNotes says to delete cached remote servers only when VSCodium is unchanged', () => {
+  const notes = (vscodium) => renderNotes({ from: 'v1', to: 'v2', repo: 'o/r', highlights: [], commits: [], vscodium });
+  assert.match(notes({ from: '1.0.1', to: '1.0.1' }), /rm -rf ~\/\.null-server\/bin/);
+  assert.doesNotMatch(notes({ from: '1.0.1', to: '1.0.2' }), /null-server/);
+  assert.doesNotMatch(notes({ from: null, to: '1.0.2' }), /null-server/);
+});

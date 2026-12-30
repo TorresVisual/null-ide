@@ -74,7 +74,7 @@ It cannot be recovered. Turn sync off, then set it up again with a new passphras
 
 ## Remote development
 
-The remote connects to a Null-repacked server published on the release. The remote caches one server per VSCodium commit, so after a built-in change that did not bump VSCodium, delete `~/.null-server/bin/<commit>` on the remote and reconnect. Remote support is new and not yet verified end to end in every CI-built package.
+The remote connects to a Null-repacked server published on the release. The remote caches one server per VSCodium commit, so an update that keeps the VSCodium version does not replace it, and its built-in extensions stay old, including missing security fixes. After such an update, close all remote windows, run `pkill -f '[.]null-server/bin/'; rm -rf ~/.null-server/bin` on the remote and reconnect. Remote support is new and not yet verified end to end in every CI-built package.
 
 ## Known limitations
 
