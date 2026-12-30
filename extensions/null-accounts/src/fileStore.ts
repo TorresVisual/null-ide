@@ -1,41 +1,80 @@
 'use strict';
 
+// Copied byte for byte into every extension that keeps state (scripts/state-store.test.mjs checks it): change all.
+
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { MetadataStore } from './accountStore';
 
-/** The one value still written to `globalState`: the folder, under `root`, that holds this profile's files. */
-export const STORE_ID_KEY = 'null-accounts.storeId';
+/** `vscode.Memento`, as far as the store uses it. */
+export interface Backing {
+  get<T>(key: string): T | undefined;
+  update(key: string, value: unknown): PromiseLike<void>;
+}
 
-export interface FileStore extends MetadataStore {
+export interface StateStore extends Backing {
+  get<T>(key: string): T | undefined;
+  get<T>(key: string, fallback: T): T;
+}
+
+export interface FileStore extends StateStore {
   /** The files that exist but can't be read or parsed. `get` and `update` of their keys throw. */
   damagedFiles(): string[];
+  /** Renames the key's file to `<name>.damaged`, replacing an earlier one. */
+  setAside(key: string): void;
 }
 
 /**
- * The extension's metadata as one JSON file per key, instead of `globalState`: VS Code reverts `globalState`
- * to older copies after a write, even a write that has already resolved (#227). Every read goes to disk, so
- * another window's change shows up. `legacy` is `globalState`, where this data used to live: it answers for a
- * key that has no file yet. `root` (global storage) is shared by all VS Code profiles while `globalState` is
- * not, so each profile gets its own folder under it.
+ * The state of an extension that can carry on without what a damaged file held: such a key reads as having no
+ * value, and the next write of it first renames the file to `<name>.damaged`.
  */
-export function fileStore(root: string, legacy: MetadataStore): FileStore {
+export function openState(context: { globalStorageUri: { fsPath: string }; globalState: Backing }, extension: string): StateStore {
+  const files = fileStore(context.globalStorageUri.fsPath, context.globalState, `${extension}.storeId`);
+  return {
+    get<T>(key: string, fallback?: T): T | undefined {
+      try {
+        return files.get<T>(key, fallback as T);
+      } catch (err) {
+        if (!(err instanceof SyntaxError)) { throw err; }
+        return fallback;
+      }
+    },
+    async update(key: string, value: unknown): Promise<void> {
+      try {
+        await files.update(key, value);
+      } catch (err) {
+        if (!(err instanceof SyntaxError)) { throw err; }
+        files.setAside(key);
+        await files.update(key, value);
+      }
+    },
+  };
+}
+
+/**
+ * State as one JSON file per key, instead of `globalState`: VS Code reverts `globalState` to older copies after
+ * a write, even a write that has already resolved (#227, #228). Every read goes to disk, so another window's
+ * change shows up. `legacy` is `globalState`, where this data used to live: it answers for a key that has no
+ * file yet. `root` (global storage) is shared by all VS Code profiles while `globalState` is not, so each
+ * profile gets its own folder under it, named by the one value still written to `globalState`, `storeIdKey`.
+ */
+export function fileStore(root: string, legacy: Backing, storeIdKey: string): FileStore {
   // Asked each time: two windows starting together may both pick an id, and both must settle on the one that stays.
   // Writing it once is safe, because there is no earlier write of it to be reverted to.
   const folder = (): string => {
-    let id = legacy.get<string>(STORE_ID_KEY);
+    let id = legacy.get<string>(storeIdKey);
     if (!id) {
       id = randomUUID();
-      void legacy.update(STORE_ID_KEY, id);
+      void legacy.update(storeIdKey, id);
     }
     return path.join(root, id);
   };
-  const fileOf = (key: string): string => path.join(folder(), `${key}.json`);
+  const fileOf = (key: string): string => path.join(folder(), `${encodeURIComponent(key)}.json`);
   return {
-    get<T>(key: string): T | undefined {
+    get<T>(key: string, fallback?: T): T {
       const stored = read<T>(fileOf(key));
-      return stored ? stored.value : legacy.get<T>(key);
+      const value = stored ? stored.value : legacy.get<T>(key);
+      return (value === undefined ? fallback : value) as T;
     },
     // Synchronous, so within one window a caller's read-then-write can't be split by another one. Two windows
     // writing the same key at the same moment still keep only the later write.
@@ -51,6 +90,9 @@ export function fileStore(root: string, legacy: MetadataStore): FileStore {
       } finally {
         fs.rmSync(temp, { force: true });
       }
+    },
+    setAside(key: string): void {
+      replace(fileOf(key), `${fileOf(key)}.damaged`);
     },
     damagedFiles(): string[] {
       const dir = folder();
@@ -83,7 +125,9 @@ function read<T>(file: string): { value?: T } | undefined {
     throw err;
   }
   // A cleared key is `{}`: the file has to stay, or the old value would answer again.
-  return { value: (JSON.parse(text) as { value?: T }).value };
+  const parsed = JSON.parse(text) as { value?: T } | null;
+  if (typeof parsed !== 'object' || parsed === null) { throw new SyntaxError(`${file} holds no state`); }
+  return { value: parsed.value };
 }
 
 const LOCKED = new Set(['EPERM', 'EACCES', 'EBUSY']);

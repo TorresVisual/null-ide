@@ -45,15 +45,15 @@ const issuesListController_1 = require("./issuesListController");
 class IssuesViewProvider {
     _extensionUri;
     _store;
-    _globalState;
+    _state;
     _webviewView;
     _fullView;
     _controllers = new Set();
     _badgeItems = [];
-    constructor(_extensionUri, _store, _globalState) {
+    constructor(_extensionUri, _store, _state) {
         this._extensionUri = _extensionUri;
         this._store = _store;
-        this._globalState = _globalState;
+        this._state = _state;
     }
     resolveWebviewView(webviewView) {
         this._webviewView = webviewView;
@@ -93,7 +93,7 @@ class IssuesViewProvider {
         this._attach(panel.webview, false, () => { this._fullView = undefined; }, panel);
     }
     _attach(webview, compact, onGone, owner) {
-        const controller = new issuesListController_1.IssuesListController(webview, this._extensionUri, this._store, this._globalState, this, compact);
+        const controller = new issuesListController_1.IssuesListController(webview, this._extensionUri, this._store, this._state, this, compact);
         this._controllers.add(controller);
         owner.onDidDispose(() => {
             controller.dispose();
@@ -126,7 +126,7 @@ class IssuesViewProvider {
         if (!repo)
             return;
         const lastSeen = (0, issueFilter_1.newestUpdateTime)(this._badgeItems) || Date.now();
-        void this._globalState.update(this._lastSeenKey(repo), lastSeen);
+        void this._state.update(this._lastSeenKey(repo), lastSeen);
         if (this._webviewView)
             this._webviewView.badge = undefined;
     }
@@ -151,9 +151,9 @@ class IssuesViewProvider {
             return;
         }
         const key = this._lastSeenKey(repo);
-        const lastSeen = this._globalState.get(key, 0);
+        const lastSeen = this._state.get(key, 0);
         if (lastSeen === 0) {
-            void this._globalState.update(key, (0, issueFilter_1.newestUpdateTime)(this._badgeItems) || Date.now());
+            void this._state.update(key, (0, issueFilter_1.newestUpdateTime)(this._badgeItems) || Date.now());
             this._webviewView.badge = undefined;
             return;
         }

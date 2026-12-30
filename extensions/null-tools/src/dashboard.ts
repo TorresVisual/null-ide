@@ -19,6 +19,7 @@ import { withAccounts } from './dashboardAccounts';
 import { getAccountsApi } from './github/githubAuth';
 import { AvailableUpdate, StagedUpdate, onStagedUpdateChanged } from './updater';
 import { DashboardHome, envMissing, homeUpdate, todayMs } from './dashboardHome';
+import { toolsState } from './state';
 
 type LauncherProject = RecentProjectEntry & { available: boolean; projectType?: string; icon?: string; account?: string };
 
@@ -181,7 +182,7 @@ export class DashboardEditorProvider implements vscode.CustomReadonlyEditorProvi
   }
 
   private _sendHome(webview: vscode.Webview): void {
-    const state = this.context.globalState;
+    const state = toolsState(this.context);
     const update = homeUpdate(state.get<AvailableUpdate>('null.availableUpdate'), state.get<StagedUpdate>('null.stagedUpdate'));
     const send = (activity: Parameters<typeof todayMs>[0]): void => {
       void fetchEnvMissing().then(missing =>

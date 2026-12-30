@@ -11,6 +11,7 @@ import { LocalFiles } from './localFiles';
 import { acquire } from './lock';
 import { SyncEngine } from './syncEngine';
 import { CATEGORY_DEFAULTS, Category, NullSyncApi, StoredState, SyncAccount } from './types';
+import { openState } from './fileStore';
 
 const STATE_KEY = 'null-sync.state';
 const PASSPHRASE_KEY = 'null-sync/passphrase';
@@ -64,6 +65,8 @@ export function activate(context: vscode.ExtensionContext): NullSyncApi {
     isDirty: (absolutePath) => vscode.workspace.textDocuments.some((doc) => doc.isDirty && samePath(doc.uri.fsPath, absolutePath)),
   });
 
+  const stored = openState(context, 'null-sync');
+
   const engine = new SyncEngine({
     enabled: () => config().get<boolean>('enabled', false),
     categories,
@@ -74,8 +77,8 @@ export function activate(context: vscode.ExtensionContext): NullSyncApi {
     files,
     passphrase: async () => context.secrets.get(PASSPHRASE_KEY),
     clearPassphrase: async () => context.secrets.delete(PASSPHRASE_KEY),
-    state: { get: () => context.globalState.get<StoredState>(STATE_KEY) },
-    setState: async (state) => { await context.globalState.update(STATE_KEY, state); },
+    state: { get: () => stored.get<StoredState>(STATE_KEY) },
+    setState: async (state) => { await stored.update(STATE_KEY, state); },
     lock: () => acquire(path.join(storage, 'lock')),
     now: Date.now,
     extensions: extensionHost,
@@ -89,7 +92,7 @@ export function activate(context: vscode.ExtensionContext): NullSyncApi {
     io,
     categories: () => (Object.keys(CATEGORY_DEFAULTS) as Category[]).filter((category) => categories()[category]),
     savePassphrase: async (passphrase) => { await context.secrets.store(PASSPHRASE_KEY, passphrase); },
-    setState: async (state) => { await context.globalState.update(STATE_KEY, state); },
+    setState: async (state) => { await stored.update(STATE_KEY, state); },
   };
 
   const changed = new vscode.EventEmitter<void>();

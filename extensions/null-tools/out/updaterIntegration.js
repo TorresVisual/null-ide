@@ -37,6 +37,7 @@ exports.registerUpdaterFeature = registerUpdaterFeature;
 const vscode = __importStar(require("vscode"));
 const updater_1 = require("./updater");
 const updateStatus_1 = require("./updateStatus");
+const state_1 = require("./state");
 function registerUpdaterFeature(context) {
     (0, updater_1.acknowledgeUpdate)(context);
     const updateBar = vscode.window.createStatusBarItem('null.update', vscode.StatusBarAlignment.Right, 1);
@@ -48,7 +49,7 @@ function registerUpdaterFeature(context) {
             updateBar.hide();
             return;
         }
-        const staged = context.globalState.get('null.stagedUpdate');
+        const staged = (0, state_1.toolsState)(context).get('null.stagedUpdate');
         const isReady = staged?.version === update.latest && staged.verified;
         const view = (0, updateStatus_1.canSelfUpdate)(process.platform)
             ? (0, updateStatus_1.statusFor)(update.latest, (0, updater_1.getUpdateProgress)(), isReady)

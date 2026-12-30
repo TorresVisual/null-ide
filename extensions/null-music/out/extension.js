@@ -44,6 +44,7 @@ const webviewAudioOutput_1 = require("./playback/webviewAudioOutput");
 const commands_1 = require("./ui/commands");
 const musicViewProvider_1 = require("./ui/musicViewProvider");
 const statusBarController_1 = require("./ui/statusBarController");
+const fileStore_1 = require("./fileStore");
 /** Sound lives in the sidebar webview, so commands that need it open the view, then give focus back. */
 async function revealView() {
     await vscode.commands.executeCommand('null.musicView.focus');
@@ -52,14 +53,15 @@ async function revealView() {
 function activate(context) {
     const storage = context.globalStorageUri.fsPath;
     const artDir = path.join(storage, 'art');
+    const state = (0, fileStore_1.openState)(context, 'null-music');
     const library = new library_1.Library({
-        state: context.globalState,
+        state,
         cacheFile: path.join(storage, 'library-cache.json'),
         artDir,
         extensions: () => vscode.workspace.getConfiguration('null-music.local').get('supportedExtensions', []),
     });
     const output = new webviewAudioOutput_1.WebviewAudioOutput({ revealView });
-    const sessions = new sessionStore_1.SessionStore(context.globalState);
+    const sessions = new sessionStore_1.SessionStore(state);
     const player = new player_1.Player({
         output,
         session: sessions,

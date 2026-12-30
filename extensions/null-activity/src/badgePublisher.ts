@@ -10,7 +10,7 @@ export interface BadgeAccount {
   username: string;
 }
 
-/** What is remembered between runs (globalState). `hash` is of the rendered SVGs, to skip no-op refreshes. */
+/** What is remembered between runs (`openState`). `hash` is of the rendered SVGs, to skip no-op refreshes. */
 export interface PublishedState {
   gistId: string;
   accountId: string;

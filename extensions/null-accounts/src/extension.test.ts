@@ -6,7 +6,7 @@ import Module from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { STORE_ID_KEY } from './fileStore';
+
 import { FakeMeta } from './testFakes';
 
 // Only what a paused start may touch: anything else in `activate` fails on a missing member.
@@ -28,7 +28,7 @@ test('activate with a damaged data file names it, stays usable for dependents an
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'null-accounts-activate-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const globalState = new FakeMeta();
-  globalState.data.set(STORE_ID_KEY, 'profile');
+  globalState.data.set('null-accounts.storeId', 'profile');
   const file = path.join(root, 'profile', 'null-accounts.accounts.json');
   fs.mkdirSync(path.dirname(file));
   fs.writeFileSync(file, '{"value": [');

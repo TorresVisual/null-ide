@@ -37,7 +37,7 @@ const IMPORT_OFFERED_KEY = 'null-accounts.importOffered';
 const GIT_SYNC_INTERVAL_MS = 5 * 60_000;
 
 export function activate(context: vscode.ExtensionContext): NullAccountsApi {
-  const meta = fileStore(context.globalStorageUri.fsPath, context.globalState);
+  const meta = fileStore(context.globalStorageUri.fsPath, context.globalState, 'null-accounts.storeId');
   const damaged = meta.damagedFiles();
   if (damaged.length > 0) { return startPaused(context, damaged); }
   const store = new AccountStore(meta, context.secrets);

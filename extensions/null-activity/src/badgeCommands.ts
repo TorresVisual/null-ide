@@ -8,6 +8,7 @@ import { buildBadges } from './badgeModel';
 import { BadgeAccount, BadgePublisher, PublishedState } from './badgePublisher';
 import { renderBadge } from './badgeSvg';
 import { fetchJson } from './gistHttp';
+import { openState } from './fileStore';
 
 const STATE_KEY = 'null-activity.badge';
 const REFRESH_MS = 60 * 60_000;
@@ -29,6 +30,7 @@ interface AccountsApi {
 export function registerBadges(context: vscode.ExtensionContext, service: ActivityService, log: (message: string) => void): void {
   const accountsApi = async () => vscode.extensions.getExtension<AccountsApi>('null.null-accounts')?.activate();
 
+  const stored = openState(context, 'null-activity');
   const publisher = new BadgePublisher({
     source: service,
     accounts: async (): Promise<BadgeAccount[]> =>
@@ -45,14 +47,14 @@ export function registerBadges(context: vscode.ExtensionContext, service: Activi
     },
     http: fetchJson,
     state: {
-      get: () => context.globalState.get<PublishedState>(STATE_KEY),
-      set: (state) => void context.globalState.update(STATE_KEY, state),
+      get: () => stored.get<PublishedState>(STATE_KEY),
+      set: (state) => void stored.update(STATE_KEY, state),
     },
   });
 
   context.subscriptions.push(
     vscode.commands.registerCommand('null-activity.publishBadges', async () => {
-      if (!context.globalState.get(STATE_KEY)) {
+      if (!stored.get(STATE_KEY)) {
         const answer = await vscode.window.showWarningMessage(
           'Publish three badges to a secret GitHub Gist? It contains only your total coding time, daily average and top language. Anyone with the link can view it.',
           { modal: true },

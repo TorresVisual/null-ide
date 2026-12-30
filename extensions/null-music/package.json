@@ -300,7 +300,7 @@
   },
   "scripts": {
     "compile": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-music-shared.json out/webview-music-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-music.json lib/music.js",
-    "test": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-music-shared.json out/webview-music-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-music.json lib/music.js && node --test out/test/queue.test.js out/test/tagReader.test.js out/test/libraryCache.test.js out/test/library.test.js out/test/player.test.js out/test/webviewAudioOutput.test.js out/test/statusBarController.test.js out/test/musicHtml.test.js out/test/musicViewProvider.test.js out/test/commands.test.js out/test/m3uParser.test.js out/test/uri.test.js out/test/webviewDom.test.js out/test/webviewModel.test.js"
+    "test": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-music-shared.json out/webview-music-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-music.json lib/music.js && node --test out/test/stateStore.test.js out/test/queue.test.js out/test/tagReader.test.js out/test/libraryCache.test.js out/test/library.test.js out/test/player.test.js out/test/webviewAudioOutput.test.js out/test/statusBarController.test.js out/test/musicHtml.test.js out/test/musicViewProvider.test.js out/test/commands.test.js out/test/m3uParser.test.js out/test/uri.test.js out/test/webviewDom.test.js out/test/webviewModel.test.js"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

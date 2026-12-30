@@ -3,6 +3,7 @@
 import * as vscode from 'vscode';
 import { StagedUpdate, acknowledgeUpdate, checkForUpdate, getAvailableUpdate, getUpdateProgress, installUpdate, onStagedUpdateChanged, promptForUpdate } from './updater';
 import { canSelfUpdate, releasePageStatus, statusFor } from './updateStatus';
+import { toolsState } from './state';
 
 export function registerUpdaterFeature(context: vscode.ExtensionContext): void {
   acknowledgeUpdate(context);
@@ -18,7 +19,7 @@ export function registerUpdaterFeature(context: vscode.ExtensionContext): void {
       return;
     }
 
-    const staged = context.globalState.get<StagedUpdate>('null.stagedUpdate');
+    const staged = toolsState(context).get<StagedUpdate>('null.stagedUpdate');
     const isReady = staged?.version === update.latest && staged.verified;
 
     const view = canSelfUpdate(process.platform)

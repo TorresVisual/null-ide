@@ -55,7 +55,7 @@ class IssuesListController {
     _webview;
     _extensionUri;
     _store;
-    _globalState;
+    _state;
     _host;
     _compact;
     _query = exports.DEFAULT_QUERY;
@@ -75,11 +75,11 @@ class IssuesListController {
     _retryTimer;
     _disposed = false;
     _subscription;
-    constructor(_webview, _extensionUri, _store, _globalState, _host, _compact) {
+    constructor(_webview, _extensionUri, _store, _state, _host, _compact) {
         this._webview = _webview;
         this._extensionUri = _extensionUri;
         this._store = _store;
-        this._globalState = _globalState;
+        this._state = _state;
         this._host = _host;
         this._compact = _compact;
         this._subscription = _webview.onDidReceiveMessage((msg) => void this._handleMessage(msg));
@@ -158,12 +158,12 @@ class IssuesListController {
         const repo = this._repo();
         if (!repo)
             return;
-        const meta = this._globalState.get(this._metaCacheKey(repo));
+        const meta = this._state.get(this._metaCacheKey(repo));
         if (meta) {
             this._cachedViewer = meta.viewerLogin;
             this._post(this._metadataMessage(meta));
         }
-        const cached = this._globalState.get(this._listCacheKey(repo));
+        const cached = this._state.get(this._listCacheKey(repo));
         if (!cached)
             return;
         this._store.hydrateFromCache(repo, cached.items);
@@ -179,7 +179,7 @@ class IssuesListController {
             this._post(this._metadataMessage(metadata));
             const repo = this._store.getRepo();
             if (repo)
-                void this._globalState.update(this._metaCacheKey(repo), metadata);
+                void this._state.update(this._metaCacheKey(repo), metadata);
         }
         catch {
             // The dropdowns just stay empty; the list's own request reports whatever is wrong.
@@ -218,7 +218,7 @@ class IssuesListController {
             if (!append && query === exports.DEFAULT_QUERY) {
                 const repo = this._store.getRepo();
                 if (repo) {
-                    void this._globalState.update(this._listCacheKey(repo), {
+                    void this._state.update(this._listCacheKey(repo), {
                         items: this._items, openCount: this._openCount, closedCount: this._closedCount,
                     });
                 }

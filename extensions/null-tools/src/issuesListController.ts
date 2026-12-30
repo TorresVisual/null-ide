@@ -11,6 +11,7 @@ import { RecentIssue, mergeRecentlyCreated } from './github/recentlyCreated';
 import { describeQuery, removeQualifier, setQualifier, toggleQualifier, withState } from './github/searchQuery';
 import { GithubIssue, GithubRepoRef, RepoMetadata } from './github/types';
 import { IssueDetailPanel } from './issueDetailPanel';
+import { StateStore } from './fileStore';
 
 export const DEFAULT_QUERY = 'is:open';
 
@@ -70,7 +71,7 @@ export class IssuesListController {
     private readonly _webview: vscode.Webview,
     private readonly _extensionUri: vscode.Uri,
     private readonly _store: IssuesStore,
-    private readonly _globalState: vscode.Memento,
+    private readonly _state: StateStore,
     private readonly _host: IssuesListHost,
     private readonly _compact: boolean,
   ) {
@@ -159,12 +160,12 @@ export class IssuesListController {
     if (this._query !== DEFAULT_QUERY) return;
     const repo = this._repo();
     if (!repo) return;
-    const meta = this._globalState.get<RepoMetadata>(this._metaCacheKey(repo));
+    const meta = this._state.get<RepoMetadata>(this._metaCacheKey(repo));
     if (meta) {
       this._cachedViewer = meta.viewerLogin;
       this._post(this._metadataMessage(meta));
     }
-    const cached = this._globalState.get<ListCache>(this._listCacheKey(repo));
+    const cached = this._state.get<ListCache>(this._listCacheKey(repo));
     if (!cached) return;
     this._store.hydrateFromCache(repo, cached.items);
     this._openCount = cached.openCount;
@@ -179,7 +180,7 @@ export class IssuesListController {
       const metadata = await this._store.getMetadata(force);
       this._post(this._metadataMessage(metadata));
       const repo = this._store.getRepo();
-      if (repo) void this._globalState.update(this._metaCacheKey(repo), metadata);
+      if (repo) void this._state.update(this._metaCacheKey(repo), metadata);
     } catch {
       // The dropdowns just stay empty; the list's own request reports whatever is wrong.
     }
@@ -215,7 +216,7 @@ export class IssuesListController {
       if (!append && query === DEFAULT_QUERY) {
         const repo = this._store.getRepo();
         if (repo) {
-          void this._globalState.update(this._listCacheKey(repo), {
+          void this._state.update(this._listCacheKey(repo), {
             items: this._items, openCount: this._openCount, closedCount: this._closedCount,
           } satisfies ListCache);
         }

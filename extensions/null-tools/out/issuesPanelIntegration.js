@@ -42,9 +42,10 @@ const githubRemote_1 = require("./github/githubRemote");
 const githubAuth_1 = require("./github/githubAuth");
 const githubApi_1 = require("./github/githubApi");
 const gitBranch_1 = require("./github/gitBranch");
+const state_1 = require("./state");
 function registerIssuesPanelFeature(context) {
     const store = new issuesStore_1.IssuesStore(() => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? null);
-    const provider = new issuesPanel_1.IssuesViewProvider(context.extensionUri, store, context.globalState);
+    const provider = new issuesPanel_1.IssuesViewProvider(context.extensionUri, store, (0, state_1.toolsState)(context));
     issueDetailPanel_1.IssueDetailPanel.configure(context.workspaceState, issue => provider.insertCreated(issue));
     context.subscriptions.push(vscode.window.registerWebviewViewProvider('null.issuesView', provider, {
         webviewOptions: { retainContextWhenHidden: true },

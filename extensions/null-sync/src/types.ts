@@ -17,7 +17,7 @@ export interface Base {
   remote: Value;
 }
 
-/** Remembered between runs (globalState). */
+/** Remembered between runs (`openState`). */
 export interface StoredState {
   gistId: string;
   accountId: string;

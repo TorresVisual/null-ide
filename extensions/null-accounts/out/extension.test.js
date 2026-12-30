@@ -42,7 +42,6 @@ const node_module_1 = __importDefault(require("node:module"));
 const os = __importStar(require("node:os"));
 const path = __importStar(require("node:path"));
 const node_test_1 = require("node:test");
-const fileStore_1 = require("./fileStore");
 const testFakes_1 = require("./testFakes");
 // Only what a paused start may touch: anything else in `activate` fails on a missing member.
 const errors = [];
@@ -62,7 +61,7 @@ loader._load = function (request, ...rest) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'null-accounts-activate-'));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     const globalState = new testFakes_1.FakeMeta();
-    globalState.data.set(fileStore_1.STORE_ID_KEY, 'profile');
+    globalState.data.set('null-accounts.storeId', 'profile');
     const file = path.join(root, 'profile', 'null-accounts.accounts.json');
     fs.mkdirSync(path.dirname(file));
     fs.writeFileSync(file, '{"value": [');

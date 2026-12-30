@@ -9,6 +9,7 @@ import { IssueDetailPanel } from './issueDetailPanel';
 import { GithubIssue, GithubRepoRef } from './github/types';
 import { newestUpdateTime, relevantToViewer } from './github/issueFilter';
 import { IssuesListController, IssuesListHost } from './issuesListController';
+import { StateStore } from './fileStore';
 
 /** Owns the sidebar list and, on request, one full-width tab; both are `IssuesListController`s over the same store. */
 export class IssuesViewProvider implements vscode.WebviewViewProvider, IssuesListHost {
@@ -20,7 +21,7 @@ export class IssuesViewProvider implements vscode.WebviewViewProvider, IssuesLis
   constructor(
     private readonly _extensionUri: vscode.Uri,
     private readonly _store: IssuesStore,
-    private readonly _globalState: vscode.Memento,
+    private readonly _state: StateStore,
   ) {}
 
   resolveWebviewView(webviewView: vscode.WebviewView): void {
@@ -67,7 +68,7 @@ export class IssuesViewProvider implements vscode.WebviewViewProvider, IssuesLis
   private _attach(
     webview: vscode.Webview, compact: boolean, onGone: () => void, owner: { onDidDispose: vscode.Event<void> },
   ): void {
-    const controller = new IssuesListController(webview, this._extensionUri, this._store, this._globalState, this, compact);
+    const controller = new IssuesListController(webview, this._extensionUri, this._store, this._state, this, compact);
     this._controllers.add(controller);
     owner.onDidDispose(() => {
       controller.dispose();
@@ -104,7 +105,7 @@ export class IssuesViewProvider implements vscode.WebviewViewProvider, IssuesLis
     const repo = this._store.getRepo();
     if (!repo) return;
     const lastSeen = newestUpdateTime(this._badgeItems) || Date.now();
-    void this._globalState.update(this._lastSeenKey(repo), lastSeen);
+    void this._state.update(this._lastSeenKey(repo), lastSeen);
     if (this._webviewView) this._webviewView.badge = undefined;
   }
 
@@ -124,9 +125,9 @@ export class IssuesViewProvider implements vscode.WebviewViewProvider, IssuesLis
     if (this._webviewView.visible) { this.markRead(); return; }
 
     const key = this._lastSeenKey(repo);
-    const lastSeen = this._globalState.get<number>(key, 0);
+    const lastSeen = this._state.get<number>(key, 0);
     if (lastSeen === 0) {
-      void this._globalState.update(key, newestUpdateTime(this._badgeItems) || Date.now());
+      void this._state.update(key, newestUpdateTime(this._badgeItems) || Date.now());
       this._webviewView.badge = undefined;
       return;
     }

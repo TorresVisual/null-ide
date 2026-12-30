@@ -14,11 +14,12 @@ import { finishReview } from './pullActions';
 import { PullDetailPanel } from './pullDetailPanel';
 import { PullReview } from './pullReview';
 import { PullNode, PullsTreeProvider } from './pullsTreeView';
+import { toolsState } from '../state';
 
 const FOCUS_REFRESH_MIN_MS = 60_000;
 
 export function registerPullsFeature(context: vscode.ExtensionContext): void {
-  const review = new PullReview(context.globalState);
+  const review = new PullReview(toolsState(context));
   const tree = new PullsTreeProvider(review, context.workspaceState);
   const view = vscode.window.createTreeView<PullNode>('null.pullsView', { treeDataProvider: tree });
   tree.onMessage = message => { view.message = message; };

@@ -45,6 +45,7 @@ const localFiles_1 = require("./localFiles");
 const lock_1 = require("./lock");
 const syncEngine_1 = require("./syncEngine");
 const types_1 = require("./types");
+const fileStore_1 = require("./fileStore");
 const STATE_KEY = 'null-sync.state';
 const PASSPHRASE_KEY = 'null-sync/passphrase';
 const STARTUP_MS = 10_000;
@@ -78,6 +79,7 @@ function activate(context) {
         now: Date.now,
         isDirty: (absolutePath) => vscode.workspace.textDocuments.some((doc) => doc.isDirty && samePath(doc.uri.fsPath, absolutePath)),
     });
+    const stored = (0, fileStore_1.openState)(context, 'null-sync');
     const engine = new syncEngine_1.SyncEngine({
         enabled: () => config().get('enabled', false),
         categories,
@@ -88,8 +90,8 @@ function activate(context) {
         files,
         passphrase: async () => context.secrets.get(PASSPHRASE_KEY),
         clearPassphrase: async () => context.secrets.delete(PASSPHRASE_KEY),
-        state: { get: () => context.globalState.get(STATE_KEY) },
-        setState: async (state) => { await context.globalState.update(STATE_KEY, state); },
+        state: { get: () => stored.get(STATE_KEY) },
+        setState: async (state) => { await stored.update(STATE_KEY, state); },
         lock: () => (0, lock_1.acquire)(path.join(storage, 'lock')),
         now: Date.now,
         extensions: extensionHost_1.extensionHost,
@@ -101,7 +103,7 @@ function activate(context) {
         io,
         categories: () => Object.keys(types_1.CATEGORY_DEFAULTS).filter((category) => categories()[category]),
         savePassphrase: async (passphrase) => { await context.secrets.store(PASSPHRASE_KEY, passphrase); },
-        setState: async (state) => { await context.globalState.update(STATE_KEY, state); },
+        setState: async (state) => { await stored.update(STATE_KEY, state); },
     };
     const changed = new vscode.EventEmitter();
     context.subscriptions.push(changed, engine.onDidChange(() => changed.fire()));

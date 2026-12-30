@@ -68,6 +68,7 @@ const quickCaptureIntegration_1 = require("./quickCaptureIntegration");
 const firstRunIntegration_1 = require("./firstRunIntegration");
 const setupIntegration_1 = require("./setupIntegration");
 const dataDir_1 = require("./dataDir");
+const state_1 = require("./state");
 // ── Activation ─────────────────────────────────────────────────────────────
 async function ensureWindowTitleFormat() {
     try {
@@ -164,8 +165,8 @@ function activate(context) {
     }));
     context.subscriptions.push(vscode.commands.registerCommand('null.showWelcome', () => (0, welcomePage_1.showWelcomePage)(context)));
     context.subscriptions.push(vscode.commands.registerCommand('null.openDashboard', dashboardIntegration_1.openDashboard));
-    if (!context.globalState.get('null.welcomeShown')) {
-        context.globalState.update('null.welcomeShown', true);
+    if (!(0, state_1.toolsState)(context).get('null.welcomeShown')) {
+        (0, state_1.toolsState)(context).update('null.welcomeShown', true);
         (0, welcomePage_1.showWelcomePage)(context);
     }
     const plansDir = path.join(os.homedir(), '.claude', 'plans');

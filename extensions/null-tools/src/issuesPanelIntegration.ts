@@ -9,10 +9,11 @@ import { getAccountsApi, getGithubSession } from './github/githubAuth';
 import { fetchIssues } from './github/githubApi';
 import { GithubIssue } from './github/types';
 import { branchIssueTracker } from './github/gitBranch';
+import { toolsState } from './state';
 
 export function registerIssuesPanelFeature(context: vscode.ExtensionContext): void {
   const store = new IssuesStore(() => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? null);
-  const provider = new IssuesViewProvider(context.extensionUri, store, context.globalState);
+  const provider = new IssuesViewProvider(context.extensionUri, store, toolsState(context));
   IssueDetailPanel.configure(context.workspaceState, issue => provider.insertCreated(issue));
 
   context.subscriptions.push(

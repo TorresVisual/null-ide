@@ -50,6 +50,7 @@ Conventions for every extension with a `src/`:
 - `out/` is tracked in git. After editing `src/`, run `npm run compile` in that extension and commit the refreshed `out/` (repo uses `chore: refresh <ext> compiled output` commits). Never hand-edit `out/`.
 - Webview scripts without imports (null-actions, null-activity, null-music, null-startup, null-tools) are built by `scripts/bundle-webview.mjs`: a new source file goes into the matching `tsconfig.webview-*.json` `include` list, after what it depends on.
 - `npm test` runs an explicit list of `out/**/*.test.js` files in `package.json`'s `test` script; a new test file is silently skipped until added there.
+- State kept between runs goes through `openState` (`src/fileStore.ts`), not `context.globalState`: VS Code reverts `globalState` after writes. `workspaceState` is safe. `fileStore.ts` is one file copied into each extension that needs it; change all copies together (`node --test scripts/state-store.test.mjs`).
 - A new extension must be added to the compile and copy lists of both `build.yml` jobs, unless listed under `unshipped` in `setup/builtins.config.json` (`node --test scripts/gen-builtins.test.mjs` fails otherwise).
 - A machine-local extension (one that must run on the UI side during remote development) declares `extensionKind: ["ui"]`.
 - `extensions/null-notes/app/` is a git submodule: never edit it here; run `git submodule update --init` after cloning. Saving rewrites only edited blocks (#170, #173).

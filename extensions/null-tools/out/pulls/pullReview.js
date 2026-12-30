@@ -53,15 +53,15 @@ function toComment(c) {
 }
 /** Review threads of the PRs the tree has opened, shown in the diff editors, plus posting new comments and replies. */
 class PullReview {
-    globalState;
+    state;
     controller = vscode.comments.createCommentController('null.pulls', 'Pull Request Review');
     byPull = new Map();
     /** First comment of each existing thread: GitHub replies hang off it. */
     roots = new WeakMap();
     /** GraphQL node id of each existing thread: resolving, and replies inside a pending review, need it. */
     ids = new WeakMap();
-    constructor(globalState) {
-        this.globalState = globalState;
+    constructor(state) {
+        this.state = state;
         this.controller.commentingRangeProvider = {
             provideCommentingRanges: doc => doc.uri.scheme === pullDocs_1.PULL_SCHEME && (0, pullDocs_1.parseDocQuery)(doc.uri.path, doc.uri.query)
                 ? [new vscode.Range(0, 0, Math.max(doc.lineCount - 1, 0), 0)]
@@ -197,9 +197,9 @@ class PullReview {
     }
     /** Comments go out at once and notify the author; say so after the first one, with the way to delete a mistake. */
     noticeOnce(ref) {
-        if (this.globalState.get(NOTICE_KEY))
+        if (this.state.get(NOTICE_KEY))
             return;
-        void this.globalState.update(NOTICE_KEY, true);
+        void this.state.update(NOTICE_KEY, true);
         void vscode.window.showInformationMessage('Comment Now posts at once and notifies the author. To send several comments together, use Add Review Comment and finish the review from the pull request. Editing or deleting a comment is done on GitHub.', 'Open on GitHub').then(choice => {
             if (choice)
                 void vscode.env.openExternal(vscode.Uri.parse(`https://github.com/${ref.owner}/${ref.repo}/pull/${ref.pull}`));

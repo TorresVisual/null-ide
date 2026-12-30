@@ -41,11 +41,13 @@ const badgeModel_1 = require("./badgeModel");
 const badgePublisher_1 = require("./badgePublisher");
 const badgeSvg_1 = require("./badgeSvg");
 const gistHttp_1 = require("./gistHttp");
+const fileStore_1 = require("./fileStore");
 const STATE_KEY = 'null-activity.badge';
 const REFRESH_MS = 60 * 60_000;
 const FIRST_REFRESH_MS = 60_000;
 function registerBadges(context, service, log) {
     const accountsApi = async () => vscode.extensions.getExtension('null.null-accounts')?.activate();
+    const stored = (0, fileStore_1.openState)(context, 'null-activity');
     const publisher = new badgePublisher_1.BadgePublisher({
         source: service,
         accounts: async () => (await accountsApi())?.getAccounts().filter((a) => a.provider === 'github' && a.host === 'github.com' && a.authMethod !== 'ssh') ?? [],
@@ -57,12 +59,12 @@ function registerBadges(context, service, log) {
         },
         http: gistHttp_1.fetchJson,
         state: {
-            get: () => context.globalState.get(STATE_KEY),
-            set: (state) => void context.globalState.update(STATE_KEY, state),
+            get: () => stored.get(STATE_KEY),
+            set: (state) => void stored.update(STATE_KEY, state),
         },
     });
     context.subscriptions.push(vscode.commands.registerCommand('null-activity.publishBadges', async () => {
-        if (!context.globalState.get(STATE_KEY)) {
+        if (!stored.get(STATE_KEY)) {
             const answer = await vscode.window.showWarningMessage('Publish three badges to a secret GitHub Gist? It contains only your total coding time, daily average and top language. Anyone with the link can view it.', { modal: true }, 'Publish');
             if (answer !== 'Publish')
                 return;

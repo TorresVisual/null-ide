@@ -9,6 +9,7 @@ import { WebviewAudioOutput } from './playback/webviewAudioOutput';
 import { registerCommands } from './ui/commands';
 import { MusicViewProvider } from './ui/musicViewProvider';
 import { StatusBarController } from './ui/statusBarController';
+import { openState } from './fileStore';
 
 export interface NullMusicApi {
   readonly player: Player;
@@ -24,16 +25,17 @@ async function revealView(): Promise<void> {
 export function activate(context: vscode.ExtensionContext): NullMusicApi {
   const storage = context.globalStorageUri.fsPath;
   const artDir = path.join(storage, 'art');
+  const state = openState(context, 'null-music');
 
   const library = new Library({
-    state: context.globalState,
+    state,
     cacheFile: path.join(storage, 'library-cache.json'),
     artDir,
     extensions: () => vscode.workspace.getConfiguration('null-music.local').get<string[]>('supportedExtensions', []),
   });
 
   const output = new WebviewAudioOutput({ revealView });
-  const sessions = new SessionStore(context.globalState);
+  const sessions = new SessionStore(state);
   const player = new Player({
     output,
     session: sessions,

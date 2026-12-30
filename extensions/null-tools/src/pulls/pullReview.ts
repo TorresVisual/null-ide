@@ -8,6 +8,7 @@ import { PULL_SCHEME, parseDocQuery } from './pullDocs';
 import { PullDetail, ReviewComment, ReviewThread, describeFailure, threadAction } from './pullModel';
 import { addReviewThread, ensureReview, replyInReview, setThreadResolved } from './pullReviewApi';
 import { sideUri } from './pullDiff';
+import { StateStore } from '../fileStore';
 
 const NOTICE_KEY = 'null.pulls.commentNoticeShown';
 
@@ -29,7 +30,7 @@ export class PullReview implements vscode.Disposable {
   /** GraphQL node id of each existing thread: resolving, and replies inside a pending review, need it. */
   private readonly ids = new WeakMap<vscode.CommentThread, string>();
 
-  constructor(private readonly globalState: vscode.Memento) {
+  constructor(private readonly state: StateStore) {
     this.controller.commentingRangeProvider = {
       provideCommentingRanges: doc =>
         doc.uri.scheme === PULL_SCHEME && parseDocQuery(doc.uri.path, doc.uri.query)
@@ -161,8 +162,8 @@ export class PullReview implements vscode.Disposable {
 
   /** Comments go out at once and notify the author; say so after the first one, with the way to delete a mistake. */
   private noticeOnce(ref: { owner: string; repo: string; pull: number }): void {
-    if (this.globalState.get<boolean>(NOTICE_KEY)) return;
-    void this.globalState.update(NOTICE_KEY, true);
+    if (this.state.get<boolean>(NOTICE_KEY)) return;
+    void this.state.update(NOTICE_KEY, true);
     void vscode.window.showInformationMessage(
       'Comment Now posts at once and notifies the author. To send several comments together, use Add Review Comment and finish the review from the pull request. Editing or deleting a comment is done on GitHub.',
       'Open on GitHub',

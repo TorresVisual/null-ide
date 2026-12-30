@@ -45,6 +45,7 @@ const dashboardAccounts_1 = require("./dashboardAccounts");
 const githubAuth_1 = require("./github/githubAuth");
 const updater_1 = require("./updater");
 const dashboardHome_1 = require("./dashboardHome");
+const state_1 = require("./state");
 const HOME_REFRESH_MS = 30_000;
 /** Required findings from null-env. A command, not exports: null-env runs in the workspace host, this extension in the UI host. */
 async function fetchEnvMissing() {
@@ -182,7 +183,7 @@ class DashboardEditorProvider {
         void (0, dashboardGitStatus_1.computeGitStatuses)(projects.map(p => p.path), (path, status) => webview.postMessage({ type: 'gitStatus', path, status }));
     }
     _sendHome(webview) {
-        const state = this.context.globalState;
+        const state = (0, state_1.toolsState)(this.context);
         const update = (0, dashboardHome_1.homeUpdate)(state.get('null.availableUpdate'), state.get('null.stagedUpdate'));
         const send = (activity) => {
             void fetchEnvMissing().then(missing => webview.postMessage({ type: 'home', update, todayMs: (0, dashboardHome_1.todayMs)(activity), envMissing: missing }));

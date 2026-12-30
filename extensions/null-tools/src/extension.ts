@@ -33,6 +33,7 @@ import { registerQuickCaptureFeature } from './quickCaptureIntegration';
 import { registerFirstRunFeature } from './firstRunIntegration';
 import { registerSetupFeature } from './setupIntegration';
 import { nullDataDir } from './dataDir';
+import { toolsState } from './state';
 
 // ── Activation ─────────────────────────────────────────────────────────────
 
@@ -119,8 +120,8 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(vscode.commands.registerCommand('null.openDashboard', openDashboard));
 
-  if (!context.globalState.get('null.welcomeShown')) {
-    context.globalState.update('null.welcomeShown', true);
+  if (!toolsState(context).get('null.welcomeShown')) {
+    toolsState(context).update('null.welcomeShown', true);
     showWelcomePage(context);
   }
 

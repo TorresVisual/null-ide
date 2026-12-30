@@ -48,9 +48,10 @@ const pullActions_1 = require("./pullActions");
 const pullDetailPanel_1 = require("./pullDetailPanel");
 const pullReview_1 = require("./pullReview");
 const pullsTreeView_1 = require("./pullsTreeView");
+const state_1 = require("../state");
 const FOCUS_REFRESH_MIN_MS = 60_000;
 function registerPullsFeature(context) {
-    const review = new pullReview_1.PullReview(context.globalState);
+    const review = new pullReview_1.PullReview((0, state_1.toolsState)(context));
     const tree = new pullsTreeView_1.PullsTreeProvider(review, context.workspaceState);
     const view = vscode.window.createTreeView('null.pullsView', { treeDataProvider: tree });
     tree.onMessage = message => { view.message = message; };

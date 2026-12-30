@@ -9,6 +9,7 @@ import * as readline from 'readline';
 import { spawn } from 'child_process';
 import { compareVersionTags } from './versionComparison';
 import { Progress, canSelfUpdate, hasPlatformPackage, isSafeTag, isStillAvailable, parseProgressLine, shouldAcknowledge } from './updateStatus';
+import { toolsState } from './state';
 
 // Electron adds resourcesPath to the Node process object; @types/node doesn't know about it.
 declare global {
@@ -197,11 +198,11 @@ async function getLatestRelease(repo: string): Promise<GithubRelease> {
 
 /** The remembered update, or undefined once the running version is already at or past it. */
 export function getAvailableUpdate(context: vscode.ExtensionContext): AvailableUpdate | undefined {
-  const update = context.globalState.get<AvailableUpdate>('null.availableUpdate');
+  const update = toolsState(context).get<AvailableUpdate>('null.availableUpdate');
   if (!update?.latest) return undefined;
   if (!isStillAvailable(update.latest, getCurrentVersion(context))) {
-    void context.globalState.update('null.availableUpdate', undefined);
-    void context.globalState.update('null.stagedUpdate', undefined);
+    void toolsState(context).update('null.availableUpdate', undefined);
+    void toolsState(context).update('null.stagedUpdate', undefined);
     void vscode.commands.executeCommand('setContext', 'nullUpdateAvailable', false);
     return undefined;
   }
@@ -213,7 +214,7 @@ let prefetching: string | undefined;   // version being downloaded by this windo
 /** Downloads and verifies the release in the background; installing only ever starts from the user's click. */
 function startPrefetch(context: vscode.ExtensionContext, update: AvailableUpdate): void {
   if (!canSelfUpdate(process.platform)) return;
-  const staged = context.globalState.get<StagedUpdate>('null.stagedUpdate');
+  const staged = toolsState(context).get<StagedUpdate>('null.stagedUpdate');
   if (prefetching === update.latest || (staged?.version === update.latest && staged.verified)) return;
   if (!isSafeTag(update.latest)) {
     output.appendLine(`Refusing to prefetch unexpected tag "${update.latest}".`);
@@ -239,7 +240,7 @@ function startPrefetch(context: vscode.ExtensionContext, update: AvailableUpdate
     if (!p) { output.appendLine(line); return; }
     latestProgress = p;
     if (p.state === 'ready') {
-      void context.globalState.update('null.stagedUpdate', { version: update.latest, verified: true } satisfies StagedUpdate);
+      void toolsState(context).update('null.stagedUpdate', { version: update.latest, verified: true } satisfies StagedUpdate);
     }
     if (p.state === 'failed') output.appendLine(`Background download failed: ${p.message}${p.log ? ` (log: ${p.log})` : ''}`);
     onStagedUpdateChanged.fire();
@@ -258,13 +259,13 @@ export async function checkForUpdate(
   silent: boolean,
 ): Promise<AvailableUpdate | null> {
   const now = Date.now();
-  const lastCheck = context.globalState.get<number>('null.lastUpdateCheck', 0);
+  const lastCheck = toolsState(context).get<number>('null.lastUpdateCheck', 0);
   if (silent && now - lastCheck < UPDATE_CHECK_INTERVAL_MS) {
     output.appendLine(`Skipping startup update check; last check was ${new Date(lastCheck).toISOString()}.`);
     return null;
   }
 
-  await context.globalState.update('null.lastUpdateCheck', now);
+  await toolsState(context).update('null.lastUpdateCheck', now);
 
   const current = getCurrentVersion(context);
   const repo    = getUpdateRepo(context);
@@ -275,8 +276,8 @@ export async function checkForUpdate(
   output.appendLine(`Latest release: ${latest || '(none)'}. Package for ${process.platform}: ${hasPackage ? 'yes' : 'no'}`);
 
   if (!latest || !hasPackage || compareVersionTags(latest, current) <= 0) {
-    await context.globalState.update('null.availableUpdate', undefined);
-    await context.globalState.update('null.stagedUpdate', undefined);
+    await toolsState(context).update('null.availableUpdate', undefined);
+    await toolsState(context).update('null.stagedUpdate', undefined);
     await vscode.commands.executeCommand('setContext', 'nullUpdateAvailable', false);
     latestProgress = undefined;
     onStagedUpdateChanged.fire();
@@ -296,7 +297,7 @@ export async function checkForUpdate(
     releaseNotes: release.body,
   };
 
-  await context.globalState.update('null.availableUpdate', update);
+  await toolsState(context).update('null.availableUpdate', update);
   await vscode.commands.executeCommand('setContext', 'nullUpdateAvailable', true);
   output.appendLine(`Update available: ${current} -> ${latest}`);
 
@@ -369,8 +370,8 @@ export async function installUpdate(context: vscode.ExtensionContext): Promise<v
   if (!started) return;
   child.unref();
 
-  await context.globalState.update('null.stagedUpdate', undefined);
-  await context.globalState.update('null.availableUpdate', undefined);
+  await toolsState(context).update('null.stagedUpdate', undefined);
+  await toolsState(context).update('null.availableUpdate', undefined);
   latestProgress = undefined;
   onStagedUpdateChanged.fire();
 

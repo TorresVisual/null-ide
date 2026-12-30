@@ -69,7 +69,7 @@ const IMPORT_OFFERED_KEY = 'null-accounts.importOffered';
 // the OS-store token can lag a rotation by up to this long. Schedule from the token's expiry if that proves too coarse.
 const GIT_SYNC_INTERVAL_MS = 5 * 60_000;
 function activate(context) {
-    const meta = (0, fileStore_1.fileStore)(context.globalStorageUri.fsPath, context.globalState);
+    const meta = (0, fileStore_1.fileStore)(context.globalStorageUri.fsPath, context.globalState, 'null-accounts.storeId');
     const damaged = meta.damagedFiles();
     if (damaged.length > 0) {
         return startPaused(context, damaged);

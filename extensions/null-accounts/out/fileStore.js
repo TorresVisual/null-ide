@@ -33,36 +33,68 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.STORE_ID_KEY = void 0;
+exports.openState = openState;
 exports.fileStore = fileStore;
+// Copied byte for byte into every extension that keeps state (scripts/state-store.test.mjs checks it): change all.
 const node_crypto_1 = require("node:crypto");
 const fs = __importStar(require("node:fs"));
 const path = __importStar(require("node:path"));
-/** The one value still written to `globalState`: the folder, under `root`, that holds this profile's files. */
-exports.STORE_ID_KEY = 'null-accounts.storeId';
 /**
- * The extension's metadata as one JSON file per key, instead of `globalState`: VS Code reverts `globalState`
- * to older copies after a write, even a write that has already resolved (#227). Every read goes to disk, so
- * another window's change shows up. `legacy` is `globalState`, where this data used to live: it answers for a
- * key that has no file yet. `root` (global storage) is shared by all VS Code profiles while `globalState` is
- * not, so each profile gets its own folder under it.
+ * The state of an extension that can carry on without what a damaged file held: such a key reads as having no
+ * value, and the next write of it first renames the file to `<name>.damaged`.
  */
-function fileStore(root, legacy) {
+function openState(context, extension) {
+    const files = fileStore(context.globalStorageUri.fsPath, context.globalState, `${extension}.storeId`);
+    return {
+        get(key, fallback) {
+            try {
+                return files.get(key, fallback);
+            }
+            catch (err) {
+                if (!(err instanceof SyntaxError)) {
+                    throw err;
+                }
+                return fallback;
+            }
+        },
+        async update(key, value) {
+            try {
+                await files.update(key, value);
+            }
+            catch (err) {
+                if (!(err instanceof SyntaxError)) {
+                    throw err;
+                }
+                files.setAside(key);
+                await files.update(key, value);
+            }
+        },
+    };
+}
+/**
+ * State as one JSON file per key, instead of `globalState`: VS Code reverts `globalState` to older copies after
+ * a write, even a write that has already resolved (#227, #228). Every read goes to disk, so another window's
+ * change shows up. `legacy` is `globalState`, where this data used to live: it answers for a key that has no
+ * file yet. `root` (global storage) is shared by all VS Code profiles while `globalState` is not, so each
+ * profile gets its own folder under it, named by the one value still written to `globalState`, `storeIdKey`.
+ */
+function fileStore(root, legacy, storeIdKey) {
     // Asked each time: two windows starting together may both pick an id, and both must settle on the one that stays.
     // Writing it once is safe, because there is no earlier write of it to be reverted to.
     const folder = () => {
-        let id = legacy.get(exports.STORE_ID_KEY);
+        let id = legacy.get(storeIdKey);
         if (!id) {
             id = (0, node_crypto_1.randomUUID)();
-            void legacy.update(exports.STORE_ID_KEY, id);
+            void legacy.update(storeIdKey, id);
         }
         return path.join(root, id);
     };
-    const fileOf = (key) => path.join(folder(), `${key}.json`);
+    const fileOf = (key) => path.join(folder(), `${encodeURIComponent(key)}.json`);
     return {
-        get(key) {
+        get(key, fallback) {
             const stored = read(fileOf(key));
-            return stored ? stored.value : legacy.get(key);
+            const value = stored ? stored.value : legacy.get(key);
+            return (value === undefined ? fallback : value);
         },
         // Synchronous, so within one window a caller's read-then-write can't be split by another one. Two windows
         // writing the same key at the same moment still keep only the later write.
@@ -79,6 +111,9 @@ function fileStore(root, legacy) {
             finally {
                 fs.rmSync(temp, { force: true });
             }
+        },
+        setAside(key) {
+            replace(fileOf(key), `${fileOf(key)}.damaged`);
         },
         damagedFiles() {
             const dir = folder();
@@ -117,7 +152,11 @@ function read(file) {
         throw err;
     }
     // A cleared key is `{}`: the file has to stay, or the old value would answer again.
-    return { value: JSON.parse(text).value };
+    const parsed = JSON.parse(text);
+    if (typeof parsed !== 'object' || parsed === null) {
+        throw new SyntaxError(`${file} holds no state`);
+    }
+    return { value: parsed.value };
 }
 const LOCKED = new Set(['EPERM', 'EACCES', 'EBUSY']);
 /** `renameSync`, waiting out the moment in which Windows refuses because the target is open elsewhere. */
