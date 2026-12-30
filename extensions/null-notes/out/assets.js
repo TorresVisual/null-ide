@@ -54,10 +54,13 @@ const EXTENSIONS = {
 };
 const isImageMime = (mime) => Object.hasOwn(EXTENSIONS, mime);
 exports.isImageMime = isImageMime;
+// What Chromium shows in an <img>. Imported PDF pages are `.png`.
+const READABLE = /\.(a?png|jpe?g|jfif|gif|webp|bmp|svg|avif|ico)$/i;
 /** An image of the note as base64, or throws. `src` is the raw path as the note names it. */
 async function readAsset(notePath, root, src) {
     const real = await (0, paths_1.readablePath)(src, notePath, root);
-    if (!real)
+    // Tested on where the path leads, so a link with an image name cannot reach another file.
+    if (!real || !READABLE.test(real))
         throw new Error(`Not available: ${src}`);
     if ((await fs_1.promises.stat(real)).size > exports.MAX_ASSET_BYTES)
         throw new Error(`Too large: ${src}`);

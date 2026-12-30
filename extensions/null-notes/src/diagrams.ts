@@ -18,7 +18,8 @@ export async function diagramsDir(notePath: string): Promise<string> {
 
 export async function readDiagram(notePath: string, root: string, file: string): Promise<string> {
     const real = await readablePath(file, notePath, root);
-    if (!real) throw new Error(`Not available: ${file}`);
+    // Diagram scenes and previews, and ink, which is `.svg`. Tested on where the path leads.
+    if (!real || !/\.(excalidraw|svg)$/i.test(real)) throw new Error(`Not available: ${file}`);
     if ((await fs.stat(real)).size > MAX_DIAGRAM_BYTES) throw new Error(`Too large: ${file}`);
     return fs.readFile(real, 'utf8');
 }

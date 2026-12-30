@@ -52,3 +52,15 @@ test('a diagram that is too large is refused', async () => {
     const json = path.join(await diagramsDir(notePath), 'a.excalidraw');
     await assert.rejects(writeDiagram(notePath, json, 'x'.repeat(21 * 1024 * 1024)), /too large/i);
 });
+
+test('only diagram and ink files are read', async () => {
+    const { dir, notePath } = await note('n.md');
+    await fs.mkdir(path.join(dir, '.git'));
+    await fs.mkdir(path.join(dir, 'n.ink'));
+    for (const name of ['.env', '.git/config', 'a.png', 'a.svg.bak']) {
+        await fs.writeFile(path.join(dir, name), 'secret');
+        await assert.rejects(readDiagram(notePath, dir, path.join(dir, name)), /Not available/, name);
+    }
+    await fs.writeFile(path.join(dir, 'n.ink', 'page-0.SVG'), '<svg/>');
+    assert.equal(await readDiagram(notePath, dir, path.join(dir, 'n.ink', 'page-0.SVG')), '<svg/>');
+});

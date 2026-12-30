@@ -85,4 +85,15 @@ async function note(name = 'Lecture 7.md') {
     const json = path.join(await (0, diagrams_1.diagramsDir)(notePath), 'a.excalidraw');
     await strict_1.default.rejects((0, diagrams_1.writeDiagram)(notePath, json, 'x'.repeat(21 * 1024 * 1024)), /too large/i);
 });
+(0, node_test_1.default)('only diagram and ink files are read', async () => {
+    const { dir, notePath } = await note('n.md');
+    await fs_1.promises.mkdir(path.join(dir, '.git'));
+    await fs_1.promises.mkdir(path.join(dir, 'n.ink'));
+    for (const name of ['.env', '.git/config', 'a.png', 'a.svg.bak']) {
+        await fs_1.promises.writeFile(path.join(dir, name), 'secret');
+        await strict_1.default.rejects((0, diagrams_1.readDiagram)(notePath, dir, path.join(dir, name)), /Not available/, name);
+    }
+    await fs_1.promises.writeFile(path.join(dir, 'n.ink', 'page-0.SVG'), '<svg/>');
+    strict_1.default.equal(await (0, diagrams_1.readDiagram)(notePath, dir, path.join(dir, 'n.ink', 'page-0.SVG')), '<svg/>');
+});
 //# sourceMappingURL=diagrams.test.js.map

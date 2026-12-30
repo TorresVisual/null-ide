@@ -19,10 +19,14 @@ const EXTENSIONS: Record<string, string> = {
 
 export const isImageMime = (mime: string) => Object.hasOwn(EXTENSIONS, mime);
 
+// What Chromium shows in an <img>. Imported PDF pages are `.png`.
+const READABLE = /\.(a?png|jpe?g|jfif|gif|webp|bmp|svg|avif|ico)$/i;
+
 /** An image of the note as base64, or throws. `src` is the raw path as the note names it. */
 export async function readAsset(notePath: string, root: string, src: string): Promise<string> {
     const real = await readablePath(src, notePath, root);
-    if (!real) throw new Error(`Not available: ${src}`);
+    // Tested on where the path leads, so a link with an image name cannot reach another file.
+    if (!real || !READABLE.test(real)) throw new Error(`Not available: ${src}`);
     if ((await fs.stat(real)).size > MAX_ASSET_BYTES) throw new Error(`Too large: ${src}`);
     return (await fs.readFile(real)).toString('base64');
 }

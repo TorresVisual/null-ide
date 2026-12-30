@@ -76,4 +76,22 @@ async function note(name = 'Lecture 7.md') {
     await (0, assets_1.writeAsset)(notePath, 'image/gif', PNG);
     strict_1.default.equal(await (0, assets_1.readAsset)(notePath, path.dirname(notePath), first), PNG);
 });
+(0, node_test_1.default)('only image files are read, also behind an image name that is a link', async () => {
+    const { dir, notePath } = await note('n.md');
+    await fs_1.promises.mkdir(path.join(dir, '.git'));
+    for (const name of ['.env', '.git/config', 'id_rsa', 'notes.txt', 'x.png.bak']) {
+        await fs_1.promises.writeFile(path.join(dir, name), 'secret');
+        await strict_1.default.rejects((0, assets_1.readAsset)(notePath, dir, name), /Not available/, name);
+    }
+    // A junction needs no privilege on Windows; its name passes, where it leads does not.
+    await fs_1.promises.symlink(path.join(dir, '.git'), path.join(dir, 'folder.png'), 'junction');
+    await strict_1.default.rejects((0, assets_1.readAsset)(notePath, dir, 'folder.png'), /Not available/);
+});
+(0, node_test_1.default)('every image type the editor shows is read, in any letter case', async () => {
+    const { dir, notePath } = await note('n.md');
+    for (const ext of ['png', 'apng', 'jpg', 'JPEG', 'jfif', 'gif', 'webp', 'bmp', 'Svg', 'avif', 'ico']) {
+        await fs_1.promises.writeFile(path.join(dir, `a.${ext}`), Buffer.from(PNG, 'base64'));
+        strict_1.default.equal(await (0, assets_1.readAsset)(notePath, dir, `a.${ext}`), PNG, ext);
+    }
+});
 //# sourceMappingURL=assets.test.js.map

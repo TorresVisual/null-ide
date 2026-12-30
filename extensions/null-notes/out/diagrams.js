@@ -55,7 +55,8 @@ async function diagramsDir(notePath) {
 }
 async function readDiagram(notePath, root, file) {
     const real = await (0, paths_1.readablePath)(file, notePath, root);
-    if (!real)
+    // Diagram scenes and previews, and ink, which is `.svg`. Tested on where the path leads.
+    if (!real || !/\.(excalidraw|svg)$/i.test(real))
         throw new Error(`Not available: ${file}`);
     if ((await fs_1.promises.stat(real)).size > exports.MAX_DIAGRAM_BYTES)
         throw new Error(`Too large: ${file}`);

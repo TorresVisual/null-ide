@@ -45,3 +45,23 @@ test('writing never removes or replaces a sidecar file', async () => {
     await writeAsset(notePath, 'image/gif', PNG);
     assert.equal(await readAsset(notePath, path.dirname(notePath), first), PNG);
 });
+
+test('only image files are read, also behind an image name that is a link', async () => {
+    const { dir, notePath } = await note('n.md');
+    await fs.mkdir(path.join(dir, '.git'));
+    for (const name of ['.env', '.git/config', 'id_rsa', 'notes.txt', 'x.png.bak']) {
+        await fs.writeFile(path.join(dir, name), 'secret');
+        await assert.rejects(readAsset(notePath, dir, name), /Not available/, name);
+    }
+    // A junction needs no privilege on Windows; its name passes, where it leads does not.
+    await fs.symlink(path.join(dir, '.git'), path.join(dir, 'folder.png'), 'junction');
+    await assert.rejects(readAsset(notePath, dir, 'folder.png'), /Not available/);
+});
+
+test('every image type the editor shows is read, in any letter case', async () => {
+    const { dir, notePath } = await note('n.md');
+    for (const ext of ['png', 'apng', 'jpg', 'JPEG', 'jfif', 'gif', 'webp', 'bmp', 'Svg', 'avif', 'ico']) {
+        await fs.writeFile(path.join(dir, `a.${ext}`), Buffer.from(PNG, 'base64'));
+        assert.equal(await readAsset(notePath, dir, `a.${ext}`), PNG, ext);
+    }
+});
