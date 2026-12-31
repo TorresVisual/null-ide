@@ -142,6 +142,7 @@ const KEYS = {
 	a: { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 },
 	f: { key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 },
 	Home: { key: 'Home', code: 'Home', windowsVirtualKeyCode: 36 },
+	y: { key: 'y', code: 'KeyY', windowsVirtualKeyCode: 89 },
 	z: { key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 },
 	x: { key: 'x', code: 'KeyX', windowsVirtualKeyCode: 88, text: 'x' },
 };
@@ -298,6 +299,11 @@ async function measureFile(exe, fixture, variant, overrides) {
 		for (let i = 0; i < 40; i++) await press(cdp, 'z', CTRL);
 		await sleep(1000);
 		const undone = await cdp.evaluate(`!${visibleText}.includes('xxxxxxxxxx') && ${visibleText}.includes('${marker}')`);
+		for (let i = 0; i < 40; i++) await press(cdp, 'y', CTRL);
+		await sleep(1000);
+		const redone = await cdp.evaluate(`${visibleText}.includes('xxxxxxxxxx')`);
+		for (let i = 0; i < 40; i++) await press(cdp, 'z', CTRL);
+		await sleep(1000);
 
 		const cursorMs = await repeat(20, () => latency(cdp, 'keydown', '.cursors-layer', () => press(cdp, fixture.bytes ? 'ArrowRight' : 'ArrowDown')));
 		step(`cursor ${JSON.stringify(cursorMs)}`);
@@ -325,7 +331,7 @@ async function measureFile(exe, fixture, variant, overrides) {
 		const stayedVisible = !hidden && await cdp.evaluate(`document.visibilityState === 'visible'`);
 		return {
 			file: fixture.name, variant, openMs, typeMs, cursorMs, scrollMs, endMs,
-			memoryMb: memoryMb(child.pid), typed, undone, comment, selected, found, stayedVisible,
+			memoryMb: memoryMb(child.pid), typed, undone, redone, comment, selected, found, stayedVisible,
 		};
 	} finally {
 		cdp?.close();

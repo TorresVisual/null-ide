@@ -33,6 +33,11 @@ Cursor, scroll and typing columns are median / p95. Memory is the private bytes 
 - The slower scroll and jump times of `null` come from `editor.smoothScrolling`, which animates each scroll. With only that setting off, `lines-10k.ts` measured 13 / 21 ms scroll and 34 ms jump to end.
 - A 5 MB single line makes typing take about 90 ms with and without Null's additions. That is VS Code's own editor.
 
+## Decided (#22)
+
+- Smooth scrolling stays on: the time is an animation, not a blocked window.
+- Fixes cover what Null IDE adds. VS Code's own editor, including the long-line typing delay, is not patched.
+
 ## VS Code's limits
 
 | Over | Effect |
