@@ -51,7 +51,7 @@
       "workbench.editor.showIcons": true,
       "workbench.iconTheme": "null-icons",
       "workbench.secondarySideBar.defaultVisibility": "hidden",
-      "workbench.editorLargeFileConfirmation": 102400,
+      "workbench.editorLargeFileConfirmation": 100,
 
       "window.title": "${activeEditorShort}${separator}${rootName}",
 
