@@ -16,3 +16,4 @@
 - 2026-12-30: `null-notes` `note-read` checks the note extension on the name, not on where a link leads (`workspaceNotes.ts` `openablePath`), so an `x.md` link in a workspace to `.env` is returned to page script.
 - 2026-12-30: `encodeProjectPath` (`extensions/null-tools/src/followAlong.ts`) keeps `.`, `_` and spaces, but Claude Code names its transcript folder with `-` for them. In such a project the context meter, Claude Commands and the session title of quick capture find no sessions.
 - 2026-12-31: two windows starting together before `<extension>.storeId` exists can each pick a folder (`fileStore.ts`), so what one window writes in that moment is lost. Only on the first start after the store is introduced.
+- 2026-12-31: VSCodium has not released since 1.143.17232 (2026-10-28), while VS Code is at 1.151.1; Null's upstream bumps wait on it, so later VS Code security fixes arrive only if backported by hand.
