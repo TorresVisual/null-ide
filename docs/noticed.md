@@ -18,3 +18,4 @@
 - 2026-12-31: two windows starting together before `<extension>.storeId` exists can each pick a folder (`fileStore.ts`), so what one window writes in that moment is lost. Only on the first start after the store is introduced.
 - 2026-12-31: VSCodium has not released since 1.143.17232 (2026-10-28), while VS Code is at 1.151.1; Null's upstream bumps wait on it, so later VS Code security fixes arrive only if backported by hand.
 - 2026-12-31: the README's built-in extension table lacks `null-database` and `null-blender`, so users cannot learn from it that either ships.
+- 2026-12-31: a fresh profile of installed Null IDE 1.143.1 opens folders in Restricted Mode although `product.json` `configurationDefaults` disables workspace trust; desktop VS Code appears not to read that block, so its other defaults may be dead too.
