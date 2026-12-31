@@ -20,7 +20,8 @@ export interface DocRef {
   side: 'LEFT' | 'RIGHT';
 }
 
-const SHA = /^[0-9a-f]{40}$/;
+/** A full object id: 40 characters (SHA-1) or 64 (SHA-256). */
+const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const NAME = /^[A-Za-z0-9._-]+$/;
 const dotsOnly = (s: string): boolean => /^\.+$/.test(s);
 

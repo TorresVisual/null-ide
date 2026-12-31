@@ -6,7 +6,8 @@ exports.shaFromArg = shaFromArg;
 exports.parseWebviewMessage = parseWebviewMessage;
 exports.classifyWorkspace = classifyWorkspace;
 exports.unavailableText = unavailableText;
-const SHA = /^[0-9a-f]{40}$/;
+/** A full object id: 40 characters (SHA-1) or 64 (SHA-256). */
+const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const MAX_PATH = 4096;
 function isSha(value) {
     return typeof value === 'string' && SHA.test(value);

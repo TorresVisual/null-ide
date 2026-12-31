@@ -1,7 +1,8 @@
 /// <reference path="./protocol.ts" />
 'use strict';
 
-const SHA = /^[0-9a-f]{40}$/;
+/** A full object id: 40 characters (SHA-1) or 64 (SHA-256). */
+const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const MAX_PATH = 4096;
 
 export function isSha(value: unknown): value is string {

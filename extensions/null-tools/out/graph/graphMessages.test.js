@@ -7,9 +7,10 @@ const node_assert_1 = __importDefault(require("node:assert"));
 const node_test_1 = __importDefault(require("node:test"));
 const graphMessages_1 = require("./graphMessages");
 const sha = 'a'.repeat(40);
-(0, node_test_1.default)('isSha accepts only 40 lowercase hex characters', () => {
+(0, node_test_1.default)('isSha accepts only 40 (SHA-1) or 64 (SHA-256) lowercase hex characters', () => {
     node_assert_1.default.strictEqual((0, graphMessages_1.isSha)(sha), true);
-    for (const bad of ['', 'a'.repeat(39), 'a'.repeat(41), 'A'.repeat(40), '--upload-pack=x', `${sha}\n`, 42, null, undefined, {}]) {
+    node_assert_1.default.strictEqual((0, graphMessages_1.isSha)('a'.repeat(64)), true);
+    for (const bad of ['', 'a'.repeat(39), 'a'.repeat(41), 'a'.repeat(63), 'a'.repeat(65), 'A'.repeat(40), '--upload-pack=x', `${sha}\n`, 42, null, undefined, {}]) {
         node_assert_1.default.strictEqual((0, graphMessages_1.isSha)(bad), false, String(bad));
     }
 });

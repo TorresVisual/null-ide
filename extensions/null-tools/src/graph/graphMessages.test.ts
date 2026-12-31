@@ -6,9 +6,10 @@ import { classifyWorkspace, isSha, parseWebviewMessage, shaFromArg, unavailableT
 
 const sha = 'a'.repeat(40);
 
-test('isSha accepts only 40 lowercase hex characters', () => {
+test('isSha accepts only 40 (SHA-1) or 64 (SHA-256) lowercase hex characters', () => {
   assert.strictEqual(isSha(sha), true);
-  for (const bad of ['', 'a'.repeat(39), 'a'.repeat(41), 'A'.repeat(40), '--upload-pack=x', `${sha}\n`, 42, null, undefined, {}]) {
+  assert.strictEqual(isSha('a'.repeat(64)), true);
+  for (const bad of ['', 'a'.repeat(39), 'a'.repeat(41), 'a'.repeat(63), 'a'.repeat(65), 'A'.repeat(40), '--upload-pack=x', `${sha}\n`, 42, null, undefined, {}]) {
     assert.strictEqual(isSha(bad), false, String(bad));
   }
 });

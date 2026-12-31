@@ -25,6 +25,16 @@ const ref = {
     node_assert_1.default.strictEqual((0, pullDocs_1.parseDocQuery)('/a.ts', q({ pull: 0 })), null);
     node_assert_1.default.strictEqual((0, pullDocs_1.parseDocQuery)('/a.ts', ''), null);
 });
+(0, node_test_1.default)('parseDocQuery accepts 40 (SHA-1) or 64 (SHA-256) hex characters and no other length', () => {
+    for (const n of [40, 64]) {
+        const full = { ...ref, sha: 'a'.repeat(n), head: 'b'.repeat(n) };
+        node_assert_1.default.deepStrictEqual((0, pullDocs_1.parseDocQuery)(`/${full.path}`, (0, pullDocs_1.docQuery)(full)), full);
+    }
+    for (const n of [39, 41, 63, 65]) {
+        node_assert_1.default.strictEqual((0, pullDocs_1.parseDocQuery)('/a.ts', (0, pullDocs_1.docQuery)({ ...ref, sha: 'a'.repeat(n) })), null, `sha ${n}`);
+        node_assert_1.default.strictEqual((0, pullDocs_1.parseDocQuery)('/a.ts', (0, pullDocs_1.docQuery)({ ...ref, head: 'b'.repeat(n) })), null, `head ${n}`);
+    }
+});
 (0, node_test_1.default)('decodeBlob returns text as UTF-8 and replaces a binary file with the placeholder', () => {
     node_assert_1.default.strictEqual((0, pullDocs_1.decodeBlob)(Buffer.from('héllo\n', 'utf8')), 'héllo\n');
     node_assert_1.default.strictEqual((0, pullDocs_1.decodeBlob)(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01])), pullDocs_1.PLACEHOLDER);

@@ -9,7 +9,8 @@ exports.PULL_SCHEME = 'null-pr';
 /** Per side. A binary or larger file is shown as `PLACEHOLDER`, so the diff editor always opens. */
 exports.MAX_SIDE_BYTES = 2 * 1024 * 1024;
 exports.PLACEHOLDER = 'Binary or too large to show — open the pull request on GitHub.';
-const SHA = /^[0-9a-f]{40}$/;
+/** A full object id: 40 characters (SHA-1) or 64 (SHA-256). */
+const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const NAME = /^[A-Za-z0-9._-]+$/;
 const dotsOnly = (s) => /^\.+$/.test(s);
 /** The query half of the document URI. The path is the URI's own path, so the tab title and language mode come out right. */
