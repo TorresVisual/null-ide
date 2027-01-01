@@ -24,3 +24,4 @@
 - 2027-01-01: the Windows job applies VSCodium's patches without filling their `!!APP_NAME!!` placeholders (the Linux job does), so the Windows client ships literal `!!APP_NAME!!` in user-visible strings, and VSCodium's report-issue and similar links may be broken there.
 - 2027-01-01: the null-notes end-to-end suite fails 29 of 45 spec files on `23253a3`, mostly typed text never reaching the file, although typing works in the IDE; until fixed it cannot catch regressions.
 - 2027-01-01: null-notes end-to-end runs use the installed app's data folder (`dev.nullnotes.app`) and add test notes to its index and saved versions.
+- 2027-01-01: a null-actions button with a problem matcher and quotes in its command (`python -c "..."`) ran without its effect on Windows, with or without a venv, while the same command in a terminal worked; such buttons may silently fail.
