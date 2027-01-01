@@ -81,6 +81,10 @@ Needs `null.discord.clientId` (the Application ID from the Discord Developer Por
 
 `null-actions.buttons` is an array of status-bar buttons. Edit it in the Action Buttons panel (**Null Actions: Open Settings**, or the gear item in the status bar) or directly in `settings.json`.
 
+Shell buttons in a Python project run in its virtual environment, so `python`, `pytest` and `pip` come from there. The interpreter is the project's `python.defaultInterpreterPath` (workspace or folder setting, given as a path), else `.venv`, else `venv`, checked in the button's working directory first and then in the workspace folder. The terminal title names it, for example `Action: Test (.venv)`; buttons with a problem matcher run as tasks and don't show it. A Windows venv has `python` but no `python3`, and in a venv project a `PATH` set through `terminal.integrated.env.*` is not applied to these terminals. Without any of these, buttons run with your normal `PATH`. A shell profile that rewrites `PATH` can override this.
+
+The environment is used without asking, and a program in it takes precedence over one of the same name on your `PATH`, so only click buttons in projects you trust.
+
 ## Activity, startup, sync, music
 
 | Setting | Default | Meaning |

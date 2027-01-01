@@ -1,5 +1,7 @@
 'use strict';
 
+import type { PythonEnv } from './pythonVenv';
+
 export interface TerminalHandle {
   readonly name: string;
   sendText(text: string, addNewLine?: boolean): void;
@@ -19,7 +21,7 @@ export interface TaskRun extends TerminalExecution {
 
 export interface TerminalHost {
   listTerminals(): TerminalHandle[];
-  createTerminal(options: { name: string; cwd?: string }): TerminalHandle;
+  createTerminal(options: { name: string; cwd?: string; env?: Record<string, string> }): TerminalHandle;
   /**
    * Runs `command` through shell integration so its end and exit code can be
    * observed. Resolves undefined (nothing sent) when shell integration isn't
@@ -28,7 +30,7 @@ export interface TerminalHost {
    */
   execute?(terminal: TerminalHandle, command: string): Promise<TerminalExecution | undefined>;
   /** Runs `command` as a task whose output is scanned by `problemMatcher`. Optional like `execute`. */
-  runTask?(label: string, command: string, options: { cwd?: string; focus?: boolean; problemMatcher: string }): Promise<TaskRun>;
+  runTask?(label: string, command: string, options: { cwd?: string; focus?: boolean; problemMatcher: string; env?: Record<string, string> }): Promise<TaskRun>;
 }
 
 export type ButtonRunState =
@@ -39,12 +41,16 @@ export type StateListener = (buttonId: string, state: ButtonRunState | undefined
 
 const CTRL_C = '';
 
-function terminalNameForLabel(label: string): string {
-  return `Action: ${label}`;
+// The venv is part of the name so a restored terminal is only adopted by a run that wants the same one.
+function terminalNameFor(label: string, python?: PythonEnv): string {
+  return python ? `Action: ${label} (${python.label})` : `Action: ${label}`;
 }
 
 export class TerminalRegistry {
   private cache = new Map<string, TerminalHandle>();
+  // The environment each cached terminal was last used with; a terminal's cannot be changed afterwards.
+  private envKeys = new Map<string, string>();
+  private terminalEnvKeys = new WeakMap<TerminalHandle, string>();
   private states = new Map<string, ButtonRunState>();
   // Settles when the button's current run is over; lets restart wait for Ctrl+C to take effect.
   private runs = new Map<string, Promise<void>>();
@@ -67,12 +73,12 @@ export class TerminalRegistry {
     return this.states.get(buttonId)?.kind === 'running';
   }
 
-  async dispatch(buttonId: string, label: string, command: string, options: { cwd?: string; focus?: boolean; problemMatcher?: string } = {}): Promise<void> {
+  async dispatch(buttonId: string, label: string, command: string, options: { cwd?: string; focus?: boolean; problemMatcher?: string; python?: PythonEnv } = {}): Promise<void> {
     if (options.problemMatcher && this.host.runTask) {
       return this.dispatchTask(buttonId, label, command, { ...options, problemMatcher: options.problemMatcher });
     }
     this.tasks.delete(buttonId);
-    const terminal = this.resolve(buttonId, label, options.cwd);
+    const terminal = this.resolve(buttonId, label, options.cwd, options.python);
     // Mark busy before awaiting: a new terminal may wait for shell integration,
     // and a second click in that window must not type into the starting command.
     const startedAt = this.now();
@@ -94,11 +100,12 @@ export class TerminalRegistry {
     }
   }
 
-  private async dispatchTask(buttonId: string, label: string, command: string, options: { cwd?: string; focus?: boolean; problemMatcher: string }): Promise<void> {
+  private async dispatchTask(buttonId: string, label: string, command: string, options: { cwd?: string; focus?: boolean; problemMatcher: string; python?: PythonEnv }): Promise<void> {
     const startedAt = this.now();
     this.setState(buttonId, { kind: 'running' });
     try {
-      const task = await this.host.runTask!(label, command, options);
+      const { python, ...rest } = options;
+      const task = await this.host.runTask!(label, command, { ...rest, env: python?.env });
       this.tasks.set(buttonId, task);
       this.track(buttonId, task, startedAt);
     } catch (err) {
@@ -136,6 +143,7 @@ export class TerminalRegistry {
 
   forget(buttonId: string): void {
     this.cache.delete(buttonId);
+    this.envKeys.delete(buttonId);
     this.tasks.delete(buttonId);
     this.runs.delete(buttonId);
     this.setState(buttonId, undefined);
@@ -146,8 +154,9 @@ export class TerminalRegistry {
     for (const l of this.listeners) { l(buttonId, state); }
   }
 
-  private resolve(buttonId: string, label: string, cwd?: string): TerminalHandle {
-    const name = terminalNameForLabel(label);
+  private resolve(buttonId: string, label: string, cwd?: string, python?: PythonEnv): TerminalHandle {
+    const name = terminalNameFor(label, python);
+    const envKey = JSON.stringify(python?.env ?? {});
     const live = this.host.listTerminals();
 
     // The cache is keyed by the button's stable id, never by its (editable)
@@ -160,9 +169,17 @@ export class TerminalRegistry {
     // reuses the exact same terminal regardless of what name it was
     // created under.
     const cached = this.cache.get(buttonId);
-    if (cached && live.includes(cached)) {
+    // A busy one is kept whatever its environment: restart and run-anyway target that process.
+    const usable = this.isBusy(buttonId) || this.envKeys.get(buttonId) === envKey;
+    if (cached && usable && live.includes(cached)) {
       return cached;
     }
+    this.envKeys.set(buttonId, envKey);
+    const claim = (terminal: TerminalHandle) => {
+      this.cache.set(buttonId, terminal);
+      this.terminalEnvKeys.set(terminal, envKey);
+      return terminal;
+    };
 
     // No live cached reference (e.g. after an extension-host restart) --
     // look for a terminal VS Code already has open under the *current*
@@ -174,16 +191,14 @@ export class TerminalRegistry {
     // `vscode.window.terminals` is ordered by creation, so the last match
     // is the most recently created one.
     // Skip terminals another button already owns, so same-label buttons don't share one.
-    const claimed = new Set([...this.cache].filter(([id]) => id !== buttonId).map(([, t]) => t));
-    const matches = live.filter(t => t.name === name && !claimed.has(t));
+    // The button's own stale terminal counts as claimed: it has the wrong environment.
+    const claimed = new Set(this.cache.values());
+    // A terminal with an unknown environment is one restored after a reload; its name is all there is to go by.
+    const matches = live.filter(t => t.name === name && !claimed.has(t) && (this.terminalEnvKeys.get(t) ?? envKey) === envKey);
     if (matches.length > 0) {
-      const adopted = matches[matches.length - 1];
-      this.cache.set(buttonId, adopted);
-      return adopted;
+      return claim(matches[matches.length - 1]);
     }
 
-    const created = this.host.createTerminal({ name, cwd });
-    this.cache.set(buttonId, created);
-    return created;
+    return claim(this.host.createTerminal({ name, cwd, env: python?.env }));
   }
 }

@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "compile": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview.json lib/colorPicker.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings-shared.json out/webview-settings-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings.json lib/settings.js",
-    "test": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings-shared.json out/webview-settings-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings.json lib/settings.js && node --test out/buttonConfig.test.js out/variableResolver.test.js out/terminalRegistry.test.js out/buttonState.test.js out/projectDetector.test.js out/npmScriptsProvider.test.js out/settingsDom.test.js out/settingsModel.test.js",
+    "test": "tsc -p tsconfig.json && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings-shared.json out/webview-settings-shared.js && node ../../scripts/bundle-webview.mjs tsconfig.webview-settings.json lib/settings.js && node --test out/buttonConfig.test.js out/variableResolver.test.js out/terminalRegistry.test.js out/buttonState.test.js out/projectDetector.test.js out/npmScriptsProvider.test.js out/pythonVenv.test.js out/settingsDom.test.js out/settingsModel.test.js",
     "pretest:integration": "tsc -p tsconfig.json",
     "test:integration": "node ./out/test/runTest.js"
   },

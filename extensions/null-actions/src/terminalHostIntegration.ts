@@ -15,8 +15,8 @@ export class VscodeTerminalHost implements TerminalHost {
     return [...vscode.window.terminals];
   }
 
-  createTerminal(options: { name: string; cwd?: string }): TerminalHandle {
-    const terminal = vscode.window.createTerminal({ name: options.name, cwd: options.cwd });
+  createTerminal(options: { name: string; cwd?: string; env?: Record<string, string> }): TerminalHandle {
+    const terminal = vscode.window.createTerminal({ name: options.name, cwd: options.cwd, env: options.env });
     this.createdAt.set(terminal, Date.now());
     return terminal;
   }
@@ -43,7 +43,7 @@ export class VscodeTerminalHost implements TerminalHost {
     return { exitCode };
   }
 
-  async runTask(label: string, command: string, options: { cwd?: string; focus?: boolean; problemMatcher: string }): Promise<TaskRun> {
+  async runTask(label: string, command: string, options: { cwd?: string; focus?: boolean; problemMatcher: string; env?: Record<string, string> }): Promise<TaskRun> {
     const name = `Action: ${label}`;
     // Scope to the folder that owns the cwd (multi-root), else the first folder.
     const owner = options.cwd ? vscode.workspace.getWorkspaceFolder(vscode.Uri.file(options.cwd)) : undefined;
@@ -52,7 +52,7 @@ export class VscodeTerminalHost implements TerminalHost {
       owner ?? vscode.workspace.workspaceFolders?.[0] ?? vscode.TaskScope.Workspace,
       name,
       'null-actions',
-      new vscode.ShellExecution(command, { cwd: options.cwd }),
+      new vscode.ShellExecution(command, { cwd: options.cwd, env: options.env }),
       [options.problemMatcher],
     );
     task.presentationOptions = {

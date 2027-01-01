@@ -3,6 +3,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { ActionButtonConfig, OnBusy } from './buttonConfig';
+import { findPythonEnv, PythonEnv } from './pythonVenv';
 import { resolveVariables, VariableContext } from './variableResolver';
 import { TerminalRegistry } from './terminalRegistry';
 import { activeWorkspaceFolder } from './workspaceFolder';
@@ -23,6 +24,18 @@ function buildVariableContext(): VariableContext {
     lineNumber: editor ? String(editor.selection.active.line + 1) : undefined,
     env: process.env,
   };
+}
+
+/** The venv of the folder the button runs in, or the interpreter that project configured. */
+function pythonEnvFor(cwd: string | undefined): PythonEnv | undefined {
+  const folder = (cwd ? vscode.workspace.getWorkspaceFolder(vscode.Uri.file(cwd)) : undefined) ?? activeWorkspaceFolder();
+  const dirs = [...new Set([cwd, folder?.uri.fsPath].filter((d): d is string => !!d))];
+  if (dirs.length === 0) { return undefined; }
+  // Only what the project sets: a user-wide interpreter must not override a project's venv.
+  const setting = vscode.workspace.getConfiguration('python', folder?.uri).inspect<string>('defaultInterpreterPath');
+  const value = setting?.workspaceFolderValue ?? setting?.workspaceValue;
+  const configured = value ? resolveVariables(value, { workspaceFolder: folder?.uri.fsPath, env: process.env }) : undefined;
+  return findPythonEnv({ dirs, root: folder?.uri.fsPath, configured, platform: process.platform, processEnv: process.env });
 }
 
 export async function runButton(button: ActionButtonConfig, registry: TerminalRegistry): Promise<void> {
@@ -50,7 +63,8 @@ export async function runButton(button: ActionButtonConfig, registry: TerminalRe
   const cwd = button.cwd ? resolve(button.cwd) : ctx.workspaceFolder;
   const command = resolve(button.command);
   if (refuseIfUnresolved()) { return; }
-  const run = () => registry.dispatch(button.id, button.label, command, { cwd, focus: button.focus, problemMatcher: button.problemMatcher });
+  const python = pythonEnvFor(cwd);
+  const run = () => registry.dispatch(button.id, button.label, command, { cwd, focus: button.focus, problemMatcher: button.problemMatcher, python });
 
   if (!registry.isBusy(button.id)) {
     await run();

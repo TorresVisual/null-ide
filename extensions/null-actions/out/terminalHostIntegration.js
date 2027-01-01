@@ -45,7 +45,7 @@ class VscodeTerminalHost {
         return [...vscode.window.terminals];
     }
     createTerminal(options) {
-        const terminal = vscode.window.createTerminal({ name: options.name, cwd: options.cwd });
+        const terminal = vscode.window.createTerminal({ name: options.name, cwd: options.cwd, env: options.env });
         this.createdAt.set(terminal, Date.now());
         return terminal;
     }
@@ -79,7 +79,7 @@ class VscodeTerminalHost {
         const name = `Action: ${label}`;
         // Scope to the folder that owns the cwd (multi-root), else the first folder.
         const owner = options.cwd ? vscode.workspace.getWorkspaceFolder(vscode.Uri.file(options.cwd)) : undefined;
-        const task = new vscode.Task({ type: 'shell' }, owner ?? vscode.workspace.workspaceFolders?.[0] ?? vscode.TaskScope.Workspace, name, 'null-actions', new vscode.ShellExecution(command, { cwd: options.cwd }), [options.problemMatcher]);
+        const task = new vscode.Task({ type: 'shell' }, owner ?? vscode.workspace.workspaceFolders?.[0] ?? vscode.TaskScope.Workspace, name, 'null-actions', new vscode.ShellExecution(command, { cwd: options.cwd, env: options.env }), [options.problemMatcher]);
         task.presentationOptions = {
             reveal: options.focus ? vscode.TaskRevealKind.Always : vscode.TaskRevealKind.Silent,
             focus: options.focus,

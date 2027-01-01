@@ -282,3 +282,65 @@ test('two buttons sharing a label adopt different restored terminals instead of 
   assert.deepStrictEqual(b.sentTexts, ['cmd one']);
   assert.deepStrictEqual(a.sentTexts, ['cmd two']);
 });
+
+class EnvHost extends FakeTerminalHost {
+  public created: { name: string; env?: Record<string, string> }[] = [];
+  createTerminal(options: { name: string; env?: Record<string, string> }): TerminalHandle {
+    this.created.push({ name: options.name, env: options.env });
+    return super.createTerminal(options);
+  }
+}
+
+const venv = { label: '.venv', env: { VIRTUAL_ENV: '/p/.venv', PATH: '/p/.venv/bin' } };
+
+test('a Python environment is given to the new terminal and named in its title', async () => {
+  const host = new EnvHost();
+  await new TerminalRegistry(host).dispatch('test', 'Test', 'pytest', { python: venv });
+  assert.deepStrictEqual(host.created, [{ name: 'Action: Test (.venv)', env: venv.env }]);
+});
+
+test('a terminal opened without the environment is left open and not reused once a venv exists', async () => {
+  const host = new EnvHost();
+  const registry = new TerminalRegistry(host);
+  await registry.dispatch('test', 'Test', 'pytest');
+  await registry.dispatch('test', 'Test', 'pytest', { python: venv });
+  await registry.dispatch('test', 'Test', 'pytest', { python: venv });
+  assert.deepStrictEqual(host.terminals.map(t => [t.name, t.sentTexts.length]), [['Action: Test', 1], ['Action: Test (.venv)', 2]]);
+});
+
+test('a terminal of another venv with the same folder name is not reused', async () => {
+  const host = new EnvHost();
+  const registry = new TerminalRegistry(host);
+  await registry.dispatch('test', 'Test', 'pytest', { python: venv });
+  await registry.dispatch('test', 'Test', 'pytest', { python: { label: '.venv', env: { VIRTUAL_ENV: '/q/.venv', PATH: '/q/.venv/bin' } } });
+  assert.strictEqual(host.created.length, 2);
+});
+
+test('a restored terminal titled with the venv is adopted after a reload', async () => {
+  const restored = new FakeTerminal('Action: Test (.venv)');
+  const host = new EnvHost([restored]);
+  await new TerminalRegistry(host).dispatch('test', 'Test', 'pytest', { python: venv });
+  assert.strictEqual(host.created.length, 0);
+  assert.deepStrictEqual(restored.sentTexts, ['pytest']);
+});
+
+test('a problem-matcher task receives the environment', async () => {
+  let seen: Record<string, string> | undefined;
+  const host = new EnvHost();
+  (host as TerminalHost).runTask = async (_label, _command, options) => {
+    seen = options.env;
+    return { exitCode: Promise.resolve(0), terminate() {}, show() {} };
+  };
+  await new TerminalRegistry(host).dispatch('test', 'Test', 'pytest', { python: venv, problemMatcher: '$python' });
+  assert.deepStrictEqual(seen, venv.env);
+});
+
+test('a third venv does not adopt a terminal that was opened for another one', async () => {
+  const host = new EnvHost();
+  const registry = new TerminalRegistry(host);
+  const env = (root: string) => ({ python: { label: '.venv', env: { VIRTUAL_ENV: `${root}/.venv` } } });
+  for (const root of ['/a', '/b', '/a', '/c']) {
+    await registry.dispatch('test', 'Test', 'pytest', env(root));
+  }
+  assert.deepStrictEqual(host.created.map(c => c.env?.VIRTUAL_ENV), ['/a/.venv', '/b/.venv', '/c/.venv']);
+});

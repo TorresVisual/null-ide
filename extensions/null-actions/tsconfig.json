@@ -24,6 +24,8 @@
     "src/projectDetector.ts",
     "src/projectDetector.test.ts",
     "src/envApi.ts",
+    "src/pythonVenv.ts",
+    "src/pythonVenv.test.ts",
     "src/npmScriptsProvider.ts",
     "src/npmScriptsProvider.test.ts",
     "src/buttonConfigIntegration.ts",

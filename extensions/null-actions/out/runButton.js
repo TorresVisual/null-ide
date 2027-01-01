@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.runButton = runButton;
 const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
+const pythonVenv_1 = require("./pythonVenv");
 const variableResolver_1 = require("./variableResolver");
 const workspaceFolder_1 = require("./workspaceFolder");
 function buildVariableContext() {
@@ -53,6 +54,19 @@ function buildVariableContext() {
         lineNumber: editor ? String(editor.selection.active.line + 1) : undefined,
         env: process.env,
     };
+}
+/** The venv of the folder the button runs in, or the interpreter that project configured. */
+function pythonEnvFor(cwd) {
+    const folder = (cwd ? vscode.workspace.getWorkspaceFolder(vscode.Uri.file(cwd)) : undefined) ?? (0, workspaceFolder_1.activeWorkspaceFolder)();
+    const dirs = [...new Set([cwd, folder?.uri.fsPath].filter((d) => !!d))];
+    if (dirs.length === 0) {
+        return undefined;
+    }
+    // Only what the project sets: a user-wide interpreter must not override a project's venv.
+    const setting = vscode.workspace.getConfiguration('python', folder?.uri).inspect('defaultInterpreterPath');
+    const value = setting?.workspaceFolderValue ?? setting?.workspaceValue;
+    const configured = value ? (0, variableResolver_1.resolveVariables)(value, { workspaceFolder: folder?.uri.fsPath, env: process.env }) : undefined;
+    return (0, pythonVenv_1.findPythonEnv)({ dirs, root: folder?.uri.fsPath, configured, platform: process.platform, processEnv: process.env });
 }
 async function runButton(button, registry) {
     if (button.saveAll) {
@@ -82,7 +96,8 @@ async function runButton(button, registry) {
     if (refuseIfUnresolved()) {
         return;
     }
-    const run = () => registry.dispatch(button.id, button.label, command, { cwd, focus: button.focus, problemMatcher: button.problemMatcher });
+    const python = pythonEnvFor(cwd);
+    const run = () => registry.dispatch(button.id, button.label, command, { cwd, focus: button.focus, problemMatcher: button.problemMatcher, python });
     if (!registry.isBusy(button.id)) {
         await run();
         return;
