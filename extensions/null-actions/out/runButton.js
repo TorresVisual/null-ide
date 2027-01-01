@@ -56,7 +56,7 @@ function buildVariableContext() {
     };
 }
 /** The venv of the folder the button runs in, or the interpreter that project configured. */
-function pythonEnvFor(cwd) {
+function pythonEnvFor(cwd, command) {
     const folder = (cwd ? vscode.workspace.getWorkspaceFolder(vscode.Uri.file(cwd)) : undefined) ?? (0, workspaceFolder_1.activeWorkspaceFolder)();
     const dirs = [...new Set([cwd, folder?.uri.fsPath].filter((d) => !!d))];
     if (dirs.length === 0) {
@@ -66,7 +66,9 @@ function pythonEnvFor(cwd) {
     const setting = vscode.workspace.getConfiguration('python', folder?.uri).inspect('defaultInterpreterPath');
     const value = setting?.workspaceFolderValue ?? setting?.workspaceValue;
     const configured = value ? (0, variableResolver_1.resolveVariables)(value, { workspaceFolder: folder?.uri.fsPath, env: process.env }) : undefined;
-    return (0, pythonVenv_1.findPythonEnv)({ dirs, root: folder?.uri.fsPath, configured, platform: process.platform, processEnv: process.env });
+    const os = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'osx' : 'linux';
+    const terminalEnv = vscode.workspace.getConfiguration('terminal.integrated', folder?.uri).get(`env.${os}`);
+    return (0, pythonVenv_1.findPythonEnv)({ dirs, root: folder?.uri.fsPath, configured, platform: process.platform, processEnv: process.env, terminalEnv, command });
 }
 async function runButton(button, registry) {
     if (button.saveAll) {
@@ -96,8 +98,14 @@ async function runButton(button, registry) {
     if (refuseIfUnresolved()) {
         return;
     }
-    const python = pythonEnvFor(cwd);
-    const run = () => registry.dispatch(button.id, button.label, command, { cwd, focus: button.focus, problemMatcher: button.problemMatcher, python });
+    const python = pythonEnvFor(cwd, command);
+    const run = () => {
+        if (python?.foreignNames) {
+            const names = python.foreignNames.map(n => `\`${n}\``).join(' and ');
+            void vscode.window.showWarningMessage(`"${button.label}": ${names} is not the interpreter of ${python.label}; it is looked up on your PATH.`);
+        }
+        return registry.dispatch(button.id, button.label, command, { cwd, focus: button.focus, problemMatcher: button.problemMatcher, python });
+    };
     if (!registry.isBusy(button.id)) {
         await run();
         return;

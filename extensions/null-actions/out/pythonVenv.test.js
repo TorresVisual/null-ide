@@ -128,4 +128,39 @@ function folder(t, ...files) {
         node_assert_1.default.strictEqual((0, pythonVenv_1.findPythonEnv)({ dirs: [root], configured, platform: 'win32', processEnv: {} }), undefined, configured);
     }
 });
+(0, node_test_1.test)('PATH entries from terminal.integrated.env stay behind the venv', t => {
+    const root = folder(t, 'venv/Scripts/python.exe');
+    const found = (0, pythonVenv_1.findPythonEnv)({
+        dirs: [root], platform: 'win32', processEnv: { Path: 'C:/Windows' },
+        terminalEnv: { PATH: 'C:/tools;${env:PATH};${workspaceFolder}/bin' },
+    });
+    node_assert_1.default.strictEqual(found?.env.Path, `${path.join(root, 'venv', 'Scripts')};C:/tools;C:/Windows;${root}/bin`);
+});
+(0, node_test_1.test)('a terminal.integrated.env that removes PATH leaves only the venv on it', t => {
+    const root = folder(t, '.venv/bin/python');
+    const found = (0, pythonVenv_1.findPythonEnv)({ dirs: [root], platform: 'linux', processEnv: { PATH: '/usr/bin' }, terminalEnv: { PATH: null } });
+    node_assert_1.default.strictEqual(found?.env.PATH, path.join(root, '.venv', 'bin'));
+});
+(0, node_test_1.test)('python3 in a Windows venv is reported: the venv has only python.exe', t => {
+    const root = folder(t, '.venv/Scripts/python.exe');
+    const names = (command) => (0, pythonVenv_1.findPythonEnv)({ dirs: [root], platform: 'win32', processEnv: {}, command })?.foreignNames;
+    node_assert_1.default.deepStrictEqual(names('python3 -c "import sys"'), ['python3']);
+    node_assert_1.default.deepStrictEqual(names('cd src && python3.exe main.py'), ['python3']);
+    for (const command of ['python main.py', 'C:/py/python3 main.py', 'python3-config --libs', 'echo mypython3']) {
+        node_assert_1.default.strictEqual(names(command), undefined, command);
+    }
+});
+(0, node_test_1.test)('python next to a configured versioned interpreter is reported when it is missing or another file', t => {
+    const root = folder(t, 'x/bin/python3.12', 'y/bin/python3.12', 'y/bin/python');
+    for (const configured of ['x/bin/python3.12', 'y/bin/python3.12']) {
+        const found = (0, pythonVenv_1.findPythonEnv)({ dirs: [root], configured, platform: 'linux', processEnv: {}, command: 'python main.py' });
+        node_assert_1.default.deepStrictEqual(found?.foreignNames, ['python'], configured);
+    }
+});
+(0, node_test_1.test)('python that links to the configured versioned interpreter is not reported', { skip: process.platform === 'win32' }, t => {
+    const root = folder(t, 'x/bin/python3.12');
+    fs.symlinkSync('python3.12', path.join(root, 'x', 'bin', 'python'));
+    const found = (0, pythonVenv_1.findPythonEnv)({ dirs: [root], configured: 'x/bin/python3.12', platform: 'linux', processEnv: {}, command: 'python main.py' });
+    node_assert_1.default.strictEqual(found?.foreignNames, undefined);
+});
 //# sourceMappingURL=pythonVenv.test.js.map

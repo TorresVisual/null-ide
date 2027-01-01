@@ -70,13 +70,45 @@ function detectedInterpreter({ dirs, root, platform }) {
     }
     return undefined;
 }
+/** `PATH` as a terminal would have it: the configured entry, if any, over the inherited one. */
+function terminalPath({ terminalEnv = {}, processEnv, platform, root, dirs }) {
+    // Windows spells it `Path`; a second key with another case would not replace it.
+    const find = (env, name) => Object.keys(env).find(k => (platform === 'win32' ? k.toUpperCase() === name.toUpperCase() : k === name));
+    const inherited = (name) => processEnv[find(processEnv, name) ?? name];
+    const key = find(processEnv, 'PATH') ?? 'PATH';
+    const configuredKey = find(terminalEnv, 'PATH');
+    if (configuredKey === undefined) {
+        return { key, value: processEnv[key] };
+    }
+    const value = terminalEnv[configuredKey]
+        ?.replace(/\$\{env:([^}]+)\}/g, (_, name) => inherited(name) ?? '')
+        .replace(/\$\{workspaceFolder\}/g, () => root ?? dirs[0] ?? '');
+    return { key, value };
+}
+/** Which of `python` and `python3` the command calls although it would not reach `interpreter`. */
+function foreignNames(command, interpreter, binDirs, venv, platform) {
+    const windows = platform === 'win32';
+    // Only a bare name is looked up on PATH; `./python` or `/usr/bin/python` says which one is meant.
+    const called = new Set([...command.matchAll(/(?<=^|[\s;&|("'])(python3?)(?:\.exe)?(?=$|[\s;&|)"'])/g)].map(m => m[1]));
+    return [...called].filter(name => {
+        const found = binDirs.map(dir => path.join(dir, windows ? `${name}.exe` : name)).find(isFile);
+        if (!found) {
+            return true;
+        }
+        // Every name in a venv, or beside a Windows python.exe, belongs to that install.
+        if (venv || (windows && path.basename(interpreter).toLowerCase() === 'python.exe')) {
+            return false;
+        }
+        return fs.realpathSync(found) !== fs.realpathSync(interpreter);
+    });
+}
 /** The Python environment a button should run in; undefined leaves its environment alone. */
 function findPythonEnv(query) {
     const interpreter = configuredInterpreter(query) ?? detectedInterpreter(query);
     if (!interpreter) {
         return undefined;
     }
-    const { platform, processEnv } = query;
+    const { platform, command } = query;
     const binDir = path.dirname(interpreter);
     const parent = path.dirname(binDir);
     const venv = /^(bin|scripts)$/i.test(path.basename(binDir)) && (isFile(path.join(parent, 'pyvenv.cfg')) || VENV_DIRS.includes(path.basename(parent)))
@@ -85,11 +117,11 @@ function findPythonEnv(query) {
     // A Windows install or conda env keeps pip and pytest in Scripts, beside python.exe rather than with it.
     const scripts = path.join(binDir, 'Scripts');
     const binDirs = platform === 'win32' && !venv && fs.existsSync(scripts) ? [binDir, scripts] : [binDir];
-    // Windows spells it `Path`; a second key with another case would not replace it.
-    const pathKey = Object.keys(processEnv).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
-    const oldPath = processEnv[pathKey];
+    const { key: pathKey, value: oldPath } = terminalPath(query);
     const delimiter = platform === 'win32' ? ';' : ':';
+    const foreign = command ? foreignNames(command, interpreter, binDirs, venv, platform) : [];
     return {
+        ...(foreign.length ? { foreignNames: foreign } : {}),
         // `bin` says nothing about which Python it is.
         label: venv ? path.basename(venv) : /^(bin|scripts)$/i.test(path.basename(binDir)) ? path.parse(interpreter).base : path.basename(binDir),
         env: {
