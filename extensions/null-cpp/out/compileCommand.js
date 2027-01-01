@@ -155,7 +155,10 @@ function gnuArgs(args, opt) {
     const kept = [];
     for (let i = 0; i < args.length; i++) {
         const a = args[i];
-        if (a === '-o' || a === '-MF' || a === '-MT' || a === '-MQ') {
+        if (a === '-Xclang' && args[i + 1] === '-include-pch') {
+            i += 3;
+        }
+        else if (a === '-o' || a === '-MF' || a === '-MT' || a === '-MQ' || a === '-include-pch') {
             i++;
         }
         else if (!/^(-c|-o.+|-M|-MM|-MD|-MMD|-MP|-flto.*|-gsplit-dwarf)$/.test(a) && !(opt !== 'preset' && /^-O/.test(a))) {
@@ -176,8 +179,10 @@ const CLANG_CL_OPT = {
     O2: ['/O2'],
     O3: ['/clang:-O3'],
 };
-// Outputs (object, listing, program database) and link-time code generation, which emits no assembly.
-const MSVC_DROP = /^([/-](c|Fo.*|Fa.*|FA.*|Fd.*|Fe.*|FS|Zi|ZI|GL)|-flto.*)$/;
+// Outputs (object, listing, program database), link-time code generation, which emits no assembly,
+// and precompiled headers: one built with other flags is an error, and `/Yc` would overwrite it.
+// CMake also passes the header with `/FI`, which includes it as text.
+const MSVC_DROP = /^([/-](c|Fo.*|Fa.*|FA.*|Fd.*|Fe.*|Fp.*|Yu.*|Yc.*|FS|Zi|ZI|GL)|-flto.*)$/;
 // `/RTC1`, which Debug presets pass, is an error together with `/O2`.
 const MSVC_OPT_FLAGS = /^([/-](O[12bdxstyig]\w*|RTC\w+)|\/clang:-O.*)$/;
 function buildAsmCommand(entry, options) {

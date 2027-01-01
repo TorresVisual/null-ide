@@ -45,6 +45,7 @@ const path = __importStar(require("node:path"));
 const asmListing_1 = require("./asmListing");
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'src', 'testdata', name), 'utf8').replaceAll('\r\n', '\n');
 const isMain = (file) => /main\.cpp$/.test(file);
+const isOwn = (file) => /first\.cpp$/.test(file);
 const PICK = { start: 9, end: 18 };
 const LISTINGS = [
     ['gcc -O0', (0, asmListing_1.parseGnuAsm)(read('gcc-O0.s'))],
@@ -137,5 +138,44 @@ const SYMBOLS = [
     strict_1.default.equal((0, asmListing_1.functionNamed)(SYMBOLS, 'size', 9)?.start, 8);
     strict_1.default.equal((0, asmListing_1.functionNamed)(SYMBOLS, 'size', 2)?.start, 3);
     strict_1.default.equal((0, asmListing_1.functionNamed)(SYMBOLS, 'gone', 2), undefined);
+});
+const ofFile = (name) => (file) => file === name;
+(0, node_test_1.test)('clang DWARF: joins the directory and name of a .file directive', () => {
+    const listing = (0, asmListing_1.parseGnuAsm)(read('clang-O0-split.s'));
+    const view = (0, asmListing_1.selectAsm)(listing, { isSource: ofFile('/mnt/c/proj/src/main.cpp'), range: PICK });
+    strict_1.default.match(view.lines[0] ?? '', /pick/);
+});
+(0, node_test_1.test)('appends the data that shown code refers to, wherever the compiler put it', () => {
+    const clang = (0, asmListing_1.selectAsm)((0, asmListing_1.parseGnuAsm)(read('clang-O0-split.s')), { isSource: ofFile('/mnt/c/proj/src/main.cpp'), range: PICK });
+    const text = clang.lines.join('\n');
+    strict_1.default.match(text, /^\.LJTI0_0:/m);
+    strict_1.default.match(text, /\.long\s+\.LBB0_\d+-\.LJTI0_0/);
+    // The labels the table jumps to are therefore used.
+    strict_1.default.match(text, /^\.LBB0_1:/m);
+    const gccO2 = (0, asmListing_1.selectAsm)(LISTINGS[1][1], { isSource: isMain, range: PICK }).lines.join('\n');
+    strict_1.default.match(gccO2, /^CSWTCH\.3:\n\s+\.long\s+11/m);
+});
+(0, node_test_1.test)('a function that starts with code inlined from a header is still shown', () => {
+    const view = (0, asmListing_1.selectAsm)((0, asmListing_1.parseGnuAsm)(read('clangcl-O2-inline.asm')), { isSource: isOwn, range: { start: 3, end: 5 } });
+    strict_1.default.match(view.lines[0] ?? '', /first/);
+});
+(0, node_test_1.test)('a function is placed by where it is declared, not by code inlined into it from further down', () => {
+    const listing = (0, asmListing_1.parseGnuAsm)(['f:', '\t.file 1 "a.cpp"', '\t.loc 1 3 0', '\tpush\trbp', '\t.loc 1 30 0', '\tinc\teax', '\t.loc 1 4 0', '\tret', '.Lfunc_end0:'].join('\n'));
+    const options = { isSource: ofFile('a.cpp') };
+    strict_1.default.equal((0, asmListing_1.selectAsm)(listing, { ...options, range: { start: 3, end: 5 } }).lines[0], 'f:');
+    strict_1.default.deepEqual((0, asmListing_1.selectAsm)(listing, { ...options, range: { start: 29, end: 31 } }).lines, []);
+});
+(0, node_test_1.test)('decodes non-ASCII paths from octal escapes and from an ANSI listing', () => {
+    const listing = (0, asmListing_1.parseGnuAsm)(['f:', '\t.file 1 "M\\303\\274ller/a.cpp"', '\t.loc 1 1 0', '\tret'].join('\n'));
+    strict_1.default.equal(listing.lines[3].source?.file, 'Müller/a.cpp');
+    strict_1.default.equal((0, asmListing_1.decodeListing)(Buffer.from('; File Müller', 'utf8')), '; File Müller');
+    strict_1.default.equal((0, asmListing_1.decodeListing)(Buffer.from('; File Müller', 'latin1')), '; File Müller');
+});
+(0, node_test_1.test)('leaves string literal symbols alone, which demangle to a useless placeholder', () => {
+    strict_1.default.deepEqual((0, asmListing_1.mangledSymbols)(['\tlea\trcx, OFFSET FLAT:??_C@_03PMGGPEJJ@?$CFd?6@']), []);
+});
+(0, node_test_1.test)('splits symbols into batches that fit a command line', () => {
+    strict_1.default.deepEqual((0, asmListing_1.batches)(['aaaa', 'bbbb', 'cccc'], 10), [['aaaa', 'bbbb'], ['cccc']]);
+    strict_1.default.deepEqual((0, asmListing_1.batches)(['x'.repeat(20), 'y'], 10), [['x'.repeat(20)], ['y']]);
 });
 //# sourceMappingURL=asmListing.test.js.map

@@ -83,4 +83,13 @@ const clLine = 'C:\\VS\\cl.exe /nologo /TP /DWIN32 /Zi /Ob0 /Od /RTC1 -MDd /FoCM
         args: ['-d', 'Ubuntu', '--cd', '/mnt/c/p', '--exec', '/usr/bin/g++', '-DA="x y"', 'a;b.cpp'],
     });
 });
+(0, node_test_1.test)('MSVC drivers: includes a precompiled header as text instead of reusing or rewriting it', () => {
+    const cmd = (0, compileCommand_1.buildAsmCommand)({ directory: 'C:/p/build', file: 'C:/p/a.cpp', command: 'cl.exe /Zi /YuC:/p/pch.hxx /Fpx.pch /FIC:/p/pch.hxx /Ycstdafx.h -c C:\\p\\a.cpp' }, { ...out, opt: 'preset', isWsl: false });
+    strict_1.default.ok(!cmd.args.some((a) => /^\/(Yu|Yc|Fp)/.test(a)));
+    strict_1.default.ok(cmd.args.includes('/FIC:/p/pch.hxx'));
+});
+(0, node_test_1.test)('Clang: drops the precompiled header but keeps the header it stands for', () => {
+    const cmd = (0, compileCommand_1.buildAsmCommand)({ directory: '/b', file: '/p/a.cpp', command: 'clang++ -Xclang -include-pch -Xclang /b/h.pch -Xclang -include -Xclang /b/h.hxx -c /p/a.cpp' }, { ...out, opt: 'O2', isWsl: true });
+    strict_1.default.deepEqual(cmd.args.slice(0, 5), ['-Xclang', '-include', '-Xclang', '/b/h.hxx', '/p/a.cpp']);
+});
 //# sourceMappingURL=compileCommand.test.js.map

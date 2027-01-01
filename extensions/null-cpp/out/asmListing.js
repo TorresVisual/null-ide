@@ -1,11 +1,13 @@
 "use strict";
 /** Parses assembly listings (GNU-style `.s` and MSVC `.asm`) and picks what the assembly view shows. */
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.decodeListing = decodeListing;
 exports.parseGnuAsm = parseGnuAsm;
 exports.parseMsvcListing = parseMsvcListing;
 exports.selectAsm = selectAsm;
 exports.mangledSymbols = mangledSymbols;
 exports.applyDemangled = applyDemangled;
+exports.batches = batches;
 exports.functionAt = functionAt;
 exports.functionNamed = functionNamed;
 function splitLines(text) {
@@ -13,17 +15,36 @@ function splitLines(text) {
 }
 const GNU_LABEL = /^("[^"]+"|[A-Za-z_?$@][^\s:#"]*):/;
 const GNU_FUNCTION_END = /^\.(LFE\d+|Lfunc_end\d+):/;
+/** The assembler escapes non-ASCII path bytes as `\\303\\274`. */
+function unescapePath(quoted) {
+    const bytes = quoted.replace(/\\([0-7]{1,3}|.)/g, (_, escaped) => /^[0-7]/.test(escaped) ? String.fromCharCode(parseInt(escaped, 8)) : escaped);
+    // Only an escaped path holds single bytes to reassemble; any other is already text.
+    return /\\[0-7]/.test(quoted) ? Buffer.from(bytes, 'latin1').toString('utf8') : bytes;
+}
+/** A listing as text: `cl` writes paths in the ANSI code page, the others UTF-8. */
+function decodeListing(bytes) {
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    }
+    catch {
+        return bytes.toString('latin1');
+    }
+}
 function parseGnuAsm(text) {
     const files = new Map();
     const lines = [];
     const functions = [];
+    // CodeView numbers each inlined call; the rest are the functions themselves.
+    const inlined = new Set();
     let open;
+    let home;
     let source;
     const close = () => {
         if (open !== undefined) {
-            functions.push({ start: open, end: lines.length });
+            functions.push({ start: open, end: lines.length, home });
             open = undefined;
         }
+        home = undefined;
         source = undefined;
     };
     for (const line of splitLines(text)) {
@@ -31,16 +52,30 @@ function parseGnuAsm(text) {
         // `.file 1 "name"`, `.file 0 "dir" "name"`, `.cv_file 1 "name" "checksum" 1`
         const file = /^\.(cv_)?file\s+(\d+)\s+"((?:[^"\\]|\\.)*)"(?:\s+"((?:[^"\\]|\\.)*)")?/.exec(trimmed);
         // `.loc file line col`, `.cv_loc function file line col`
-        const loc = /^\.(?:loc|cv_loc\s+\d+)\s+(\d+)\s+(\d+)/.exec(trimmed);
+        const loc = /^\.(?:loc|cv_loc\s+(\d+))\s+(\d+)\s+(\d+)/.exec(trimmed);
+        const inlineSite = /^\.cv_inline_site_id\s+(\d+)/.exec(trimmed);
+        if (inlineSite) {
+            inlined.add(inlineSite[1]);
+        }
         if (file) {
             const [, codeview, number, first, second] = file;
-            const name = !codeview && second !== undefined ? second : first;
-            files.set(number, name.replace(/\\(.)/g, '$1'));
+            let name = unescapePath(first);
+            // DWARF 5 gives directory and name; CodeView's second string is a checksum.
+            if (!codeview && second !== undefined) {
+                const base = unescapePath(second);
+                name = /^([a-z]:|[\\/])/i.test(base) ? base : `${name}/${base}`;
+            }
+            files.set(number, name);
         }
         else if (loc) {
-            const name = files.get(loc[1]);
-            const number = Number(loc[2]);
+            const [, site, fileNumber, lineNumber] = loc;
+            const name = files.get(fileNumber);
+            const number = Number(lineNumber);
             source = name !== undefined && number > 0 ? { file: name, line: number } : undefined;
+            // The first location that is not inlined code is where the function is declared.
+            if (!home && source && !(site !== undefined && inlined.has(site))) {
+                home = source;
+            }
         }
         else if (GNU_LABEL.test(line)) {
             close();
@@ -59,6 +94,7 @@ function parseMsvcListing(text) {
     const lines = [];
     const functions = [];
     let open;
+    let home;
     let file;
     let source;
     for (const line of splitLines(text)) {
@@ -68,18 +104,21 @@ function parseMsvcListing(text) {
         const lineMarker = /^; (?:Line (\d+)$|(\d+)\s+:)/.exec(trimmed);
         if (fileMarker) {
             file = fileMarker[1];
+            // The first marker after `PROC` names the function's own file.
+            home ??= { file };
         }
         else if (lineMarker) {
             source = file === undefined ? undefined : { file, line: Number(lineMarker[1] ?? lineMarker[2]) };
         }
         else if (/\sPROC\b/.test(line) && !/^(EXTRN|PUBLIC)/.test(line)) {
             open = lines.length;
+            home = undefined;
             source = undefined;
         }
         const instruction = /^\s/.test(line) && trimmed !== '' && !trimmed.startsWith(';');
         lines.push({ text: line, source: instruction && open !== undefined ? source : undefined });
         if (/\sENDP\b/.test(line) && open !== undefined) {
-            functions.push({ start: open, end: lines.length });
+            functions.push({ start: open, end: lines.length, home: home ?? (file === undefined ? undefined : { file }) });
             open = undefined;
         }
     }
@@ -95,22 +134,46 @@ function isCode(trimmed) {
     return trimmed !== '' && !/^[.;#]/.test(trimmed) && !LOCAL_LABEL.test(trimmed) && !/\sENDP\b/.test(trimmed);
 }
 /**
- * A function is the chosen one if the last line it takes from the source file lies in the range:
- * the first one can belong to another function whose body was inlined at the top.
+ * A function is the chosen one if its declaration lies in the range. MSVC listings do not name that
+ * line, so there it is the last line taken from its own file: inlined code can come before it.
  */
 function belongsTo(listing, fn, options) {
     const body = listing.lines.slice(fn.start, fn.end);
-    // The first located line names the function's own file; later ones can be inlined headers.
-    const home = body.find((l) => l.source)?.source?.file;
-    if (home === undefined || !options.isSource(home)) {
+    const { home } = fn;
+    if (!home || !options.isSource(home.file)) {
         return false;
     }
     if (!options.range) {
         return true;
     }
-    const last = Math.max(...body.filter((l) => l.source?.file === home).map((l) => l.source.line));
-    return last >= options.range.start && last <= options.range.end;
+    const line = home.line ?? Math.max(...body.filter((l) => l.source?.file === home.file).map((l) => l.source.line));
+    return line >= options.range.start && line <= options.range.end;
 }
+/** Labelled data blocks (jump tables, constants), by label. */
+function dataBlocks(lines) {
+    const blocks = new Map();
+    lines.forEach((line, i) => {
+        const label = LOCAL_LABEL.exec(line.text)?.[1] ?? GNU_LABEL.exec(line.text)?.[1];
+        if (label === undefined) {
+            return;
+        }
+        const data = [];
+        for (let j = i + 1; j < lines.length; j++) {
+            const trimmed = lines[j].text.trim();
+            if (DATA.test(trimmed)) {
+                data.push(j);
+            }
+            else if (!/^\.(p2)?align\b/.test(trimmed)) {
+                break;
+            }
+        }
+        if (data.length > 0) {
+            blocks.set(label, { label: i, data });
+        }
+    });
+    return blocks;
+}
+const tokens = (text) => text.split(';')[0].match(/[\w.$@?]+/g) ?? [];
 function selectAsm(listing, options) {
     const sourceLine = (line) => (line.source && options.isSource(line.source.file) ? line.source.line : undefined);
     if (options.raw) {
@@ -120,6 +183,7 @@ function selectAsm(listing, options) {
     const { selection } = options;
     // A selection can reach beyond the function under the cursor.
     const range = selection ? undefined : options.range;
+    const blocks = dataBlocks(listing.lines);
     for (const fn of listing.functions) {
         if (!belongsTo(listing, fn, { ...options, range })) {
             continue;
@@ -133,7 +197,16 @@ function selectAsm(listing, options) {
         if (code.length === 0) {
             continue;
         }
-        const used = new Set(code.flatMap((l) => l.text.split(';')[0].match(/[\w.$@?]+/g) ?? []));
+        const used = new Set(code.flatMap((l) => tokens(l.text)));
+        // Data outside the function that it refers to; a table there can name further labels.
+        const outside = [];
+        for (const name of used) {
+            const block = blocks.get(name);
+            if (block && (block.label < fn.start || block.label >= fn.end)) {
+                outside.push(block);
+                block.data.flatMap((i) => tokens(listing.lines[i].text)).forEach((token) => used.add(token));
+            }
+        }
         const kept = new Set(code);
         if (view.lines.length > 0) {
             view.lines.push('');
@@ -148,6 +221,10 @@ function selectAsm(listing, options) {
                 view.sourceLines.push(sourceLine(line));
             }
         }
+        for (const i of outside.flatMap((block) => [block.label, ...block.data])) {
+            view.lines.push(listing.lines[i].text);
+            view.sourceLines.push(undefined);
+        }
     }
     return view;
 }
@@ -157,13 +234,31 @@ function mangledSymbols(lines) {
     const found = new Set();
     for (const line of lines) {
         for (const match of line.matchAll(MANGLED)) {
-            found.add(match[1] ?? match[2]);
+            const symbol = match[1] ?? match[2];
+            // String literals demangle to the placeholder `string', which says less than the symbol.
+            if (!symbol.startsWith('??_C@')) {
+                found.add(symbol);
+            }
         }
     }
     return [...found];
 }
 function applyDemangled(lines, names) {
     return lines.map((line) => line.replace(MANGLED, (match, quoted, bare) => names.get(quoted ?? bare) ?? match));
+}
+/** Splits `symbols` so that each batch stays under `maxChars` on a command line. */
+function batches(symbols, maxChars) {
+    const result = [];
+    let length = maxChars;
+    for (const symbol of symbols) {
+        if (length + symbol.length + 1 > maxChars) {
+            result.push([]);
+            length = 0;
+        }
+        result[result.length - 1].push(symbol);
+        length += symbol.length + 1;
+    }
+    return result;
 }
 /** The innermost function containing `line`. */
 function functionAt(symbols, line) {
