@@ -59,6 +59,8 @@
     "src/singleFileCompile.ts",
     "src/singleFileCompile.test.ts",
     "src/compileCommand.ts",
-    "src/compileCommand.test.ts"
+    "src/compileCommand.test.ts",
+    "src/asmListing.ts",
+    "src/asmListing.test.ts"
   ]
 }
