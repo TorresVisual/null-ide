@@ -22,3 +22,5 @@
 - 2027-01-01: null-notes does not keep an empty fenced code block with two blank lines (```` ``` ````, blank, blank, ```` ``` ````) stable over one save; its fuzz test `markdownIdempotence.test.ts` finds it on some runs and fails the suite. Only an edit of that block would rewrite it.
 - 2027-01-01: a fresh install of Null IDE pops up "Discord Rich Presence needs a Discord Application ID" (`null.discord.enabled` defaults to true with an empty `clientId`, `discordPresence.ts`), so new users are asked to configure a feature they never turned on.
 - 2027-01-01: the Windows job applies VSCodium's patches without filling their `!!APP_NAME!!` placeholders (the Linux job does), so the Windows client ships literal `!!APP_NAME!!` in user-visible strings, and VSCodium's report-issue and similar links may be broken there.
+- 2027-01-01: the null-notes end-to-end suite fails 29 of 45 spec files on `23253a3`, mostly typed text never reaching the file, although typing works in the IDE; until fixed it cannot catch regressions.
+- 2027-01-01: null-notes end-to-end runs use the installed app's data folder (`dev.nullnotes.app`) and add test notes to its index and saved versions.
