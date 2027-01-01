@@ -25,3 +25,4 @@
 - 2027-01-01: the null-notes end-to-end suite fails 29 of 45 spec files on `23253a3`, mostly typed text never reaching the file, although typing works in the IDE; until fixed it cannot catch regressions.
 - 2027-01-01: null-notes end-to-end runs use the installed app's data folder (`dev.nullnotes.app`) and add test notes to its index and saved versions.
 - 2027-01-01: a null-actions button with a problem matcher and quotes in its command (`python -c "..."`) ran without its effect on Windows, with or without a venv, while the same command in a terminal worked; such buttons may silently fail.
+- 2027-01-01: `configurationDefaults` in `product.json` is never read by the desktop workbench (web only), so the defaults there (update mode, workspace trust, telemetry level, per-language formatter and more) do not apply unless an extension or the user settings also set them.
