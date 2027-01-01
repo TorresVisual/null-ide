@@ -42,13 +42,11 @@
     "commands": [
       {
         "command": "null-cpp.showAssembly",
-        "title": "Show Assembly",
-        "category": "Null C++"
+        "title": "Null C++: Show Assembly"
       },
       {
         "command": "null-cpp.assembly.selectOptimization",
-        "title": "Select Optimisation Level",
-        "category": "Null C++",
+        "title": "Null C++: Select Optimisation Level",
         "icon": "$(settings)"
       },
       {

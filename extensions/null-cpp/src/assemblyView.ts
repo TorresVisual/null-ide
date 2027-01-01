@@ -9,6 +9,8 @@ import {
   selectAsm,
   mangledSymbols,
   applyDemangled,
+  batches,
+  decodeListing,
   functionAt,
   functionNamed,
   type AsmView,
@@ -56,6 +58,8 @@ interface Session {
   scrollToTop?: boolean;
   /** Discards the result of a compile that a newer one has overtaken. */
   generation: number;
+  /** The same for renders, which a setting can restart without a compile. */
+  renders: number;
 }
 
 const sessions = new Map<string, Session>();
@@ -71,7 +75,7 @@ function showMessage(session: Session, message: string): void {
 
 function exec(command: string, args: string[], options: { cwd?: string; env?: NodeJS.ProcessEnv }): Promise<{ ok: boolean; output: string }> {
   return new Promise((resolve) => {
-    execFile(command, args, { ...options, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+    execFile(command, args, { ...options, timeout: 120_000, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
       resolve({ ok: !error, output: `${stdout}${stderr}${error && !stderr && !stdout ? error.message : ''}` });
     });
   });
@@ -91,8 +95,7 @@ function demangler(compiler: string, distro: string | undefined, msvcBin: string
     const itanium = symbols.filter((s) => s.startsWith('_Z'));
     const beside = path.join(path.dirname(compiler), 'llvm-cxxfilt.exe');
     const candidates = distro ? ['c++filt'] : [beside, 'llvm-cxxfilt', 'c++filt'];
-    for (let i = 0; i < itanium.length; i += 200) {
-      const batch = itanium.slice(i, i + 200);
+    for (const batch of batches(itanium, 8000)) {
       for (const candidate of candidates) {
         const run = distro ? wslExec(candidate, batch, distro) : { command: candidate, args: batch };
         const result = await exec(run.command, run.args, {});
@@ -129,9 +132,8 @@ async function compile(context: vscode.ExtensionContext, session: Session): Prom
   if (!build) {
     return 'No CMake preset is selected. Select and configure one, then save the source file.';
   }
-  const { preset } = build;
+  const { preset, toolchain: presetToolchain } = build;
   const toolchains = toolchainRegistry.list();
-  const presetToolchain = toolchains.find((t) => t.id === preset.toolchainId);
   const distro = preset.isWsl && process.platform === 'win32' ? presetToolchain?.wslDistro : undefined;
   if (preset.isWsl && process.platform === 'win32' && !distro) {
     return `No WSL toolchain detected for preset "${preset.displayName}".`;
@@ -182,7 +184,7 @@ async function compile(context: vscode.ExtensionContext, session: Session): Prom
     if (!result.ok) {
       return `Compilation failed:\n${result.output.trim()}`;
     }
-    const text = await fs.readFile(asmPath, 'utf8');
+    const text = decodeListing(await fs.readFile(asmPath));
     return {
       listing: command.family === 'msvc' ? parseMsvcListing(text) : parseGnuAsm(text),
       family: command.family,
@@ -223,21 +225,26 @@ async function render(session: Session): Promise<void> {
   if (!compiled) {
     return;
   }
-  const generation = session.generation;
+  const sequence = ++session.renders;
   let range: Range | undefined;
   if (session.target) {
     const symbol = functionNamed(await functionSymbols(session.source), session.target.name, session.target.line);
     if (symbol) {
+      // A selection moves with its function.
+      const moved = symbol.start - session.target.line;
+      if (session.selection && moved !== 0) {
+        session.selection = { start: session.selection.start + moved, end: session.selection.end + moved };
+      }
       session.target.line = symbol.start;
       range = symbol;
     }
   }
   const raw = vscode.workspace.getConfiguration('null-cpp').get<boolean>('assembly.raw', false);
   const view = selectAsm(compiled.listing, { isSource: compiled.isSource, range, selection: session.selection, raw });
-  if (!raw && compiled.family !== 'msvc') {
+  if (!raw) {
     view.lines = applyDemangled(view.lines, await compiled.demangle(mangledSymbols(view.lines)));
   }
-  if (generation !== session.generation) {
+  if (sequence !== session.renders) {
     return;
   }
 
@@ -279,7 +286,11 @@ async function refresh(context: vscode.ExtensionContext, session: Session): Prom
         return;
       }
       session.compiled = result;
-      await render(session);
+      try {
+        await render(session);
+      } catch (error) {
+        showMessage(session, error instanceof Error ? error.message : String(error));
+      }
     }
   );
 }
@@ -298,7 +309,7 @@ async function showAssembly(context: vscode.ExtensionContext): Promise<void> {
   const uri = vscode.Uri.from({ scheme: SCHEME, path: `${document.uri.path}.nullasm` });
   let session = sessions.get(uri.toString());
   if (!session) {
-    session = { uri, source: document.uri, opt: 'preset', view: { lines: [], sourceLines: [] }, text: '; Compiling…', generation: 0 };
+    session = { uri, source: document.uri, opt: 'preset', view: { lines: [], sourceLines: [] }, text: '; Compiling…', generation: 0, renders: 0 };
     sessions.set(uri.toString(), session);
   }
 
@@ -321,8 +332,9 @@ const OPT_LEVELS: Array<{ label: string; opt: OptLevel }> = [
   { label: '-O3', opt: 'O3' },
 ];
 
-async function selectOptimization(context: vscode.ExtensionContext): Promise<void> {
-  const active = vscode.window.activeTextEditor?.document.uri.toString();
+async function selectOptimization(context: vscode.ExtensionContext, uri?: vscode.Uri): Promise<void> {
+  // The title-bar button passes its view; the command palette passes nothing.
+  const active = (uri ?? vscode.window.activeTextEditor?.document.uri)?.toString();
   const session = active === undefined ? undefined : sessions.get(active);
   if (!session) {
     return;
@@ -374,7 +386,7 @@ export function registerAssemblyView(context: vscode.ExtensionContext): void {
       provideTextDocumentContent: (uri) => sessions.get(uri.toString())?.text ?? '; Run "Null C++: Show Assembly" again.',
     }),
     vscode.commands.registerCommand('null-cpp.showAssembly', () => showAssembly(context)),
-    vscode.commands.registerCommand('null-cpp.assembly.selectOptimization', () => selectOptimization(context)),
+    vscode.commands.registerCommand('null-cpp.assembly.selectOptimization', (uri?: vscode.Uri) => selectOptimization(context, uri)),
     vscode.window.onDidChangeTextEditorSelection(({ textEditor, selections }) => {
       const uri = textEditor.document.uri.toString();
       const line = selections[0].active.line;
@@ -406,8 +418,14 @@ export function registerAssemblyView(context: vscode.ExtensionContext): void {
       }
     }),
     vscode.workspace.onDidSaveTextDocument((document) => {
-      for (const session of sessions.values()) {
-        if (session.source.toString() === document.uri.toString()) {
+      const open = new Set(
+        vscode.window.tabGroups.all.flatMap((g) =>
+          g.tabs.map((t) => (t.input instanceof vscode.TabInputText ? t.input.uri.toString() : ''))
+        )
+      );
+      for (const [key, session] of sessions) {
+        // A closed view's document lingers for a while; do not keep compiling for it.
+        if (session.source.toString() === document.uri.toString() && open.has(key)) {
           void refresh(context, session);
         }
       }
