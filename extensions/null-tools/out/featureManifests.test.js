@@ -61,7 +61,7 @@ function readManifests() {
         ['develop', ['Dashboard', 'GitHub Issues', 'Pull Requests', 'GitHub Actions', 'Commit Graph', 'Database Viewer', 'Music Player']],
         ['insights', ['Activity Dashboard', 'Startup Report', 'Claude Context']],
         ['account', ['Accounts', 'Sync Status']],
-        ['setup', ['Null Setup', 'Environment Check', 'Actions Settings', 'Formatting Settings', 'Desktop Widgets']],
+        ['setup', ['Null Setup', 'Environment Check', 'Actions Settings', 'Formatting Settings', 'Desktop Widgets', 'Low-Memory Mode']],
     ]);
 });
 (0, node_test_1.default)('every launcher command is declared by some extension', () => {

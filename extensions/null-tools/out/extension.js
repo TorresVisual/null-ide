@@ -53,6 +53,7 @@ const workflowsIntegration_1 = require("./workflows/workflowsIntegration");
 const widgetIntegration_1 = require("./widgets/widgetIntegration");
 const commitMessage_1 = require("./commitMessage");
 const updaterIntegration_1 = require("./updaterIntegration");
+const lowMemoryIntegration_1 = require("./lowMemoryIntegration");
 const commitValidationIntegration_1 = require("./commitValidationIntegration");
 const nullNotes_1 = require("./nullNotes");
 const welcomePage_1 = require("./welcomePage");
@@ -98,6 +99,7 @@ function activate(context) {
     (0, updaterIntegration_1.registerUpdaterFeature)(context);
     (0, firstRunIntegration_1.registerFirstRunFeature)(context);
     (0, setupIntegration_1.registerSetupFeature)(context);
+    (0, lowMemoryIntegration_1.registerLowMemoryFeature)(context);
     (0, commitValidationIntegration_1.registerCommitValidationFeature)(context);
     context.subscriptions.push(vscode.commands.registerCommand('null.generateCommitMessage', async () => {
         const folders = vscode.workspace.workspaceFolders;
