@@ -20,3 +20,4 @@
 - 2026-12-31: the README's built-in extension table lacks `null-database` and `null-blender`, so users cannot learn from it that either ships.
 - 2026-12-31: a fresh profile of installed Null IDE 1.143.1 opens folders in Restricted Mode although `product.json` `configurationDefaults` disables workspace trust; desktop VS Code appears not to read that block, so its other defaults may be dead too.
 - 2027-01-01: null-notes does not keep an empty fenced code block with two blank lines (```` ``` ````, blank, blank, ```` ``` ````) stable over one save; its fuzz test `markdownIdempotence.test.ts` finds it on some runs and fails the suite. Only an edit of that block would rewrite it.
+- 2027-01-01: a fresh install of Null IDE pops up "Discord Rich Presence needs a Discord Application ID" (`null.discord.enabled` defaults to true with an empty `clientId`, `discordPresence.ts`), so new users are asked to configure a feature they never turned on.
