@@ -109,6 +109,12 @@ jobs:
             case "$f" in package.json|out|lib) ;; *) rm -rf "$f" ;; esac
           done
 
+      # Patches its own clone with the server's patch set, so it does not depend on the client
+      # source below. Early, so a patch that does not apply fails before the long build.
+      - name: Bundle remote server JavaScript
+        shell: bash
+        run: bash ide-overlay/scripts/build-remote-server.sh vscodium-src '${{ steps.tag.outputs.tag }}' server-js
+
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -517,11 +523,12 @@ jobs:
           [System.IO.File]::WriteAllText($productPath, $json, [System.Text.UTF8Encoding]::new($false))
           Write-Host "Stamped version=$vscodiumTag, release=$release, commit=$commit"
 
-      - name: Build remote servers (VSCodium REH + Null built-ins)
+      - name: Build remote servers (VSCodium REH + Null's server code and built-ins)
         shell: pwsh
         run: |
           # The client downloads these on first WSL/SSH connect. Workspace-side built-ins must exist
-          # on the remote, and the stock REH tarball only has VSCodium's own extensions.
+          # on the remote, and the stock REH tarball only has VSCodium's own extensions. Its out/
+          # is replaced by the bundle from patched source; Node and native modules stay stock.
           $tag = '${{ steps.tag.outputs.tag }}'
           $stage = 'reh-stage/extensions'
           New-Item -ItemType Directory $stage -Force | Out-Null
@@ -540,9 +547,19 @@ jobs:
             # exec bit of bin/codium-server); the `./` prefix keeps the layout the client's
             # `tar --strip-components 1` expects.
             $names = @(Get-ChildItem $stage -Directory | ForEach-Object { "./extensions/$($_.Name)" })
-            tar -czf "null-reh-linux-$arch.tar.gz" "@$orig" -C reh-stage @names
+            tar -czf "null-reh-linux-$arch.tar.gz" "@$orig" -C reh-stage @names -C ../server-js ./out
             if ($LASTEXITCODE -ne 0) { throw "tar failed for $arch" }
             Remove-Item $orig
+
+            # Unpack as the remote does (the later entry wins) and look for patch 028's check.
+            $bundle = 'out/vs/workbench/api/node/extensionHostProcess.js'
+            New-Item -ItemType Directory reh-check -Force | Out-Null
+            tar -xzf "null-reh-linux-$arch.tar.gz" -C reh-check "./$bundle"
+            if ($LASTEXITCODE -ne 0) { throw "null-reh-linux-$arch.tar.gz has no $bundle" }
+            if (-not (Select-String -Path "reh-check/$bundle" -SimpleMatch '_validateDestinationAndGetIsSameOrigin' -Quiet)) {
+              throw "null-reh-linux-$arch.tar.gz lacks the patched server code"
+            }
+            Remove-Item reh-check -Recurse -Force
           }
           Remove-Item reh-stage -Recurse -Force
 
