@@ -27,3 +27,8 @@
 - 2027-01-01: a null-actions button with a problem matcher and quotes in its command (`python -c "..."`) ran without its effect on Windows, with or without a venv, while the same command in a terminal worked; such buttons may silently fail.
 - 2027-01-01: `configurationDefaults` in `product.json` is never read by the desktop workbench (web only), so the defaults there (update mode, workspace trust, telemetry level, per-language formatter and more) do not apply unless an extension or the user settings also set them.
 - 2027-01-01: Low-Memory Mode writes user settings, which Null Sync and profiles sharing the default settings carry to places that have no record to restore from; there the low values stay until removed by hand.
+- 2027-01-02: null-cpp matches a preset's compiler to a toolchain by file name only: `cl` or `g++` without `.exe` or a path matches none, so Configure runs without the MSVC environment, and with two Visual Studio installs the first one's environment is used even for the other's `cl.exe`.
+- 2027-01-02: a configure preset without `binaryDir` builds in the source folder, but null-cpp looks in `build/<preset>`, so targets, clangd and Show Assembly find nothing.
+- 2027-01-02: null-cpp's Configure, Build and Run use `wsl.exe --`, which passes arguments through the distro's shell, so quotes, spaces or `;` in them are mangled or executed; `--exec` passes them literally.
+- 2027-01-02: WSL toolchain detection gives up after 3 s, and a cold WSL took 26 s here, so WSL presets report "No WSL toolchain detected" until Refresh Toolchains.
+- 2027-01-02: `product.json` disables workspace trust, so a cloned repo that ships its own `build/` folder can choose which program Build or Show Assembly runs.
