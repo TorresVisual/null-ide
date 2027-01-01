@@ -45,6 +45,7 @@ const projectDetection_1 = require("./projectDetection");
 const cmakeToolbar_1 = require("./cmakeToolbar");
 const makeToolbar_1 = require("./makeToolbar");
 const singleFileCompile_1 = require("./singleFileCompile");
+const assemblyView_1 = require("./assemblyView");
 const envApi_1 = require("./envApi");
 const toolchainRegistry_1 = require("./toolchainRegistry");
 async function syncCppProjectContext() {
@@ -81,6 +82,7 @@ async function activate(context) {
     (0, cmakeToolbar_1.registerCmakeToolbar)(context);
     (0, makeToolbar_1.registerMakeToolbar)(context);
     (0, singleFileCompile_1.registerSingleFileCompile)(context);
+    (0, assemblyView_1.registerAssemblyView)(context);
 }
 function deactivate() { }
 //# sourceMappingURL=extension.js.map

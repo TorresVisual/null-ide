@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.refreshCMakeFileContext = refreshCMakeFileContext;
+exports.activeBuild = activeBuild;
 exports.registerCmakeToolbar = registerCmakeToolbar;
 const vscode = __importStar(require("vscode"));
 const toolchainRegistry = __importStar(require("./toolchainRegistry"));
@@ -119,6 +120,11 @@ async function reloadPresets() {
 function activePreset(context) {
     const name = cppConfigState.getConfigState(context).activePresetName;
     return uiState.presets.find((p) => p.name === name);
+}
+/** The preset the toolbar builds with, and the toolchain detected for it. */
+function activeBuild(context) {
+    const preset = activePreset(context);
+    return preset && { preset, toolchain: toolchainRegistry.list().find((t) => t.id === preset.toolchainId) };
 }
 function activeTarget(context) {
     const name = cppConfigState.getConfigState(context).activeTargetName;
