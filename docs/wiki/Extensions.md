@@ -74,7 +74,7 @@ Null IDE uses the VS Marketplace. Install from the Extensions view (`Ctrl+Shift+
 null --install-extension <publisher.extension-id>
 ```
 
-Extensions are checked for updates at startup and every few hours, and update automatically (`extensions.autoCheckUpdates`, `extensions.autoUpdate`).
+Extensions are checked for updates at startup and every 12 hours, and update automatically (`extensions.autoCheckUpdates`, `extensions.autoUpdate`). An extension that published anything in the last 12 hours waits for a later check (`extensions.autoUpdateDelay`). Null turns off VSCodium's extra 48-hour wait (`extensions.minReleaseAge` is `0`).
 
 **Local `.vsix` installs are pinned** and never auto-update. Uninstall and reinstall from the Marketplace to unpin.
 

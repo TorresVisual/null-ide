@@ -1,0 +1,26 @@
+From 234c44699207f475e5c126678d4c56e6ac9f72b7 Mon Sep 17 00:00:00 2001
+From: TorresVisual <noreply@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 22:25:43 +0100
+Subject: [PATCH] fix: do not hold back extension updates by release age
+
+VSCodium's extensions.minReleaseAge (48 h) measures the extension's last publish of any kind, so one that publishes daily is never counted as outdated in the window. Refs null-ide #135.
+---
+ .../contrib/extensions/browser/extensions.contribution.ts       | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
+index 88c5166..8e22357 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
+@@ -202,7 +202,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			},
+ 			'extensions.minReleaseAge': {
+ 				type: 'integer',
+-				default: 48,
++				default: 0,
+ 				scope: ConfigurationScope.APPLICATION,
+ 				description: localize('extensions.minReleaseAge', "Control how old an extension need to be before auto-updating it (in hours)."),
+ 				tags: ['usesOnlineServices']
+-- 
+2.56.1.windows.1
+
