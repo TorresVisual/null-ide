@@ -57,6 +57,8 @@
     "src/makefileParser.test.ts",
     "src/singleFileCompileArgs.ts",
     "src/singleFileCompile.ts",
-    "src/singleFileCompile.test.ts"
+    "src/singleFileCompile.test.ts",
+    "src/compileCommand.ts",
+    "src/compileCommand.test.ts"
   ]
 }
