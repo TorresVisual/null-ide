@@ -203,3 +203,8 @@ export function buildAsmCommand(entry: CompileEntry, options: AsmCommandOptions)
   }
   return { command, args: [...kept, ...added, ...inputs], family };
 }
+
+/** `--exec`, not `--`: the latter hands the line to the distro's shell, which would expand the arguments. */
+export function wslExec(command: string, args: string[], distro: string, cwd?: string): { command: string; args: string[] } {
+  return { command: 'wsl.exe', args: ['-d', distro, ...(cwd ? ['--cd', cwd] : []), '--exec', command, ...args] };
+}

@@ -25,7 +25,32 @@
     "typescript": "^7.1.2"
   },
   "contributes": {
+    "languages": [
+      {
+        "id": "null-asm",
+        "aliases": ["Assembly (Null C++)"],
+        "extensions": [".nullasm"]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "null-asm",
+        "scopeName": "source.null-asm",
+        "path": "./syntaxes/null-asm.tmLanguage.json"
+      }
+    ],
     "commands": [
+      {
+        "command": "null-cpp.showAssembly",
+        "title": "Show Assembly",
+        "category": "Null C++"
+      },
+      {
+        "command": "null-cpp.assembly.selectOptimization",
+        "title": "Select Optimisation Level",
+        "category": "Null C++",
+        "icon": "$(settings)"
+      },
       {
         "command": "null-cpp.switchSourceHeader",
         "title": "Null C++: Switch Header/Source (Symbol-Aware)"
@@ -134,6 +159,11 @@
           "default": true,
           "description": "Show 'New C++ Class...' in the Explorer context menu for folders."
         },
+        "null-cpp.assembly.raw": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the compiler's unfiltered assembly output instead of only the chosen function without directives and unused labels."
+        },
         "null-cpp.toolbar.enabled": {
           "type": "boolean",
           "default": true,
@@ -186,7 +216,19 @@
           "group": "navigation"
         }
       ],
+      "editor/title": [
+        {
+          "command": "null-cpp.assembly.selectOptimization",
+          "when": "resourceScheme == null-asm",
+          "group": "navigation"
+        }
+      ],
       "editor/context": [
+        {
+          "command": "null-cpp.showAssembly",
+          "when": "(editorLangId == cpp || editorLangId == c) && null-cpp.isCppProject && null-cpp.cmake.configured",
+          "group": "1_modification"
+        },
         {
           "command": "null-cpp.compileActiveFile",
           "when": "(editorLangId == cpp || editorLangId == c) && null-cpp.isCppProject",
@@ -194,6 +236,14 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "null-cpp.showAssembly",
+          "when": "(editorLangId == cpp || editorLangId == c) && null-cpp.isCppProject && null-cpp.cmake.configured"
+        },
+        {
+          "command": "null-cpp.assembly.selectOptimization",
+          "when": "resourceScheme == null-asm"
+        },
         {
           "command": "null-cpp.compileActiveFile",
           "when": "(editorLangId == cpp || editorLangId == c) && null-cpp.isCppProject"

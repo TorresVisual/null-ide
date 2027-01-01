@@ -1,0 +1,37 @@
+{
+  "scopeName": "source.null-asm",
+  "patterns": [
+    {
+      "match": "^\\s*[#;].*$|\\s[#;]\\s.*$|\\t+;.*$",
+      "name": "comment.line.null-asm"
+    },
+    {
+      "match": "\"(?:[^\"\\\\]|\\\\.)*\"|'[^']*'",
+      "name": "string.quoted.null-asm"
+    },
+    {
+      "match": "^\\S.*?(?=:(\\s|$))|^\\S+(?=\\s+(PROC|ENDP)\\b)",
+      "name": "entity.name.function.null-asm"
+    },
+    {
+      "match": "^\\s*(\\.[A-Za-z_]\\w*|D[BWDQ])\\b|\\b(PROC|ENDP)\\b",
+      "name": "keyword.control.directive.null-asm"
+    },
+    {
+      "match": "^\\s+[a-z][a-z0-9]*\\b",
+      "name": "keyword.mnemonic.null-asm"
+    },
+    {
+      "match": "\\b(BYTE|WORD|DWORD|QWORD|XMMWORD|YMMWORD|PTR|SHORT|OFFSET|FLAT|byte|word|dword|qword|xmmword|ymmword|ptr|offset)\\b",
+      "name": "storage.type.null-asm"
+    },
+    {
+      "match": "\\b([re]?[abcd]x|[abcd][lh]|[re]?[sd]il?|[re]?[sb]pl?|r(8|9|1[0-5])[dwb]?|[xyz]mm\\d+|rip)\\b",
+      "name": "variable.language.register.null-asm"
+    },
+    {
+      "match": "\\b(0x[0-9a-fA-F]+|[0-9][0-9a-fA-F]*H|\\d+)\\b",
+      "name": "constant.numeric.null-asm"
+    }
+  ]
+}

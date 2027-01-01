@@ -215,3 +215,22 @@ export function applyDemangled(lines: string[], names: Map<string, string>): str
     line.replace(MANGLED, (match, quoted: string | undefined, bare: string | undefined) => names.get(quoted ?? bare!) ?? match)
   );
 }
+
+export interface FunctionSymbol extends Range {
+  name: string;
+  isFunction: boolean;
+}
+
+/** The innermost function containing `line`. */
+export function functionAt(symbols: FunctionSymbol[], line: number): FunctionSymbol | undefined {
+  return symbols
+    .filter((s) => s.isFunction && s.start <= line && line <= s.end)
+    .sort((a, b) => a.end - a.start - (b.end - b.start))[0];
+}
+
+/** The function of that name closest to where it was: edits above it move it. */
+export function functionNamed(symbols: FunctionSymbol[], name: string, near: number): FunctionSymbol | undefined {
+  return symbols
+    .filter((s) => s.isFunction && s.name === name)
+    .sort((a, b) => Math.abs(a.start - near) - Math.abs(b.start - near))[0];
+}

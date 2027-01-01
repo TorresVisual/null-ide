@@ -33,6 +33,7 @@ A project's own config file always wins. The `defaultConfig` settings apply only
 | `null-cpp.scrollSync.enabled` | `true` | Sync scrolling between paired editors |
 | `null-cpp.pairedSplit.autoCloseCounterpart` | `false` | Closing one half closes the other |
 | `null-cpp.toolbar.enabled` | `true` | CMake build/run/debug status-bar buttons |
+| `null-cpp.assembly.raw` | `false` | Show the unfiltered compiler output in the assembly view |
 | `null-cpp.compile.clangArgs` | `-std=c++20 -Wall -Wextra` | Arguments for single-file compiles |
 | `null-cpp.compile.clangPath` | empty | clang++ path; empty means detect on `PATH` |
 | `null-cpp.scaffold.showInExplorer` | `true` | **New C++ Class...** in the Explorer menu |

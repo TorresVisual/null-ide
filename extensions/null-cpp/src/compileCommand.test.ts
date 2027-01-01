@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tokenizeCommand, compilerFamily, findCompileEntry, buildAsmCommand, resolveListingPath, samePath } from './compileCommand';
+import { tokenizeCommand, compilerFamily, findCompileEntry, buildAsmCommand, resolveListingPath, samePath, wslExec } from './compileCommand';
 
 test('tokenizes a Windows command line with quoted paths and escaped quotes', () => {
   assert.deepEqual(
@@ -101,4 +101,11 @@ test('clang-cl: asks for an Intel listing with line information, before any "--"
   assert.deepEqual(cmd.args, [
     '/clang:-O3', '/c', '/FA', '/Z7', '/clang:-masm=intel', '/FaT/out.asm', '/FoT/out.obj', '--', 'C:\\p\\a.cpp',
   ]);
+});
+
+test('WSL: arguments bypass the Linux shell', () => {
+  assert.deepEqual(wslExec('/usr/bin/g++', ['-DA="x y"', 'a;b.cpp'], 'Ubuntu', '/mnt/c/p'), {
+    command: 'wsl.exe',
+    args: ['-d', 'Ubuntu', '--cd', '/mnt/c/p', '--exec', '/usr/bin/g++', '-DA="x y"', 'a;b.cpp'],
+  });
 });

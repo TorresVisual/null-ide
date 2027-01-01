@@ -96,6 +96,14 @@ function activePreset(context: vscode.ExtensionContext): CMakePreset | undefined
   return uiState.presets.find((p) => p.name === name);
 }
 
+/** The preset the toolbar builds with, and the toolchain detected for it. */
+export function activeBuild(
+  context: vscode.ExtensionContext
+): { preset: CMakePreset; toolchain?: toolchainRegistry.Toolchain } | undefined {
+  const preset = activePreset(context);
+  return preset && { preset, toolchain: toolchainRegistry.list().find((t) => t.id === preset.toolchainId) };
+}
+
 function activeTarget(context: vscode.ExtensionContext): CMakeTarget | undefined {
   const name = cppConfigState.getConfigState(context).activeTargetName;
   return uiState.targets.find((t) => t.name === name);

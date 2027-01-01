@@ -61,6 +61,7 @@
     "src/compileCommand.ts",
     "src/compileCommand.test.ts",
     "src/asmListing.ts",
-    "src/asmListing.test.ts"
+    "src/asmListing.test.ts",
+    "src/assemblyView.ts"
   ]
 }

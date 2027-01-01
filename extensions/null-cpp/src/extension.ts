@@ -8,6 +8,7 @@ import { initializeProjectDetection, refreshProjectDetection } from './projectDe
 import { registerCmakeToolbar } from './cmakeToolbar';
 import { registerMakeToolbar } from './makeToolbar';
 import { registerSingleFileCompile } from './singleFileCompile';
+import { registerAssemblyView } from './assemblyView';
 import { getEnvApi } from './envApi';
 import { setExecutableFinder } from './toolchainRegistry';
 
@@ -56,6 +57,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   registerCmakeToolbar(context);
   registerMakeToolbar(context);
   registerSingleFileCompile(context);
+  registerAssemblyView(context);
 }
 
 export function deactivate(): void {}

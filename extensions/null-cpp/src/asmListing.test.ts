@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { parseGnuAsm, parseMsvcListing, selectAsm, mangledSymbols, applyDemangled, type Listing, type Range } from './asmListing';
+import { parseGnuAsm, parseMsvcListing, selectAsm, mangledSymbols, applyDemangled, functionAt, functionNamed, type Listing, type Range } from './asmListing';
 
 const read = (name: string) => 
   fs.readFileSync(path.join(__dirname, '..', 'src', 'testdata', name), 'utf8').replaceAll('\r\n', '\n');
@@ -95,4 +95,24 @@ test('finds mangled names and replaces them with demangled ones', () => {
   assert.deepEqual(mangledSymbols(lines), ['_Z6squarei', '?pick@@YAHH@Z']);
   const names = new Map([['_Z6squarei', 'square(int)'], ['?pick@@YAHH@Z', 'int pick(int)']]);
   assert.deepEqual(applyDemangled(lines, names), ['square(int):', '\tcall\tsquare(int)', '\tcall\tint pick(int)', 'f\tint pick(int)']);
+});
+
+const SYMBOLS = [
+  { name: 'Box', start: 1, end: 20, isFunction: false },
+  { name: 'size', start: 3, end: 5, isFunction: true },
+  { name: 'size', start: 8, end: 10, isFunction: true },
+  { name: 'outer', start: 22, end: 40, isFunction: true },
+  { name: 'inner', start: 25, end: 27, isFunction: true },
+];
+
+test('finds the innermost function around a line', () => {
+  assert.equal(functionAt(SYMBOLS, 26)?.name, 'inner');
+  assert.equal(functionAt(SYMBOLS, 30)?.name, 'outer');
+  assert.equal(functionAt(SYMBOLS, 15), undefined);
+});
+
+test('finds a function again after lines moved, by name and nearest position', () => {
+  assert.equal(functionNamed(SYMBOLS, 'size', 9)?.start, 8);
+  assert.equal(functionNamed(SYMBOLS, 'size', 2)?.start, 3);
+  assert.equal(functionNamed(SYMBOLS, 'gone', 2), undefined);
 });

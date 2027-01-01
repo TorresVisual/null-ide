@@ -28,7 +28,7 @@ Everything below ships in the box as a built-in extension. For the extension lis
 | Feature | What it does |
 |---|---|
 | **Formatting** | Prettier (in-process), rustfmt and clang-format. A project's own `.prettierrc`, `rustfmt.toml` or `.clang-format` always wins over the built-in defaults. |
-| **C/C++** | `Alt+O` switches header/source by symbol. Paired split editors, **New C++ Class...** scaffolding, and a CMake/Make toolbar. Layered on the separately installed clangd extension. |
+| **C/C++** | `Alt+O` switches header/source by symbol. Paired split editors, **New C++ Class...** scaffolding, and a CMake/Make toolbar. **Null C++: Show Assembly** opens the assembly of the function under the cursor (or the selected lines) beside the source, compiled with the active preset's own flags, with linked line highlighting, recompile on save and an optimisation-level picker in the view's title bar. It needs a configured Ninja or Makefiles preset, because Visual Studio generators write no `compile_commands.json`. Layered on the separately installed clangd extension. |
 | **Markdown** | The Null Notes editor is the default view of `.md` files: rendered, editable in place, and it rewrites only the blocks you edit. `Open Markdown Source` (editor title bar) or Reopen With switches to the text editor, `Ctrl+Shift+Alt+P` exports PDF, and `Ctrl+Shift+V` opens VS Code's stock Markdown preview. |
 | **Spell checking** | Bundled Code Spell Checker. |
 | **Action buttons** | Status-bar buttons that run a shell command or a VS Code command. **Null Actions: Open Settings** opens a panel to add, reorder and edit them; unsaved changes are marked in the panel title. |
