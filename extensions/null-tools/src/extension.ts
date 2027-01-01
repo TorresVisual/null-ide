@@ -18,6 +18,7 @@ import { registerWorkflowsFeature } from './workflows/workflowsIntegration';
 import { registerWidgetsFeature } from './widgets/widgetIntegration';
 import { getStagedDiff, getChangedFiles, heuristicMessage, runClaude } from './commitMessage';
 import { registerUpdaterFeature } from './updaterIntegration';
+import { registerLowMemoryFeature } from './lowMemoryIntegration';
 import { registerCommitValidationFeature } from './commitValidationIntegration';
 import { registerOpenInNullNotesFeature } from './nullNotes';
 import { showWelcomePage } from './welcomePage';
@@ -66,6 +67,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerUpdaterFeature(context);
   registerFirstRunFeature(context);
   registerSetupFeature(context);
+  registerLowMemoryFeature(context);
   registerCommitValidationFeature(context);
 
   context.subscriptions.push(vscode.commands.registerCommand('null.generateCommitMessage', async () => {
